@@ -5,8 +5,10 @@ Guidance for Claude working in this repository.
 ## Project
 
 **Bangla Voice Typing for Windows 10/11.** Windows' built-in voice typing (`Win+H`) has no Bangla,
-so this app fills that gap. A hotkey opens a small voice typing panel. The user speaks Bangla or
-English, and the recognised text is inserted into whichever app has focus. The roadmap is in
+so this app fills that gap. It runs in the system tray; **Ctrl + Alt** opens a small floating panel.
+The user speaks, each phrase is typed into the focused app after a ~1 s pause, and the session ends
+after 5 s of silence, or on Enter (finish) or Esc (cancel). It behaves like Gboard voice typing.
+Engine: Google's free web speech API. The roadmap and the reasoning behind the timings are in
 `PLAN.md`; keep its checkboxes up to date when you finish a phase item.
 
 The owner communicates in **Bangla**. Reply in Bangla unless asked otherwise. Code, identifiers and
@@ -17,46 +19,66 @@ where helpful.
 
 | Path | Role |
 |---|---|
-| `bangla_voice/text_processing.py` | Pure functions: spoken punctuation commands, spacing, Bangla digits. No Windows imports; fully unit-tested |
-| `bangla_voice/engine.py` | Microphone capture (`listen_in_background`) plus a worker thread calling Google's free web speech API (`recognize_google`) |
-| `bangla_voice/inserter.py` | Puts text into the focused window: clipboard + Ctrl+V (default) or Unicode keystrokes. `ForegroundTracker` restores the target window |
-| `bangla_voice/app.py` | Tkinter UI, global hotkey (`keyboard` lib), settings in `%APPDATA%\BanglaVoiceTyping\settings.json` |
-| `run.pyw` | Entry point for double-click use and PyInstaller |
-| `*.bat` | Windows install / run / build helpers (CRLF line endings) |
-| `.github/workflows/build.yml` | Runs tests and builds `BanglaVoiceTyping.exe` on `windows-latest` |
+| `bangla_voice/app.py` | Controller: Tk main loop, event dispatch, session lifecycle, `--self-test` entry |
+| `bangla_voice/segmenter.py` | **Pure.** VAD and phrase cutting, initial/silence timeouts (`Timing`) |
+| `bangla_voice/chord.py` | **Pure.** Ctrl+Alt chord state machine |
+| `bangla_voice/text_processing.py` | **Pure.** Spoken punctuation commands, spacing, Bangla digits |
+| `bangla_voice/settings.py` | **Pure.** `settings.json` load/sanitize/save, `timing_from()` |
+| `bangla_voice/engine.py` | Capture thread (mic → Segmenter) and recognition thread (Google) per session |
+| `bangla_voice/winhook.py` | `WH_KEYBOARD_LL` hook: chord detection, swallows Enter/Esc during a session |
+| `bangla_voice/winapi.py` | ctypes Win32 wrappers (SendInput, window styles, mutex…); no-ops off Windows |
+| `bangla_voice/inserter.py` | `Typist` thread: clipboard paste or Unicode typing; `ForegroundTracker` |
+| `bangla_voice/panel.py` | Floating no-focus Tk panel |
+| `bangla_voice/tray.py`, `icon.py`, `autostart.py` | pystray menu, Pillow icon, HKCU Run key |
+| `bangla_voice/selftest.py` | `--self-test in.wav out.json`: FLAC + Google path check used by CI |
+| `hooks/hook-speech_recognition.py` | PyInstaller hook: bundle only `flac-win32.exe` and `version.txt` |
+| `tools/windows_smoke_test.py` | Windows-only smoke test run in CI |
+| `.github/workflows/build.yml` | Windows CI: tests, smoke test, self-test of source and exe, startup check, artifact, release on `v*` tags |
 
 ## Commands
 
 ```bash
 pip install -r requirements-dev.txt
-python -m pytest -q tests          # works on Linux; only text_processing is tested here
+python -m pytest -q tests          # pure modules + struct layouts; runs on Linux
+python tools/windows_smoke_test.py # Windows only
 python -m bangla_voice             # run the app (Windows only)
 ```
 
+After pushing, check the Windows CI run (GitHub Actions) and its logs. CI is the only place the
+Windows-specific code actually executes.
+
 ## Constraints and gotchas
 
-- **The dev container is Linux with no tkinter, microphone or display.** GUI, hotkey, audio and
-  insertion code cannot be run here. Verify it through the Windows CI job, and say plainly to the
-  owner what was not tested on a real machine.
-- **Tkinter is not thread-safe.** Background threads (audio, recognition, hotkey callbacks) must
-  only push events onto `App.events`; the UI thread drains it in `_pump()`.
-- **Normalise Bangla text with NFC** before comparing (e.g. `ড়` can be U+09DC or `ড` + nukta).
-  Python's `\b` is unreliable for Bangla because vowel signs aren't `\w`; use the `(?<!\S)…(?!\S)`
-  boundary pattern used in `text_processing.py`.
-- **Prefer clipboard paste** for inserting Bangla; per-key typing can break conjuncts in some apps.
-  Always restore the previous clipboard.
-- **Hotkeys:** avoid `Ctrl+Shift` and `Alt+Shift` holds, because they switch keyboard layouts
-  (Avro/Bijoy users). When Alt is part of a hold hotkey, send a mask key (`VK 0xE8`) before release
-  so apps don't activate their menu bar.
-- **Elevated apps:** apps running as administrator cannot receive input from a non-elevated process
-  (UIPI). This is expected behaviour, not a bug.
-- **Google free web speech API** is unofficial and may be rate-limited. Keep engines behind a common
-  interface (see PLAN.md §4.4) so Google Cloud Speech-to-Text or an offline engine can be swapped in.
-- **Never commit API keys or service-account JSON.** Store user credentials in Windows Credential
-  Manager (e.g. the `keyring` package).
+- **The dev container is Linux with no tkinter, microphone or display.** GUI, hook, audio and
+  insertion code cannot run here. Put logic in the pure modules and unit-test it. Verify the rest
+  through Windows CI. Tell the owner plainly what has not been tested on a real laptop with a real
+  microphone.
+- **Threads:** only the Tk thread touches widgets. The hook, tray, capture, recognition and typist
+  threads only `put` tuples on `App.events`. Engine events carry a session id; drop stale ones.
+- **The keyboard hook callback must return fast.** Windows silently unhooks slow hooks. Never block
+  or call SendInput inside it; use another thread. Ignore `LLKHF_INJECTED` events, which include
+  our own Ctrl+V and mask key.
+- **Hotkey:** Ctrl+Alt fires on hold (0.25 s) or tap, never when another key joins in. Avoid
+  `Ctrl+Shift` and `Alt+Shift`, which switch layouts for Avro/Bijoy users. Keep the `VK 0xE8` mask
+  key so releasing Alt doesn't open menus.
+- **SendInput:** `INPUT` must include the `MOUSEINPUT` union member (sizeof 40 on x64), or
+  SendInput silently fails.
+- **Normalise Bangla text with NFC** before comparing. Don't use `\b` for Bangla, because vowel
+  signs aren't `\w`; use the `(?<!\S)…(?!\S)` boundaries in `text_processing.py`.
+- **Prefer clipboard paste** for Bangla. Restore the previous clipboard text, and never destroy
+  non-text clipboard content (fall back to typing).
+- **Google free API:** unofficial, so always set `operation_timeout`. It is the only engine for now;
+  keep it behind `engine.py` so it can be swapped out.
+- **Packaging:** the stock PyInstaller hook bundles 38 MB of pocketsphinx data. Our hook in
+  `hooks/` must stay, and must keep `version.txt` (speech_recognition reads it at import) and
+  `flac-win32.exe`.
+- **Windowed exe has no stdout/stderr.** Log to `%APPDATA%\BanglaVoiceTyping\app.log`; never `print`.
+- **Elevated apps** can't receive input from a non-elevated process (UIPI). Expected, not a bug.
+- **Never commit API keys.**
 
 ## Conventions
 
-- Keep `text_processing.py` free of OS-specific imports, and add tests for every new voice command.
+- Keep pure modules free of OS-specific imports, and add tests for every behaviour change (timings,
+  chord rules, voice commands).
 - New runtime dependencies go in `requirements.txt`; dev/build-only ones go in `requirements-dev.txt`.
 - Keep `.bat` files with CRLF line endings.

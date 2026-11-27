@@ -1,50 +1,45 @@
-# Bangla Voice Typing for Windows 10 & 11 — বাংলা ভয়েস টাইপিং
+# বাংলা ভয়েস টাইপিং — Bangla Voice Typing for Windows 10 & 11
 
-Speak Bangla (or English) and the text is typed into **any** Windows app:
-Word, Notepad, Chrome, Facebook, WhatsApp Desktop, Excel and others.
+Windows এর নিজের ভয়েস টাইপিং (`Win + H`) বাংলা বোঝে না। এই ছোট অ্যাপটি সেই কাজ করে।
+**Ctrl + Alt** চাপুন, বাংলায় বলুন, আর লেখা সরাসরি যেকোনো অ্যাপে বসে যাবে:
+Word, Chrome, Facebook, WhatsApp, Notepad, Excel…
 
-মাইক্রোফোনে বাংলায় কথা বলুন, লেখা সরাসরি যেকোনো অ্যাপে টাইপ হয়ে যাবে।
+Recognition uses Google's free speech service (the same engine family as Gboard voice typing),
+so an internet connection is required.
 
-## Features
+## ডাউনলোড (Download)
 
-- 🎤 Bangla speech recognition (বাংলাদেশ `bn-BD` / ভারত `bn-IN`) plus English
-- ⌨️ Global hotkey **Ctrl + Shift + B** starts/stops listening from any app
-- 🪟 Small always-on-top window; the mic button types into the app you were using
-- ✍️ Spoken punctuation: দাঁড়ি → `।`, কমা → `,`, প্রশ্নবোধক → `?`, বিস্ময়সূচক → `!`, নতুন লাইন, নতুন অনুচ্ছেদ
-- 🔢 Optional Bangla digits (25 → ২৫)
-- Two insert modes: **Paste** (default, most reliable for যুক্তাক্ষর) or **Type** (for apps that block pasting)
-- Settings are saved to `%APPDATA%\BanglaVoiceTyping\settings.json`
+**সহজ উপায়: তৈরি `.exe`**
 
-> Needs an internet connection: recognition uses Google's free web speech service.
+1. GitHub এ রিপোজিটরির **Releases** পাতা খুলুন (ডান পাশে "Releases")।
+2. সবচেয়ে নতুন ভার্সন থেকে **`BanglaVoiceTyping.exe`** ডাউনলোড করুন।
+3. ফাইলটা একটা স্থায়ী ফোল্ডারে রাখুন (যেমন `Documents\BanglaVoiceTyping`), তারপর ডাবল-ক্লিক করুন।
 
-## Install & run (with Python)
+> Release এখনো না থাকলে: রিপোজিটরির **Actions** ট্যাব → সবুজ ✓ দেওয়া সর্বশেষ
+> "Test and build Windows exe" রান → নিচে **Artifacts** → `BanglaVoiceTyping-windows`।
+> একটা zip নামবে, তার ভেতরে exe আছে। এর জন্য GitHub এ লগইন থাকতে হবে।
 
-1. Install **Python 3.9+** from <https://www.python.org/downloads/> and tick **“Add python.exe to PATH”**.
-2. Download this repository (Code → Download ZIP) and unzip it.
-3. Double-click **`install.bat`**.
-4. Double-click **`start.bat`**.
+**Windows SmartScreen সতর্কতা:** অ্যাপটা code-signed না, তাই প্রথমবার Windows
+"Windows protected your PC" দেখাতে পারে। **More info → Run anyway** চাপুন।
 
-Or from a terminal:
+প্রথমবার চালালে:
+- অ্যাপটা টাস্কবারের ডান কোণে (system tray) একটা সবুজ মাইক আইকন হিসেবে বসে থাকবে।
+- Windows চালু হলে নিজে চালু হবে। এটা tray মেনু থেকে বন্ধ করা যায়।
 
-```bat
-pip install -r requirements.txt
-python -m bangla_voice
-```
+## ব্যবহার (How to use)
 
-## Build a standalone .exe
+1. যেখানে লিখতে চান সেখানে ক্লিক করুন।
+2. **Ctrl + Alt** একসাথে চাপুন (চেপে ধরা বা একবার চাপা, দুটোই চলবে)। স্ক্রিনের নিচে ছোট প্যানেল আসবে।
+3. বাংলায় বলুন। সাথে সাথে বা ২–৩ সেকেন্ড পরে শুরু করলেও চলবে (৮ সেকেন্ড পর্যন্ত অপেক্ষা করে)।
+4. প্রতিবার **১ সেকেন্ড থামলে** সেই অংশটা লেখা হয়ে যায়। আপনি বলতে থাকুন।
+5. **৫ সেকেন্ড চুপ** থাকলে নিজে থেকে বন্ধ হয়।
+   - আগে শেষ করতে: **Enter** চাপুন (বা আবার Ctrl + Alt, বা প্যানেলে ক্লিক)।
+   - বাতিল করতে: **Esc** (বা প্যানেলের ✕)।
 
-Double-click **`build_exe.bat`**. The result is `dist\BanglaVoiceTyping.exe`, which runs on any
-Windows 10/11 PC without Python. Every push to GitHub also builds it automatically
-(Actions tab → latest run → *BanglaVoiceTyping-windows* artifact).
+ভয়েস টাইপিং চলার সময় Enter অ্যাপে যায় না, শুধু ভয়েস টাইপিং শেষ করে। তাই WhatsApp এ
+ভুল করে অর্ধেক মেসেজ চলে যায় না। মেসেজ পাঠাতে লেখা শেষ হওয়ার পর আবার Enter চাপুন।
 
-## How to use — ব্যবহারের নিয়ম
-
-1. Click where you want to write (Word, browser and so on).
-2. Press **Ctrl + Shift + B** or click **🎤 বলা শুরু করুন**.
-3. Speak clearly. Each phrase is typed when you pause.
-4. Press **Ctrl + Shift + B** again (or **⏹ থামান**) to stop.
-
-| বলুন (Say) | লেখা হবে |
+| বলুন | লেখা হবে |
 |---|---|
 | দাঁড়ি / পূর্ণচ্ছেদ | । |
 | কমা | , |
@@ -52,34 +47,50 @@ Windows 10/11 PC without Python. Every push to GitHub also builds it automatical
 | বিস্ময়সূচক | ! |
 | কোলন / সেমিকোলন | : / ; |
 | হাইফেন / ড্যাশ | - |
-| নতুন লাইন | line break |
-| নতুন অনুচ্ছেদ / নতুন প্যারা | blank line |
+| নতুন লাইন | নতুন লাইন |
+| নতুন অনুচ্ছেদ / নতুন প্যারা | ফাঁকা লাইনসহ নতুন অনুচ্ছেদ |
 
-English mode supports *comma, full stop, period, question mark, exclamation mark, colon,
-semicolon, new line, new paragraph*.
+**Tray মেনু** (মাইক আইকনে ডান-ক্লিক):
+- ভাষা: বাংলা (বাংলাদেশ) [ডিফল্ট], বাংলা (ভারত), English
+- লেখার পদ্ধতি
+- সংখ্যা বাংলা অঙ্কে লেখা (25 → ২৫)
+- Windows এর সাথে চালু
+- সাহায্য
+- বন্ধ করুন
 
-## Troubleshooting
+### সময় বদলানো (ঐচ্ছিক)
 
-- **“মাইক্রোফোন পাওয়া যায়নি”**: Settings → Privacy & security → Microphone → allow
-  *desktop apps* to access the microphone, and check the default input device.
-- **Nothing is typed in some programs**: apps running *as administrator* only accept input
-  from programs that also run as administrator. Run this app as administrator too.
-- **Text pastes wrong or not at all in one app**: switch *লেখার পদ্ধতি* to **টাইপ**.
-- **Bangla letters show as boxes**: use a Bangla font in the target app (Nirmala UI is built into Windows).
-- **PyAudio install fails**: use Python 3.9–3.13 64-bit, which has ready-made PyAudio wheels.
-- **Want to change the hotkey?** Edit `"hotkey"` in `%APPDATA%\BanglaVoiceTyping\settings.json`
-  (e.g. `"ctrl+alt+v"`) and restart the app.
+`%APPDATA%\BanglaVoiceTyping\settings.json` ফাইলে:
 
-## Development
+| key | ডিফল্ট | মানে |
+|---|---|---|
+| `pause_seconds` | `1.0` | কতক্ষণ থামলে বলা অংশটা লেখা হবে (০.৫–৩) |
+| `silence_timeout` | `5.0` | শেষ কথার পর কতক্ষণ চুপ থাকলে বন্ধ হবে (২–১৫) |
+| `initial_timeout` | `8.0` | শুরুতে প্রথম কথার জন্য কতক্ষণ অপেক্ষা করবে (৩–৩০) |
 
-```bash
+বদলানোর পর অ্যাপটা বন্ধ করে আবার চালু করুন।
+
+## সমস্যা হলে (Troubleshooting)
+
+- **"মাইক্রোফোন পাওয়া যায়নি"**: Settings → Privacy & security → Microphone → *Let desktop apps access
+  your microphone* চালু করুন। আর ঠিক মাইকটা default input কিনা দেখুন।
+- **"ইন্টারনেট সংযোগ নেই"**: ইন্টারনেট চেক করুন। Google এর ফ্রি সার্ভিস মাঝে মাঝে সীমা দেয়, একটু পরে আবার চেষ্টা করুন।
+- **কিছু অ্যাপে লেখা বসে না**: যে অ্যাপ *Run as administrator* দিয়ে চলছে, তাতে লিখতে হলে এই অ্যাপটাও administrator হিসেবে চালাতে হবে।
+- **কোনো অ্যাপে পেস্ট কাজ করে না**: tray মেনু → লেখার পদ্ধতি → **টাইপ**।
+- **কথা শুরুর আগেই বন্ধ হয়ে যায়, বা থামার পরও শুনতে থাকে**: উপরের `settings.json` এ সময়গুলো বদলান। অনেক শব্দ আছে এমন জায়গায় হেডসেট মাইক ব্যবহার করুন।
+- **লগ ফাইল**: `%APPDATA%\BanglaVoiceTyping\app.log`। সমস্যা জানাতে এটা পাঠান।
+
+## Developers
+
+```bat
 pip install -r requirements-dev.txt
-python -m pytest -q tests
+python -m pytest -q tests          :: unit tests (also run on Linux)
+python tools\windows_smoke_test.py :: Windows API smoke test
+python -m bangla_voice             :: run from source
+build_exe.bat                      :: build dist\BanglaVoiceTyping.exe
 ```
 
-Code layout:
-
-- `bangla_voice/text_processing.py`: voice commands, spacing and digit conversion (pure, tested)
-- `bangla_voice/engine.py`: microphone capture and recognition in background threads
-- `bangla_voice/inserter.py`: types or pastes into the focused window
-- `bangla_voice/app.py`: Tkinter window, hotkey and settings
+Every push runs CI on Windows. CI runs the tests, the smoke test, a speech-recognition self-test
+of the built exe, and a startup check, then uploads the exe. Pushing a tag like `v1.1.0` also
+attaches the exe to a GitHub Release. See `CLAUDE.md` for the code layout and `PLAN.md` for the
+roadmap.

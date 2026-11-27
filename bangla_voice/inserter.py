@@ -99,7 +99,16 @@ def insert_text(text: str, mode: str = "paste", backspace_first: bool = False, t
         previous = pyperclip.paste()
     except pyperclip.PyperclipException:
         previous = None
-    pyperclip.copy(text.replace("\n", "\r\n"))
+    for attempt in range(5):  # another program may briefly hold the clipboard open
+        try:
+            pyperclip.copy(text.replace("\n", "\r\n"))
+            break
+        except pyperclip.PyperclipException:
+            if attempt == 4:
+                log.warning("clipboard busy; typing instead")
+                winapi.type_unicode(text)
+                return
+            time.sleep(0.05)
     time.sleep(CLIPBOARD_SETTLE)
     winapi.send_ctrl_v()
     time.sleep(CLIPBOARD_RESTORE_DELAY)
