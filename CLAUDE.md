@@ -58,8 +58,20 @@ Read `docs/STATUS.md` (done / not done / next task ID), then this file and `PLAN
   - শুধু MD বা docs বদলালে বিল্ড চলে না। পুরনো রান বাতিল হয়। artifact ১৪ দিন থাকে।
   - ঠিক হিসাব: GitHub → Settings → Billing।
 
+### Rizo Reader (Android) থেকে কী নেওয়া হয়েছে, কী হয়নি (মালিক, 2026-11-27: "শুধু উইন্ডোজের জন্য যেগুলো লাগবে")
+| Rizo এর নিয়ম | এখানে |
+|---|---|
+| অগ্রাধিকার, আগে প্ল্যান, কোড শুধু মালিকের কথায়, দুই জায়গায় তথ্য, সংশোধনের খাতা, 🐞 রিভিউ, mutation দিয়ে টেস্ট যাচাই, GPL নয়, ছোট পরিবর্তন, Actions এর খরচ | ✅ নেওয়া (উপরে) |
+| Play Store policy চেকলিস্ট, Data safety, Trader status, AAB, keystore, Play pre-launch report, Play vitals | ❌ Android/Play-only। Windows সমতুল্য: SmartScreen/Defender (R7), code-signing সার্টিফিকেট (নিলে ব্যাকআপ বাধ্যতামূলক), README এর প্রাইভেসি লাইন, CI এর exe চালু হওয়ার টেস্ট আর `app.log` |
+| "অ্যাপের সব লেখা শুধু ইংরেজিতে" | ❌ এখানে উল্টো: UI বাংলা (মালিকের মূল চাওয়া) |
+| "কোড কমেন্ট বাংলায়" | ❌ কমেন্ট ইংরেজি (RxHisab এ মালিকের নিশ্চিত করা নিয়ম) |
+| ৪ GB RAM ফোন, Android 10–15, ব্যাটারি/তাপ | Windows সমতুল্য: কম দামি ল্যাপটপ। CI তে চালু হওয়ার সময় ≤ ১০ সে আর মেমরি ≤ ২৫০ MB এর বাজেট, acceptance A18 |
+| ফোনে পরীক্ষা ("মালিকের ফোনে পরীক্ষা বাকি") | মালিকের ল্যাপটপে পরীক্ষা (`docs/TEST-PLAN.md` §৪)। Windows 10 আর 11 দুটোতে পারলে ভালো |
+| ZIP দিয়ে ফোন থেকে আপলোড | N/A: এই সেশন সরাসরি push করতে পারে |
+| মালিককে মনে করানোর তারিখ (Trader ইত্যাদি) | N/A এখনো। দরকার হলে `docs/STATUS.md` এ লেখা |
+
 ## Working with the owner
-Read `docs/owner/ABOUT-ME.md`. In short:
+Read `docs/owner/ABOUT-ME.md` (written for the Android app Rizo Reader; where it disagrees with this file, this file wins). In short:
 - Reply in short, simple Bangla, with a one-line explanation for any technical word.
 - The owner often uses voice typing, so infer the meaning of misspelled words; if unsure, ask in one line.
 - "আগে বুঝাও" means explain only, no code. Build only when asked.
@@ -188,3 +200,6 @@ Windows-specific code actually executes.
   GPL-2.0, so a replacement waits for the owner's decision), CI economy (docs-only pushes skip the build,
   concurrency, 14-day artifacts, least-privilege release job, actions off Node 20). Fixed two bugs found in review
   (#5 stuck session, #6 Esc). Measured on CI: cold start 1.48 s, memory 56 MB, exe 22.3 MB.
+- 2026-11-27: Owner: keep only the Rizo rules that fit a Windows app. Added the taken/not-taken table above (Play,
+  AAB, keystore, English-only UI, Bangla comments not taken; Windows equivalents named). Added `docs/INSTALL.md`
+  (download from Actions/Releases, SmartScreen, Defender, microphone permission, update, uninstall).

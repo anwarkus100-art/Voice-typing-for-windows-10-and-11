@@ -14,6 +14,8 @@ so an internet connection is required.
 
 ## ডাউনলোড (Download)
 
+> ধাপে ধাপে পুরো নির্দেশনা (ডাউনলোড, ইন্সটল, মাইকের অনুমতি, আপডেট, মুছে ফেলা): **[`docs/INSTALL.md`](docs/INSTALL.md)**
+
 **সহজ উপায়: তৈরি `.exe`**
 
 1. GitHub এ রিপোজিটরির **Releases** পাতা খুলুন (ডান পাশে "Releases")।
@@ -22,7 +24,7 @@ so an internet connection is required.
 
 > Release এখনো না থাকলে: রিপোজিটরির **Actions** ট্যাব → সবুজ ✓ দেওয়া সর্বশেষ
 > "Test and build Windows exe" রান → নিচে **Artifacts** → `BanglaVoiceTyping-windows`।
-> একটা zip নামবে, তার ভেতরে exe আছে। এর জন্য GitHub এ লগইন থাকতে হবে।
+> একটা zip নামবে, তার ভেতরে `dist` ফোল্ডারে exe আছে। এর জন্য GitHub এ লগইন থাকতে হবে।
 
 **Windows SmartScreen সতর্কতা:** অ্যাপটা code-signed না, তাই প্রথমবার Windows
 "Windows protected your PC" দেখাতে পারে। **More info → Run anyway** চাপুন।
