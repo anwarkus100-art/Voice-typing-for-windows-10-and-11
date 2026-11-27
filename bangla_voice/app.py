@@ -143,7 +143,7 @@ class App:
         elif kind == "level":
             self.panel.set_level(event[2])
         elif kind == "text":
-            self._type(event[2])
+            self._type(event[2], self.session.language)
         elif kind == "capture_end":
             if event[2] in ("timeout", "finish") and self.panel.state != "error":
                 self.panel.set_state("processing")
@@ -177,8 +177,8 @@ class App:
         if self.panel.state != "error":
             self.panel.hide(hide_delay_ms)
 
-    def _type(self, raw: str) -> None:
-        text = process_transcript(raw, self.settings["language"], self.settings["bangla_digits"])
+    def _type(self, raw: str, language: str) -> None:
+        text = process_transcript(raw, language, self.settings["bangla_digits"])
         if not text:
             return
         backspace = self.trailing_space and starts_with_closing_punctuation(text)
