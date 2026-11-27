@@ -203,3 +203,7 @@ Windows-specific code actually executes.
 - 2026-11-27: Owner: keep only the Rizo rules that fit a Windows app. Added the taken/not-taken table above (Play,
   AAB, keystore, English-only UI, Bangla comments not taken; Windows equivalents named). Added `docs/INSTALL.md`
   (download from Actions/Releases, SmartScreen, Defender, microphone permission, update, uninstall).
+- 2026-11-27: Market analysis (owner's question on ads/Pro income) in `docs/MARKET-ANALYSIS.md`: competitors exist
+  (Azadi 24 free + Pro ৳290/month, Borno, Okkhor, MuktoKontho); desktop ads not viable; do not sell Pro on the
+  free Google key (personal/testing only); suggested: free now + Microsoft Store, Pro later with Bijoy/SutonnyMJ
+  output and an offline engine. No code changed.
