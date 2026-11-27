@@ -1,251 +1,270 @@
-"""Bangla Voice Typing — small always-on-top window + global hotkey."""
+"""Bangla Voice Typing: runs in the tray; Ctrl + Alt opens the voice panel.
+
+Threads: Tk (this file, UI), keyboard hook, tray, capture, recognition, and
+typist. Only the Tk thread touches widgets. Every other thread just puts
+tuples on ``App.events``, which ``_pump`` drains.
+"""
 
 from __future__ import annotations
 
-import json
-import os
+import logging
+import logging.handlers
 import queue
 import sys
 import tkinter as tk
-from pathlib import Path
-from tkinter import messagebox, ttk
+from tkinter import messagebox
 
-import keyboard
-
+from . import autostart, winapi
+from . import settings as settings_mod
 from .engine import VoiceEngine
-from .inserter import ForegroundTracker, insert_text
+from .inserter import ForegroundTracker, Typist
+from .panel import Panel
 from .text_processing import process_transcript, starts_with_closing_punctuation
+from .tray import Tray
+from .winhook import KeyboardHook
 
-APP_NAME = "Bangla Voice Typing"
+APP_NAME = "বাংলা ভয়েস টাইপিং"
+log = logging.getLogger("bangla_voice")
 
-LANGUAGES = {
-    "বাংলা (বাংলাদেশ)": "bn-BD",
-    "বাংলা (ভারত)": "bn-IN",
-    "English (US)": "en-US",
-    "English (India)": "en-IN",
-}
+HELP_TEXT = """কিভাবে ব্যবহার করবেন
 
-INSERT_MODES = {
-    "পেস্ট (প্রস্তাবিত)": "paste",
-    "টাইপ (কী-স্ট্রোক)": "type",
-}
+১. যেখানে লিখতে চান সেখানে ক্লিক করুন (Word, Chrome, WhatsApp, Facebook…)।
+২. Ctrl + Alt একসাথে চাপুন। স্ক্রিনের নিচে ছোট প্যানেল আসবে।
+৩. বাংলায় বলুন। সাথে সাথে বা ২–৩ সেকেন্ড পরে শুরু করলেও চলবে।
+৪. প্রতিবার একটু থামলে (১ সেকেন্ড) সেই অংশটা লেখা হয়ে যাবে। আপনি বলতে থাকুন।
+৫. ৫ সেকেন্ড চুপ থাকলে নিজে থেকে বন্ধ হবে।
+   আগে থামাতে Enter বা আবার Ctrl + Alt চাপুন, বাতিল করতে Esc।
 
-DEFAULT_SETTINGS = {
-    "language": "bn-BD",
-    "insert_mode": "paste",
-    "bangla_digits": True,
-    "hotkey": "ctrl+shift+b",
-    "always_on_top": True,
-}
+বিরামচিহ্নের জন্য বলুন:
+দাঁড়ি → ।   কমা → ,   প্রশ্নবোধক → ?   বিস্ময়সূচক → !
+নতুন লাইন, নতুন অনুচ্ছেদ
 
-FONT = "Nirmala UI" if sys.platform == "win32" else "TkDefaultFont"
+ভাষা আর অন্যান্য সেটিংস: টাস্কবারের ডান কোণে মাইক আইকনে ডান-ক্লিক করুন।
+ইন্টারনেট সংযোগ লাগবে (Google এর ফ্রি ভয়েস সার্ভিস)।"""
 
-COLOR_IDLE = "#1f7a4d"
-COLOR_LISTENING = "#c0392b"
-
-
-def settings_path() -> Path:
-    base = os.environ.get("APPDATA") or str(Path.home())
-    return Path(base) / "BanglaVoiceTyping" / "settings.json"
-
-
-def load_settings() -> dict:
-    settings = dict(DEFAULT_SETTINGS)
-    try:
-        settings.update(json.loads(settings_path().read_text(encoding="utf-8")))
-    except (OSError, ValueError):
-        pass
-    return settings
-
-
-def save_settings(settings: dict) -> None:
-    path = settings_path()
-    try:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(settings, ensure_ascii=False, indent=2), encoding="utf-8")
-    except OSError:
-        pass
+WELCOME = "চালু হয়েছে! যেকোনো জায়গায় Ctrl + Alt চাপুন, তারপর বাংলায় বলুন।"
 
 
 class App:
     def __init__(self) -> None:
-        self.settings = load_settings()
+        self.settings = settings_mod.load()
         self.events: queue.Queue[tuple] = queue.Queue()
         self.tracker = ForegroundTracker()
+        self.typist = Typist(self.tracker)
+        self.engine = VoiceEngine(self.events.put)
+        self.session = None
         self.trailing_space = False
-
-        self.engine = VoiceEngine(
-            on_text=lambda text: self.events.put(("text", text)),
-            on_status=lambda kind, msg: self.events.put(("status", kind, msg)),
-        )
-        self.engine.language = self.settings["language"]
 
         self.root = tk.Tk()
-        self.root.title(APP_NAME)
-        self.root.resizable(False, False)
-        self.root.attributes("-topmost", bool(self.settings["always_on_top"]))
-        self.root.protocol("WM_DELETE_WINDOW", self.quit)
-        self._build_ui()
-
-        self.root.update_idletasks()
-        if sys.platform == "win32":
-            import ctypes
-
-            self.tracker.own_hwnd = ctypes.windll.user32.GetParent(self.root.winfo_id())
-
-        self._register_hotkey()
-        self.root.after(50, self._pump)
-
-    # ---------- UI ----------
-    def _build_ui(self) -> None:
-        pad = {"padx": 10, "pady": 4}
-        frame = ttk.Frame(self.root, padding=8)
-        frame.grid(sticky="nsew")
-
-        self.mic_button = tk.Button(
-            frame,
-            text="🎤  বলা শুরু করুন",
-            font=(FONT, 14, "bold"),
-            fg="white",
-            bg=COLOR_IDLE,
-            activebackground=COLOR_IDLE,
-            activeforeground="white",
-            relief="flat",
-            width=20,
-            height=2,
-            cursor="hand2",
-            command=self.toggle,
+        self.root.report_callback_exception = self._log_tk_error
+        self.panel = Panel(
+            self.root,
+            on_finish=lambda: self.events.put(("ui", "finish")),
+            on_cancel=lambda: self.events.put(("ui", "cancel")),
         )
-        self.mic_button.grid(row=0, column=0, columnspan=2, sticky="ew", **pad)
+        self.hook = KeyboardHook(self.events.put)
+        self.tray = Tray(self.settings, self.events.put)
 
-        self.status_var = tk.StringVar(value="প্রস্তুত (Ready)")
-        ttk.Label(frame, textvariable=self.status_var, font=(FONT, 10)).grid(
-            row=1, column=0, columnspan=2, **pad
-        )
+    def run(self) -> None:
+        if not self.hook.start():
+            winapi.message_box("কীবোর্ড শর্টকাট (Ctrl + Alt) চালু করা গেল না।", APP_NAME, error=True)
+        self.tray.start()
+        self._first_run()
+        self.root.after(30, self._pump)
+        self.root.after(200, self._track_foreground)
+        self.root.mainloop()
 
-        ttk.Label(frame, text="ভাষা:", font=(FONT, 10)).grid(row=2, column=0, sticky="w", **pad)
-        self.lang_var = tk.StringVar(value=_key_for(LANGUAGES, self.settings["language"]))
-        lang_box = ttk.Combobox(
-            frame, textvariable=self.lang_var, values=list(LANGUAGES), state="readonly", width=18, font=(FONT, 10)
-        )
-        lang_box.grid(row=2, column=1, sticky="ew", **pad)
-        lang_box.bind("<<ComboboxSelected>>", self._on_settings_changed)
-
-        ttk.Label(frame, text="লেখার পদ্ধতি:", font=(FONT, 10)).grid(row=3, column=0, sticky="w", **pad)
-        self.mode_var = tk.StringVar(value=_key_for(INSERT_MODES, self.settings["insert_mode"]))
-        mode_box = ttk.Combobox(
-            frame, textvariable=self.mode_var, values=list(INSERT_MODES), state="readonly", width=18, font=(FONT, 10)
-        )
-        mode_box.grid(row=3, column=1, sticky="ew", **pad)
-        mode_box.bind("<<ComboboxSelected>>", self._on_settings_changed)
-
-        self.digits_var = tk.BooleanVar(value=self.settings["bangla_digits"])
-        ttk.Checkbutton(
-            frame, text="সংখ্যা বাংলায় লিখুন (১২৩)", variable=self.digits_var, command=self._on_settings_changed
-        ).grid(row=4, column=0, columnspan=2, sticky="w", **pad)
-
-        self.top_var = tk.BooleanVar(value=self.settings["always_on_top"])
-        ttk.Checkbutton(
-            frame, text="সবসময় উপরে রাখুন", variable=self.top_var, command=self._on_settings_changed
-        ).grid(row=5, column=0, columnspan=2, sticky="w", **pad)
-
-        ttk.Separator(frame).grid(row=6, column=0, columnspan=2, sticky="ew", pady=6)
-
-        ttk.Label(frame, text="সর্বশেষ লেখা:", font=(FONT, 9)).grid(row=7, column=0, columnspan=2, sticky="w", padx=10)
-        self.last_var = tk.StringVar(value="—")
-        ttk.Label(frame, textvariable=self.last_var, font=(FONT, 11), wraplength=280, foreground="#333").grid(
-            row=8, column=0, columnspan=2, sticky="w", padx=10, pady=(0, 6)
-        )
-
-        hint = (
-            f"শর্টকাট: {self.settings['hotkey'].upper()}\n"
-            "কমান্ড: দাঁড়ি (।), কমা (,), প্রশ্নবোধক (?),\n"
-            "বিস্ময়সূচক (!), নতুন লাইন, নতুন অনুচ্ছেদ"
-        )
-        ttk.Label(frame, text=hint, font=(FONT, 9), foreground="#666", justify="left").grid(
-            row=9, column=0, columnspan=2, sticky="w", padx=10, pady=(0, 4)
-        )
-
-    def _on_settings_changed(self, _event=None) -> None:
-        self.settings["language"] = LANGUAGES[self.lang_var.get()]
-        self.settings["insert_mode"] = INSERT_MODES[self.mode_var.get()]
-        self.settings["bangla_digits"] = bool(self.digits_var.get())
-        self.settings["always_on_top"] = bool(self.top_var.get())
-        self.engine.language = self.settings["language"]
-        self.root.attributes("-topmost", self.settings["always_on_top"])
-        save_settings(self.settings)
-
-    # ---------- behaviour ----------
-    def _register_hotkey(self) -> None:
+    def _first_run(self) -> None:
         try:
-            keyboard.add_hotkey(self.settings["hotkey"], lambda: self.events.put(("toggle",)), suppress=False)
-        except (ValueError, ImportError, OSError) as exc:
-            self.status_var.set(f"হটকি কাজ করছে না: {exc}")
+            autostart.refresh_path()
+            if not self.settings["first_run_done"] and getattr(sys, "frozen", False):
+                autostart.set_enabled(True)  # only for the .exe, not a dev checkout
+        except OSError:
+            log.exception("could not update auto-start")
+        if self.settings["first_run_done"]:
+            return
+        self.settings["first_run_done"] = True
+        settings_mod.save(self.settings)
+        self.root.after(1500, lambda: self.tray.notify(WELCOME))
 
-    def toggle(self) -> None:
-        self.trailing_space = False
-        self.engine.toggle()
-
+    # ------------------------------------------------------------ event loop
     def _pump(self) -> None:
-        self.tracker.poll()
         try:
             while True:
-                event = self.events.get_nowait()
-                kind = event[0]
-                if kind == "toggle":
-                    self.toggle()
-                elif kind == "status":
-                    self._show_status(event[1], event[2])
-                elif kind == "text":
-                    self._handle_text(event[1])
+                self._dispatch(self.events.get_nowait())
         except queue.Empty:
             pass
-        self.root.after(50, self._pump)
+        except Exception:
+            log.exception("event handling failed")
+        self.root.after(30, self._pump)
 
-    def _show_status(self, kind: str, message: str) -> None:
-        self.status_var.set(message)
-        if kind == "listening":
-            self.mic_button.config(text="⏹  থামান", bg=COLOR_LISTENING, activebackground=COLOR_LISTENING)
-        elif kind in ("idle", "error") and not self.engine.is_listening:
-            self.mic_button.config(text="🎤  বলা শুরু করুন", bg=COLOR_IDLE, activebackground=COLOR_IDLE)
+    def _track_foreground(self) -> None:
+        self.tracker.poll()
+        self.root.after(200, self._track_foreground)
 
-    def _handle_text(self, raw: str) -> None:
+    def _dispatch(self, event: tuple) -> None:
+        kind = event[0]
+        if kind == "hotkey":
+            self._on_hotkey(event[1])
+        elif kind == "ui":
+            if event[1] == "finish":
+                self._finish()
+            else:
+                self._cancel()
+        elif kind == "tray":
+            self._on_tray(*event[1:])
+        elif kind == "typed":
+            if self.session is not None and event[1] == self.session.id:
+                self._end_session()
+        else:
+            self._on_engine(event)
+
+    def _on_hotkey(self, name: str) -> None:
+        if name == "chord":
+            if self.session is None:
+                self._start_session()
+            elif self.session.capturing:
+                self._finish()
+        elif name == "chord_cancel":
+            if self.session is not None and self.session.capturing:
+                self._cancel()
+        elif name == "enter":
+            self._finish()
+        elif name == "escape":
+            self._cancel()
+
+    def _on_engine(self, event: tuple) -> None:
+        kind, sid = event[0], event[1]
+        if self.session is None or sid != self.session.id:
+            return  # from a cancelled session
+        if kind == "state":
+            if self.session.stop_mode is None:  # don't overwrite "লিখছি…" after Enter
+                self.panel.set_state(event[2])
+        elif kind == "level":
+            self.panel.set_level(event[2])
+        elif kind == "text":
+            self._type(event[2])
+        elif kind == "capture_end":
+            if event[2] in ("timeout", "finish") and self.panel.state != "error":
+                self.panel.set_state("processing")
+        elif kind == "error":
+            self.panel.show_error(event[2])
+        elif kind == "done":
+            # End the session only after the typist has typed everything, so an
+            # Enter pressed right afterwards lands after the text.
+            self.typist.after_pending(lambda: self.events.put(("typed", sid)))
+
+    # ------------------------------------------------------------ session
+    def _start_session(self) -> None:
+        self.trailing_space = False
+        self.session = self.engine.start(self.settings["language"], settings_mod.timing_from(self.settings))
+        self.hook.capture_keys = True
+        self.panel.show()
+
+    def _finish(self) -> None:
+        if self.session is not None and self.session.capturing:
+            self.engine.finish()
+            self.panel.set_state("processing")
+
+    def _cancel(self) -> None:
+        if self.session is not None:
+            self.engine.cancel()
+            self._end_session(hide_delay_ms=0)
+
+    def _end_session(self, hide_delay_ms: int = 700) -> None:
+        self.session = None
+        self.hook.capture_keys = False
+        if self.panel.state != "error":
+            self.panel.hide(hide_delay_ms)
+
+    def _type(self, raw: str) -> None:
         text = process_transcript(raw, self.settings["language"], self.settings["bangla_digits"])
         if not text:
             return
         backspace = self.trailing_space and starts_with_closing_punctuation(text)
         if not text.endswith("\n"):
             text += " "
-        self.tracker.ensure_target_focused()
-        insert_text(text, mode=self.settings["insert_mode"], backspace_first=backspace)
         self.trailing_space = text.endswith(" ")
-        self.last_var.set(text.strip() or "↵")
+        self.typist.submit(text, self.settings["insert_mode"], backspace)
+        self.panel.set_preview(text.strip() or "↵")
+
+    # ------------------------------------------------------------ tray menu
+    def _on_tray(self, action: str, *args) -> None:
+        if action == "start":
+            if self.session is None:
+                self._start_session()
+            return
+        if action == "quit":
+            self.quit()
+            return
+        if action == "help":
+            self._show_help()
+            return
+        if action in ("language", "insert_mode"):
+            self.settings[action] = args[0]
+        elif action == "toggle":
+            self.settings[args[0]] = not self.settings[args[0]]
+        elif action == "autostart":
+            try:
+                autostart.set_enabled(not autostart.is_enabled())
+            except OSError:
+                log.exception("could not change auto-start")
+        settings_mod.save(self.settings)
+        self.tray.refresh()
+
+    def _show_help(self) -> None:
+        top = tk.Toplevel(self.root)
+        top.withdraw()
+        top.attributes("-topmost", True)
+        messagebox.showinfo(APP_NAME, HELP_TEXT, parent=top)
+        top.destroy()
+
+    def _log_tk_error(self, exc_type, exc, tb) -> None:
+        log.error("Tk callback failed", exc_info=(exc_type, exc, tb))
 
     def quit(self) -> None:
-        self.engine.stop()
-        try:
-            keyboard.unhook_all_hotkeys()
-        except Exception:
-            pass
+        self.engine.cancel()
+        self.hook.stop()
+        self.typist.stop()
+        self.tray.stop()
         self.root.destroy()
 
-    def run(self) -> None:
-        self.root.mainloop()
 
-
-def _key_for(mapping: dict[str, str], value: str) -> str:
-    for key, val in mapping.items():
-        if val == value:
-            return key
-    return next(iter(mapping))
+def _setup_logging() -> str:
+    folder = settings_mod.app_dir()
+    path = folder / "app.log"
+    try:
+        folder.mkdir(parents=True, exist_ok=True)
+        handler: logging.Handler = logging.handlers.RotatingFileHandler(
+            path, maxBytes=256_000, backupCount=1, encoding="utf-8"
+        )
+    except OSError:
+        handler = logging.NullHandler()
+    handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s"))
+    logging.basicConfig(level=logging.INFO, handlers=[handler])
+    return str(path)
 
 
 def main() -> None:
+    log_path = _setup_logging()
+    if sys.argv[1:2] == ["--self-test"]:
+        from .selftest import run as self_test
+
+        raise SystemExit(self_test(sys.argv[2:]))
+    if not winapi.acquire_single_instance("BanglaVoiceTyping"):
+        winapi.message_box(
+            "বাংলা ভয়েস টাইপিং ইতিমধ্যে চালু আছে।\n"
+            "Ctrl + Alt চাপুন, অথবা টাস্কবারের ডান কোণে মাইক আইকনটি দেখুন।",
+            APP_NAME,
+        )
+        return
+    winapi.set_dpi_aware()
     try:
         App().run()
-    except Exception as exc:  # show a dialog instead of a silent crash in the .exe
-        messagebox.showerror(APP_NAME, f"একটি সমস্যা হয়েছে:\n{exc}")
-        raise
+    except Exception as exc:
+        log.exception("fatal error")
+        winapi.message_box(f"একটি সমস্যা হয়েছে:\n{exc}\n\nবিস্তারিত: {log_path}", APP_NAME, error=True)
+        raise SystemExit(1) from exc
 
 
 if __name__ == "__main__":

@@ -1,63 +1,98 @@
-"""Insert text into whichever Windows application has keyboard focus."""
+"""Insert recognised text into whichever Windows app has keyboard focus."""
 
 from __future__ import annotations
 
-import ctypes
-import sys
+import logging
+import queue
+import threading
 import time
+from typing import Callable
 
-import keyboard
 import pyperclip
 
-IS_WINDOWS = sys.platform == "win32"
+from . import winapi
+
+log = logging.getLogger(__name__)
+
+CLIPBOARD_SETTLE = 0.05  # let the clipboard change land before Ctrl+V
+CLIPBOARD_RESTORE_DELAY = 0.4  # let the target app read the clipboard before we restore it
 
 
 class ForegroundTracker:
-    """Remember the last window that was in front and is not our own window.
+    """Remember the last window the user typed in that is not ours or the taskbar.
 
-    When the user clicks our mic button our window becomes active; before
-    typing we switch back to the window they were working in.
+    If our panel or the tray menu ever ends up in front, the text is still
+    delivered to the app the user was working in.
     """
 
     def __init__(self) -> None:
-        self.own_hwnd: int | None = None
-        self.last_target: int | None = None
+        self.last_target = 0
 
     def poll(self) -> None:
-        if not IS_WINDOWS:
-            return
-        hwnd = ctypes.windll.user32.GetForegroundWindow()
-        if hwnd and hwnd != self.own_hwnd:
+        hwnd = winapi.foreground_window()
+        if hwnd and not winapi.is_own_or_shell(hwnd):
             self.last_target = hwnd
 
     def ensure_target_focused(self) -> None:
-        if not IS_WINDOWS or not self.last_target:
-            return
-        user32 = ctypes.windll.user32
-        if user32.GetForegroundWindow() == self.own_hwnd and user32.IsWindow(self.last_target):
-            user32.SetForegroundWindow(self.last_target)
-            time.sleep(0.08)
+        current = winapi.foreground_window()
+        if current and not winapi.is_own_or_shell(current):
+            return  # user is in a normal app (maybe a different one now): type there
+        if winapi.is_window(self.last_target):
+            winapi.set_foreground(self.last_target)
+            time.sleep(0.1)
 
 
-def insert_text(text: str, mode: str = "paste", backspace_first: bool = False) -> None:
+class Typist:
+    """Types texts one by one on a background thread, preserving order."""
+
+    def __init__(self, tracker: ForegroundTracker) -> None:
+        self.tracker = tracker
+        self._queue: queue.Queue[tuple | None] = queue.Queue()
+        threading.Thread(target=self._run, name="typist", daemon=True).start()
+
+    def submit(self, text: str, mode: str, backspace_first: bool = False) -> None:
+        self._queue.put(("text", text, mode, backspace_first))
+
+    def after_pending(self, callback: Callable[[], None]) -> None:
+        """Run ``callback`` (on the typist thread) once everything queued so far is typed."""
+        self._queue.put(("call", callback))
+
+    def stop(self) -> None:
+        self._queue.put(None)
+
+    def _run(self) -> None:
+        while True:
+            item = self._queue.get()
+            if item is None:
+                return
+            try:
+                if item[0] == "call":
+                    item[1]()
+                else:
+                    insert_text(*item[1:], tracker=self.tracker)
+            except Exception:
+                log.exception("typist task failed")
+
+
+def insert_text(text: str, mode: str = "paste", backspace_first: bool = False, tracker: ForegroundTracker | None = None) -> None:
     """Type ``text`` into the focused app.
 
-    ``paste`` (default) puts the text on the clipboard and sends Ctrl+V; it is
-    the most reliable way to enter Bangla conjuncts in every app. The previous
-    clipboard content is restored afterwards. ``type`` sends Unicode
-    keystrokes instead, for apps that block pasting.
+    ``paste`` (default) puts the text on the clipboard and sends Ctrl+V: the
+    most reliable way to enter Bangla conjuncts. The previous clipboard text
+    is restored afterwards. If the clipboard holds an image or files, we
+    type instead so the user's clipboard is not destroyed.
+    ``type`` sends Unicode key presses, for apps that block pasting.
     """
     if not text:
         return
+    winapi.wait_modifiers_released()
+    if tracker is not None:
+        tracker.ensure_target_focused()
     if backspace_first:
-        keyboard.send("backspace")
+        winapi.tap(winapi.VK_BACK)
 
-    if mode == "type":
-        for part in _split_newlines(text):
-            if part == "\n":
-                keyboard.send("enter")
-            else:
-                keyboard.write(part, delay=0.005)
+    if mode == "type" or winapi.clipboard_has_non_text():
+        winapi.type_unicode(text)
         return
 
     try:
@@ -65,27 +100,11 @@ def insert_text(text: str, mode: str = "paste", backspace_first: bool = False) -
     except pyperclip.PyperclipException:
         previous = None
     pyperclip.copy(text.replace("\n", "\r\n"))
-    time.sleep(0.03)
-    keyboard.send("ctrl+v")
-    time.sleep(0.25)  # let the target app read the clipboard before restoring
-    if previous is not None:
+    time.sleep(CLIPBOARD_SETTLE)
+    winapi.send_ctrl_v()
+    time.sleep(CLIPBOARD_RESTORE_DELAY)
+    if previous:  # empty means the clipboard was empty; leave our text there
         try:
             pyperclip.copy(previous)
         except pyperclip.PyperclipException:
             pass
-
-
-def _split_newlines(text: str) -> list[str]:
-    parts: list[str] = []
-    buf = ""
-    for ch in text:
-        if ch == "\n":
-            if buf:
-                parts.append(buf)
-                buf = ""
-            parts.append("\n")
-        else:
-            buf += ch
-    if buf:
-        parts.append(buf)
-    return parts

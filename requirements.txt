@@ -1,4 +1,5 @@
 SpeechRecognition>=3.10
 PyAudio>=0.2.14
-keyboard>=0.13.5
 pyperclip>=1.8.2
+pystray>=0.19
+Pillow>=10.0

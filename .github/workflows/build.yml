@@ -5,6 +5,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: write # only used to attach the .exe to a release when a v* tag is pushed
+
 jobs:
   windows:
     runs-on: windows-latest
@@ -15,13 +18,60 @@ jobs:
           python-version: "3.12"
       - name: Install dependencies
         run: python -m pip install -r requirements-dev.txt
-      - name: Run tests
+
+      - name: Unit tests
         run: python -m pytest -q tests
-      - name: Import check
-        run: python -c "import bangla_voice.app, bangla_voice.engine, bangla_voice.inserter; print('ok')"
+
+      - name: Smoke test Windows APIs (hook, panel, inserter, engine)
+        run: python tools/windows_smoke_test.py
+
+      - name: Make a test recording with Windows text-to-speech
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Speech
+          $s = New-Object System.Speech.Synthesis.SpeechSynthesizer
+          $s.SetOutputToWaveFile("$pwd\test-speech.wav")
+          $s.Speak("Hello world. This is a test of voice typing.")
+          $s.Dispose()
+
+      - name: Self-test recognition from source
+        run: |
+          python -m bangla_voice --self-test test-speech.wav selftest-source.json
+          python tools/check_selftest.py selftest-source.json
+
       - name: Build exe
-        run: python -m PyInstaller --noconfirm --onefile --windowed --name BanglaVoiceTyping run.pyw
+        run: |
+          python -c "from bangla_voice.icon import save_ico; save_ico('icon.ico')"
+          python -m PyInstaller --noconfirm --onefile --windowed --name BanglaVoiceTyping --icon icon.ico --additional-hooks-dir hooks run.pyw
+
+      - name: Self-test recognition with the built exe
+        shell: pwsh
+        run: |
+          Start-Process -Wait -FilePath dist\BanglaVoiceTyping.exe -ArgumentList "--self-test","$pwd\test-speech.wav","$pwd\selftest-exe.json"
+          python tools/check_selftest.py selftest-exe.json
+
+      - name: Built exe starts and keeps running
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath dist\BanglaVoiceTyping.exe -PassThru
+          Start-Sleep -Seconds 12
+          $logFile = "$env:APPDATA\BanglaVoiceTyping\app.log"
+          if ($p.HasExited) {
+            Get-Content $logFile -ErrorAction SilentlyContinue
+            throw "exe exited early (exit code $($p.ExitCode))"
+          }
+          Stop-Process -Id $p.Id -Force
+          $log = Get-Content $logFile -Raw -ErrorAction SilentlyContinue
+          if ($log -match "ERROR") { $log; throw "errors in app.log" }
+          "exe ran for 12 s without errors; size: $([math]::Round((Get-Item dist\BanglaVoiceTyping.exe).Length / 1MB, 1)) MB"
+
       - uses: actions/upload-artifact@v4
         with:
           name: BanglaVoiceTyping-windows
           path: dist/BanglaVoiceTyping.exe
+
+      - name: Attach exe to GitHub Release (v* tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/BanglaVoiceTyping.exe

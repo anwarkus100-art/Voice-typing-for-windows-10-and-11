@@ -1,89 +1,146 @@
-"""Microphone capture + speech recognition running in background threads."""
+"""Dictation sessions: microphone capture + Google recognition in background threads.
+
+One session = one press of Ctrl+Alt. The capture thread reads the microphone
+and uses Segmenter to cut phrases. Each phrase goes to a recognition thread,
+which calls Google's free web speech API in order and posts the text. The
+user keeps talking meanwhile.
+
+Events posted (all carry the session id so stale ones can be ignored):
+    ("state", sid, "listening" | "hearing")
+    ("level", sid, 0.0–1.0)            microphone level for the animation
+    ("text", sid, raw_text)            one recognised phrase
+    ("capture_end", sid, reason)       "timeout" | "finish" | "cancel" | "error"
+    ("error", sid, message)            message is Bangla, shown to the user
+    ("done", sid)                      all phrases recognised; session over
+"""
 
 from __future__ import annotations
 
+import itertools
+import logging
 import queue
 import threading
 from typing import Callable
 
 import speech_recognition as sr
 
-StatusCallback = Callable[[str, str], None]  # (kind, message)
-TextCallback = Callable[[str], None]
+from .segmenter import PHRASE, SPEECH, Segmenter, Timing, rms16
+
+log = logging.getLogger(__name__)
+
+SAMPLE_RATE = 16000  # plenty for speech; keeps uploads small
+CHUNK = 512  # 32 ms per read
+REQUEST_TIMEOUT = 10  # seconds for one Google request
+
+MIC_ERROR = "মাইক্রোফোন পাওয়া যায়নি। Settings → Privacy → Microphone চালু আছে কিনা দেখুন।"
+NET_ERROR = "ইন্টারনেট সংযোগ নেই, বা Google সাড়া দিচ্ছে না।"
+
+_ids = itertools.count(1)
+
+
+class Session:
+    def __init__(self, language: str, timing: Timing) -> None:
+        self.id = next(_ids)
+        self.language = language
+        self.timing = timing
+        self.stop_mode: str | None = None  # None while running, else "finish" / "cancel"
+        self.cancelled = threading.Event()
+        self.capturing = True
+        self.noise_hits = 0  # phrases Google could not understand (likely noise)
 
 
 class VoiceEngine:
-    """Listens continuously and hands every recognised phrase to ``on_text``.
+    def __init__(self, post: Callable[[tuple], None]) -> None:
+        self._post = post
+        self.session: Session | None = None
 
-    Audio is captured by ``Recognizer.listen_in_background`` and pushed to a
-    queue; a single worker thread recognises phrases in order, so you can keep
-    speaking while the previous phrase is still being recognised.
-    """
+    def start(self, language: str, timing: Timing) -> Session:
+        session = Session(language, timing)
+        self.session = session
+        audio_q: queue.Queue[sr.AudioData | None] = queue.Queue()
+        threading.Thread(target=self._recognise, args=(session, audio_q), name="recognise", daemon=True).start()
+        threading.Thread(target=self._capture, args=(session, audio_q), name="capture", daemon=True).start()
+        return session
 
-    def __init__(self, on_text: TextCallback, on_status: StatusCallback) -> None:
-        self.on_text = on_text
-        self.on_status = on_status
-        self.language = "bn-BD"
-        self.recognizer = sr.Recognizer()
-        self.recognizer.pause_threshold = 0.8
-        self.recognizer.dynamic_energy_threshold = True
-        self._stop_listening: Callable[..., None] | None = None
-        self._audio_queue: queue.Queue[sr.AudioData | None] = queue.Queue()
-        self._worker: threading.Thread | None = None
+    def finish(self) -> None:
+        """Stop listening; what was already said still gets typed (Enter)."""
+        if self.session and self.session.stop_mode is None:
+            self.session.stop_mode = "finish"
 
-    @property
-    def is_listening(self) -> bool:
-        return self._stop_listening is not None
+    def cancel(self) -> None:
+        """Stop and throw away anything not typed yet (Esc)."""
+        if self.session:
+            self.session.stop_mode = "cancel"
+            self.session.cancelled.set()
 
-    def start(self) -> None:
-        if self.is_listening:
-            return
+    # ------------------------------------------------------------ threads
+    def _capture(self, session: Session, audio_q: "queue.Queue[sr.AudioData | None]") -> None:
+        reason = "timeout"
         try:
-            mic = sr.Microphone()
+            mic = sr.Microphone(sample_rate=SAMPLE_RATE, chunk_size=CHUNK)
             with mic as source:
-                self.on_status("info", "শব্দ মাপা হচ্ছে… (Calibrating)")
-                self.recognizer.adjust_for_ambient_noise(source, duration=0.6)
-        except (OSError, AttributeError) as exc:
-            self.on_status("error", f"মাইক্রোফোন পাওয়া যায়নি: {exc}")
-            return
+                rate, width = source.SAMPLE_RATE, source.SAMPLE_WIDTH
+                seg = Segmenter(CHUNK / rate, session.timing)
+                self._post(("state", session.id, "listening"))
+                level_tick = 0
+                while True:
+                    if session.stop_mode == "cancel":
+                        reason = "cancel"
+                        break
+                    if session.stop_mode == "finish":
+                        tail = seg.flush()
+                        if tail:
+                            audio_q.put(sr.AudioData(tail, rate, width))
+                        reason = "finish"
+                        break
+                    data = source.stream.read(source.CHUNK)
+                    level = rms16(data)
+                    if session.noise_hits:
+                        session.noise_hits -= 1
+                        seg.bump_threshold()
+                    for event in seg.feed(data, level):
+                        if event[0] == SPEECH:
+                            self._post(("state", session.id, "hearing"))
+                        elif event[0] == PHRASE:
+                            audio_q.put(sr.AudioData(event[1], rate, width))
+                            self._post(("state", session.id, "listening"))
+                    level_tick += 1
+                    if level_tick % 3 == 0:
+                        self._post(("level", session.id, min(1.0, level / 3000.0)))
+                    if seg.finished:
+                        reason = "timeout"
+                        break
+        except Exception as exc:  # no PyAudio, no microphone, device busy…
+            log.exception("microphone capture failed")
+            reason = "error"
+            self._post(("error", session.id, f"{MIC_ERROR}\n({exc})"))
+        finally:
+            session.capturing = False
+            audio_q.put(None)
+            self._post(("capture_end", session.id, reason))
 
-        self._audio_queue = queue.Queue()
-        self._worker = threading.Thread(target=self._recognise_loop, args=(self._audio_queue,), daemon=True)
-        self._worker.start()
-        self._stop_listening = self.recognizer.listen_in_background(
-            mic, self._on_audio, phrase_time_limit=15
-        )
-        self.on_status("listening", "শুনছি… বলুন (Listening)")
-
-    def stop(self) -> None:
-        if self._stop_listening is None:
-            return
-        self._stop_listening(wait_for_stop=False)
-        self._stop_listening = None
-        self._audio_queue.put(None)  # finish pending phrases, then exit worker
-        self.on_status("idle", "বন্ধ (Stopped)")
-
-    def toggle(self) -> None:
-        if self.is_listening:
-            self.stop()
-        else:
-            self.start()
-
-    def _on_audio(self, _recognizer: sr.Recognizer, audio: sr.AudioData) -> None:
-        self._audio_queue.put(audio)
-
-    def _recognise_loop(self, audio_queue: "queue.Queue[sr.AudioData | None]") -> None:
+    def _recognise(self, session: Session, audio_q: "queue.Queue[sr.AudioData | None]") -> None:
+        recognizer = sr.Recognizer()
+        recognizer.operation_timeout = REQUEST_TIMEOUT
+        failed = False
         while True:
-            audio = audio_queue.get()
+            audio = audio_q.get()
             if audio is None:
-                return
-            language = self.language
-            try:
-                text = self.recognizer.recognize_google(audio, language=language)
-            except sr.UnknownValueError:
-                continue  # silence / unclear speech
-            except sr.RequestError as exc:
-                self.on_status("error", f"ইন্টারনেট সংযোগ সমস্যা: {exc}")
+                break
+            if session.cancelled.is_set() or failed:
                 continue
-            if text:
-                self.on_text(text)
+            try:
+                text = recognizer.recognize_google(audio, language=session.language)
+            except sr.UnknownValueError:
+                session.noise_hits += 1
+                continue
+            except (sr.RequestError, OSError) as exc:
+                log.warning("recognition request failed: %s", exc)
+                failed = True
+                self._post(("error", session.id, NET_ERROR))
+                if session.stop_mode is None:
+                    session.stop_mode = "finish"
+                continue
+            if text and not session.cancelled.is_set():
+                self._post(("text", session.id, text))
+        self._post(("done", session.id))
