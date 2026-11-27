@@ -37,7 +37,7 @@ python tools\windows_smoke_test.py   :: লেভেল ২ (শুধু Window
 |---|---|---|
 | ২০২৬-১১-২৭ | `53a9ec8` (CI run #5) | সব ধাপ ✅। Unit 37 + 1 skip (Windows এ)। Smoke 7/7: বাংলা পেস্ট ✅, বাংলা টাইপ ✅। exe self-test: Google ঠিক চিনেছে ("hello world this is a test of voice typing")। exe 20.1 MB, ১২ সেকেন্ড চলেছে কোনো এরর ছাড়া |
 | ২০২৬-১১-২৭ | `d952b93` (CI run #6, T1.07) | সব ✅। Google HTTPS এ ঠিক চিনেছে। **cold start ১,৪৮৪ ms** (প্রোটোকলের লক্ষ্য < ২ সে ✅), **মেমরি ৫৬.৪ MB**, exe ২২.৩ MB |
-| ২০২৬-১১-২৭ | T1.08 | ৫১টা unit টেস্ট (নতুন: engine ৫, typist ২); mutation ৮/৮ ধরা। CI এর ফল এই টেবিলে পরের রানে যোগ হবে |
+| ২০২৬-১১-২৭ | `4428e0e` (CI run #7, T1.08) | সব ✅। ৫১টা unit টেস্ট (নতুন: engine ৫, typist ২)। mutation ৮/৮ ধরা (Windows এও)। smoke ৭/৭। exe HTTPS self-test ✅ |
 
 ## ৪. Acceptance টেস্ট (মালিকের ল্যাপটপে) — রিলিজের আগে বাধ্যতামূলক
 
