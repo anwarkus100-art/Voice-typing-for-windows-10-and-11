@@ -207,3 +207,6 @@ Windows-specific code actually executes.
   (Azadi 24 free + Pro ৳290/month, Borno, Okkhor, MuktoKontho); desktop ads not viable; do not sell Pro on the
   free Google key (personal/testing only); suggested: free now + Microsoft Store, Pro later with Bijoy/SutonnyMJ
   output and an offline engine. No code changed.
+- 2026-11-27: Owner accepted the market plan (ADR-007). PLAN.md: phase 4 (free release, Microsoft Store, promotion)
+  and phase 5 (Pro), plus §8 on offline Bangla engines (Whisper fine-tunes ~11–18% WER, AI4Bharat licence unclear,
+  MMS non-commercial) with a proposed side-by-side test against Google. No code changed.

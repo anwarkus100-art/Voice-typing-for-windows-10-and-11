@@ -26,7 +26,8 @@
 3. Decide PLAN.md 🐞 ক-২ (Word formatting on clipboard), খ-4 (hold 0.4 s for Bijoy users) and গ-11 (drop the GPL
    FLAC encoder, task T1.09).
 4. Merge to `main` through a pull request, then tag `v1.1.0`. The tag puts the exe on the GitHub Releases page.
-5. Later, if needed: code signing (R7), installer, Google Cloud engine (R2 plan B).
+5. Next phases (ADR-007, owner agreed): phase 4 free release on the Microsoft Store + promotion; phase 5 Pro
+   (Bijoy output, offline engine after the comparison test in PLAN.md §8). Each starts only on the owner's "বানাও".
 
 ## How to continue (for Claude)
 - Follow `ENGINEERING_PROTOCOL.md`. For each task: feature note in `docs/features/<ID>.md`, task ID in the commit

@@ -38,3 +38,15 @@ Owner decisions and the reasoning behind them. Changing one needs the owner's OK
 - **Date:** 2026-11-27 · **Decided by:** Claude, owner to confirm in acceptance test A7
 - **Decision:** while the panel is open, Enter finishes dictation and Esc cancels. Neither key reaches the app.
 - **Why:** in WhatsApp or Messenger, Enter would otherwise send a half-typed message before the last phrase arrives.
+
+## ADR-007 — Free now, Microsoft Store, Pro later (no Pro on the free Google key)
+- **Date:** 2026-11-27 · **Decided by:** owner (accepted Claude's market analysis, `docs/MARKET-ANALYSIS.md`)
+- **Context:** competitors exist (Azadi 24 offers free unlimited typing and Pro at ৳290/month). Desktop ads are not
+  viable. The free Google key is for "personal or testing purposes only" and may be revoked.
+- **Decision:** keep the app free. Publish it on the Microsoft Store (free individual account, no SmartScreen
+  warning), the website and YouTube. Plan a Pro tier once there are about 1,000 regular users. Pro will offer
+  Bijoy/SutonnyMJ output, an offline engine (licence must allow commercial use and must not be GPL), file
+  transcription and office licences. Payments: bKash by hand at first, then an aggregator (needs a trade licence).
+- **Rejected:** ads inside the app; charging for Pro while it runs on the free Google key; Meta MMS (non-commercial
+  licence).
+
