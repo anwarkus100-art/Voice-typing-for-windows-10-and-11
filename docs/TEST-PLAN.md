@@ -12,6 +12,7 @@
 | 2 | **Integration** | আসল Windows API: hook install আর `Ctrl+Alt`/Enter/Esc; ভাসমান প্যানেল; **আসল টেক্সট বক্সে বাংলা পেস্ট ও টাইপ**; মাইক না থাকলে সেশন ঠিকভাবে শেষ হওয়া | `tools/windows_smoke_test.py` | ✅ |
 | 3 | **System** | বানানো `.exe` দিয়ে পুরো পথ: Windows TTS এর অডিও → FLAC → **HTTPS** → Google → সঠিক লেখা। exe চালু থাকে, লগে কোনো ERROR নেই | CI এর "Self-test" আর "Built exe starts" ধাপ | ✅ |
 | 4 | **Acceptance** | আসল মানুষ, আসল মাইক, আসল অ্যাপ (নিচের §৪) | মালিকের ল্যাপটপ | ❌ হাতে করতে হয় |
+| 1b | **Mutation check** | ৮টা ইচ্ছাকৃত ভুল কোডে ঢুকিয়ে দেখা যে টেস্ট লাল হয়, মানে টেস্ট সত্যিই ভুল ধরে (Rizo Reader এর পদ্ধতি) | `tools/mutation_check.py` | ✅ |
 | 5 | **Regression** | প্রতিটা push এ উপরের সব টেস্ট আবার চলে। প্রতি সোমবার নিজে থেকে চলে (Google API বদলালে ধরা পড়ে) | CI | ✅ |
 | 6 | **Security** | ruff `S` (bandit) নিয়ম; `pip-audit` (লাইব্রেরির জানা দুর্বলতা); HTTPS বাধ্যতামূলক; কোনো secret নেই; বলা লেখা লগে যায় না | CI + `tests/test_security.py` | ✅ |
 | 7 | **Performance** | exe চালু হতে সময় (বাজেট ≤ ১০ সে), মেমরি (বাজেট ≤ ২৫০ MB), exe সাইজ | CI এর শেষ ধাপ (Step Summary তে টেবিল) | ✅ |
@@ -26,6 +27,7 @@ pip install -r requirements-dev.txt
 python -m ruff check . && python -m ruff format --check .
 python -m pip_audit -r requirements.txt
 python -m pytest -q                  :: লেভেল ১ ও ৬
+python tools\mutation_check.py      :: লেভেল ১b
 python tools\windows_smoke_test.py   :: লেভেল ২ (শুধু Windows)
 ```
 
@@ -34,7 +36,8 @@ python tools\windows_smoke_test.py   :: লেভেল ২ (শুধু Window
 | তারিখ | কমিট | ফল |
 |---|---|---|
 | ২০২৬-১১-২৭ | `53a9ec8` (CI run #5) | সব ধাপ ✅। Unit 37 + 1 skip (Windows এ)। Smoke 7/7: বাংলা পেস্ট ✅, বাংলা টাইপ ✅। exe self-test: Google ঠিক চিনেছে ("hello world this is a test of voice typing")। exe 20.1 MB, ১২ সেকেন্ড চলেছে কোনো এরর ছাড়া |
-| ২০২৬-১১-২৭ | এই কমিট (T1.07) | lint, format, pip-audit, নিরাপত্তা টেস্ট, HTTPS self-test, startup আর মেমরি মাপ যোগ হয়েছে। ফল CI তে, এই টেবিলে পরে যোগ হবে |
+| ২০২৬-১১-২৭ | `d952b93` (CI run #6, T1.07) | সব ✅। Google HTTPS এ ঠিক চিনেছে। **cold start ১,৪৮৪ ms** (প্রোটোকলের লক্ষ্য < ২ সে ✅), **মেমরি ৫৬.৪ MB**, exe ২২.৩ MB |
+| ২০২৬-১১-২৭ | T1.08 | ৫১টা unit টেস্ট (নতুন: engine ৫, typist ২); mutation ৮/৮ ধরা। CI এর ফল এই টেবিলে পরের রানে যোগ হবে |
 
 ## ৪. Acceptance টেস্ট (মালিকের ল্যাপটপে) — রিলিজের আগে বাধ্যতামূলক
 
@@ -61,3 +64,6 @@ python tools\windows_smoke_test.py   :: লেভেল ২ (শুধু Window
 | A17 | ল্যাপটপ রিস্টার্ট করুন | অ্যাপ নিজে চালু হয় (tray তে আইকন দেখা যায়) | |
 | A18 | ১০ মিনিট ব্যবহার করুন, Task Manager দেখুন | ল্যাপটপ ধীর হয় না, মেমরি ~১০০ MB এর আশেপাশে থাকে | |
 | A19 | শব্দময় জায়গায় (ফ্যান বা টিভি চালু রেখে) বলুন | লেখা আসে, আর চুপ করলে ~৫ সেকেন্ডে বন্ধ হয় | |
+| A20 | ল্যাপটপের ঢাকনা বন্ধ করে sleep, তারপর খুলে `Ctrl + Alt` | আগের মতোই প্যানেল আসে | |
+| A21 | Bijoy বা Avro ব্যবহার করলে তার শর্টকাটগুলো চাপুন | লেআউট বদলায়, ভয়েস প্যানেল আসে না (বা এক ঝলক দেখা গেলে জানান) | |
+| A22 | Word থেকে **বোল্ড** লেখা কপি করুন → ভয়েস টাইপিং → অন্য জায়গায় `Ctrl+V` | এখন: সাধারণ লেখা আসে (জানা ভুল ক-২, সিদ্ধান্তের অপেক্ষায়) | |

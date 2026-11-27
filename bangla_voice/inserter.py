@@ -50,8 +50,11 @@ class Typist:
         self._queue: queue.Queue[tuple | None] = queue.Queue()
         threading.Thread(target=self._run, name="typist", daemon=True).start()
 
-    def submit(self, text: str, mode: str, backspace_first: bool = False) -> None:
-        self._queue.put(("text", text, mode, backspace_first))
+    def submit(
+        self, text: str, mode: str, backspace_first: bool = False, is_cancelled: Callable[[], bool] = lambda: False
+    ) -> None:
+        """Queue ``text``; it is skipped if ``is_cancelled()`` is true when its turn comes (Esc)."""
+        self._queue.put(("text", text, mode, backspace_first, is_cancelled))
 
     def after_pending(self, callback: Callable[[], None]) -> None:
         """Run ``callback`` (on the typist thread) once everything queued so far is typed."""
@@ -69,7 +72,9 @@ class Typist:
                 if item[0] == "call":
                     item[1]()
                 else:
-                    insert_text(*item[1:], tracker=self.tracker)
+                    _, text, mode, backspace_first, is_cancelled = item
+                    if not is_cancelled():  # Esc pressed after this text was queued (fix log #6)
+                        insert_text(text, mode, backspace_first, tracker=self.tracker)
             except Exception:
                 log.exception("typist task failed")
 

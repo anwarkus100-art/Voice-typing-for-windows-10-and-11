@@ -27,8 +27,9 @@ Read `docs/STATUS.md` (done / not done / next task ID), then this file and `PLAN
 3. Update `docs/RISKS.md` when a task adds or changes a risk (P×I score, mitigation, trigger → plan B).
 4. Tests: new logic gets unit tests. When you fix a bug, write the test for it first. Never skip or disable a test
    to get CI green. The levels and the owner's acceptance checklist are in `docs/TEST-PLAN.md`.
-5. CI must be green before calling anything done: ruff lint and format, pip-audit, pytest, Windows smoke test,
-   self-test of the exe, start-up and memory budget.
+5. CI must be green before calling anything done: ruff lint and format, pip-audit, pytest, **mutation check**
+   (`tools/mutation_check.py`: the tests must catch every deliberate bug), Windows smoke test, self-test of the
+   exe, start-up and memory budget. When you add an important rule or fix a bug, add a mutation for it too.
 6. Branch → PR → owner review → merge. Never push to `main`. Semantic versioning: bump `pyproject.toml`
    and `bangla_voice/__init__.py` together (a test checks this), add a `CHANGELOG.md` entry (English + Bangla),
    and tag `vX.Y.Z` to release.
@@ -36,6 +37,26 @@ Read `docs/STATUS.md` (done / not done / next task ID), then this file and `PLAN
    the release.
 8. Owner decisions go in `docs/DECISIONS.md` as an ADR. Ask the owner before any feature, UI or dependency change.
 9. Add a line to **History** at the end of this file after every task.
+
+## মালিকের নিয়ম (Rizo Reader থেকে নেওয়া, সবসময় মানতে হবে)
+- **অগ্রাধিকার:** (১) বিল্ড কখনো ভাঙবে না → (২) ক্র্যাশ বা ফ্রিজ নয় (এখানে Enter বা কীবোর্ড আটকে যাওয়াও "ফ্রিজ") → (৩) কম CPU, RAM আর ব্যাটারি → (৪) প্রতিটা ফিচার ঠিক।
+- **Claude = system architect:** কাজ শুরুর আগে `PLAN.md` এ পরিকল্পনা লেখা: কী, কেন, কোন ফাইল, ঝুঁকি, কীভাবে যাচাই, আকার। মালিককে জানানো। মালিক "বানাও" বা "কোড লেখো" বললে তবেই কোড।
+- **কোড শুধু মালিকের কথায়:** নির্দেশনা পেলে আগে বলা "কী বুঝেছি"। মতামত চাইলে মতামত, সাথে একটা পরামর্শ।
+- **তথ্য সবসময় দুই জায়গায়:** নতুন সিদ্ধান্ত বা কাজ শেষ হলে **CLAUDE.md** (সংশ্লিষ্ট অংশ + History) আর **PLAN.md** (অবস্থা) দুটোই আপডেট, তারপর `docs/STATUS.md`, তারপর commit + push।
+- **সংশোধনের খাতা:** প্রতিটা ভুল ঠিক করলে নিচের "সংশোধনের খাতা"-য় এন্ট্রি:
+  - মালিকের নির্দেশ (পারলে মালিকের নিজের শব্দে)
+  - আসল কারণ, আর কীভাবে পাওয়া গেল
+  - কীভাবে ঠিক হলো (ফাইল/ফাংশন)
+  - কীভাবে যাচাই হলো, আর ল্যাপটপে পরীক্ষার অবস্থা
+  - আগের কোনো সংশোধনের সাথে সম্পর্ক
+- **কোড রিভিউ:** Rizo এর `PLAN.md` "🐞" ফরম্যাটে: ক. নিশ্চিত ভুল (মাত্রা, কোথায়, কখন, কী ভুল, সংশোধন, যাচাই) / খ. ঝুঁকি (আগে ডিভাইসে যাচাই, সমস্যা পেলে তবেই ঠিক) / গ. আগে থেকেই ছিল / ঘ. দেখা হয়েছে, ভুল পাওয়া যায়নি। PR এর আগে নিজের কোড রিভিউ, তারপর ব্রাঞ্চ বিল্ড, তারপর PR।
+- **লাইসেন্স:** GPL বা AGPL কিছু অ্যাপে নয়। কোথাও থেকে কোড কপি নয়। নতুন লাইব্রেরির লাইসেন্স `docs/THIRD-PARTY-LICENSES.md` এ লেখা।
+- **ছোট আর নির্দিষ্ট পরিবর্তন।** অপ্রয়োজনে নতুন package নয়; package ভার্সন না বলে আপগ্রেড নয়; UI বা ফিচার নিজে থেকে বদলানো নয়।
+- **GitHub Actions এর খরচ:**
+  - প্রাইভেট রিপোতে মাসে ২,০০০ মিনিট আর ৫০০ MB জায়গা, মালিকের সব রিপো মিলিয়ে।
+  - Windows runner এর মিনিট সাধারণত ২ গুণ গোনা হয়।
+  - শুধু MD বা docs বদলালে বিল্ড চলে না। পুরনো রান বাতিল হয়। artifact ১৪ দিন থাকে।
+  - ঠিক হিসাব: GitHub → Settings → Billing।
 
 ## Working with the owner
 Read `docs/owner/ABOUT-ME.md`. In short:
@@ -116,6 +137,42 @@ Windows-specific code actually executes.
 - New runtime dependencies go in `requirements.txt`; dev/build-only ones go in `requirements-dev.txt`.
 - Keep `.bat` files with CRLF line endings.
 
+## সংশোধনের খাতা (মালিকের নির্দেশ → কারণ → কীভাবে ঠিক → যাচাই)
+
+### #1 · 2026-11-27 · exe তে FLAC encoder থাকত না (T1.06)
+- নির্দেশ: "কোড লেখা কমপ্লিট হলেও কোডটা আরেকবার চেক করো কথা ভুল আছে কিনা"
+- কারণ: speech_recognition অডিও পাঠানোর আগে `flac-win32.exe` চালায়। PyInstaller এর হুক সেটা তুলত, সাথে ৩৮ MB অপ্রয়োজনীয় ডেটাও। নিজের হুক লেখার সময় দেখা গেল `version.txt`-ও লাগে (import এর সময় পড়ে)।
+- ঠিক: `hooks/hook-speech_recognition.py`। এটা শুধু `flac-win32.exe` আর `version.txt` রাখে।
+- যাচাই: CI তে exe এর self-test। Windows TTS এর অডিও থেকে Google ঠিক লেখা দিয়েছে। ল্যাপটপে: বাকি (A3)।
+
+### #2 · 2026-11-27 · মাইক খোলা না গেলে অদ্ভুত এরর (T1.02)
+- নির্দেশ: একই (কোড আবার চেক)
+- কারণ: CI এর smoke test এর লগে `'NoneType' object has no attribute 'close'`। speech_recognition PyAudio এর `open()` এরর গিলে ফেলে `stream=None` রাখে।
+- ঠিক: `engine._capture` এ `source.stream is None` দেখে পরিষ্কার এরর দেওয়া, তখন `__exit__` না ডাকা। প্যানেলে দুই লাইনের বাংলা বার্তা।
+- যাচাই: smoke test এখন ঠিক `MIC_ERROR` লেখাটাই আশা করে। ল্যাপটপে: A13।
+
+### #3 · 2026-11-27 · সেশনের মাঝে ভাষা বদলালে ভুল ভাষার কমান্ড (T1.02)
+- কারণ: কোড পড়ে পাওয়া। `_type` মেনুর এখনকার ভাষা নিত, সেশনের ভাষা নয়।
+- ঠিক: `app._type` এখন `session.language` নেয়।
+- যাচাই: কোড রিভিউ। ল্যাপটপে: A15।
+
+### #4 · 2026-11-27 · কণ্ঠ এনক্রিপশন ছাড়া (http) Google এ যেত (T1.07, CRITICAL, R14)
+- নির্দেশ: "প্রথমে প্লান… তারপরে রিক্সানালাইসিস… প্রফেশনাল ডেভেলপার যেভাবে"
+- কারণ: রিস্ক অ্যানালাইসিসের সময় লাইব্রেরির সোর্স পড়ে পাওয়া। `ENDPOINT = "http://www.google.com/speech-api/v2/recognize"`।
+- ঠিক: `engine.GOOGLE_ENDPOINT` (https), প্রতিটা কলে `endpoint=` দেওয়া।
+- যাচাই: `test_security.py`, mutation #5, CI self-test ("recognised correctly over HTTPS")।
+
+### #5 · 2026-11-27 · অপ্রত্যাশিত এররে সেশন আটকে যেত, Enter কাজ করত না (T1.08, HIGH)
+- নির্দেশ: "Rizo Reader… প্রটোকল মেইনটেইন করে… ইঞ্জিনিয়ার হিসেবে সেইভাবে তুমি কাজটা কর"
+- কারণ: কোড রিভিউ (Rizo ফরম্যাট)। recognition থ্রেড শুধু `RequestError`/`OSError` ধরত। `http.client.IncompleteRead` বা ভাঙা JSON (`ValueError`) এলে থ্রেড মরে যেত, "done" আসত না। তখন প্যানেল "লিখছি…" এ আটকে থাকত, আর Enter ধরে রাখা থাকত যতক্ষণ না Esc চাপা হয়।
+- ঠিক: `engine._recognise` এখন সব এরর ধরে, আর `finally` তে সবসময় "done" পাঠায়। দ্বিতীয় পাহারা: `app._watchdog` ক্যাপচার শেষের ৬০ সেকেন্ড পরে সেশন জোর করে শেষ করে।
+- যাচাই: আগে টেস্ট লিখে লাল দেখা (`test_unexpected_error_still_finishes_session`), তারপর ঠিক করে সবুজ। mutation #7।
+
+### #6 · 2026-11-27 · Esc এর পরেও লাইনে থাকা লেখা টাইপ হতো (T1.08)
+- কারণ: কোড রিভিউ। কোড বলে "Esc = যা টাইপ হয়নি তা বাদ", কিন্তু `Typist` এর লাইনে থাকা লেখা সেটা দেখত না।
+- ঠিক: `Typist.submit(..., is_cancelled=session.cancelled.is_set)`। টাইপের ঠিক আগে যাচাই হয়।
+- যাচাই: আগে টেস্ট লিখে লাল দেখা (`test_typist.py`), তারপর ঠিক। mutation #8। ল্যাপটপে: A8।
+
 ## History
 - 2026-11-27: T0.01 first version (Ctrl+Shift+B, settings window). PLAN.md and CLAUDE.md added.
 - 2026-11-27: T1.01–T1.06: Ctrl+Alt hold/tap hotkey, Gboard-style dictation (1 s phrase pause, 5 s auto-stop, 8 s
@@ -125,3 +182,9 @@ Windows-specific code actually executes.
   plan, ADRs, CHANGELOG, STATUS, release audit and feature notes, plus CI gates for lint, audit, security and
   performance. Risk analysis found that voice went to Google over plain HTTP; it now always uses HTTPS. Version
   1.1.0 waits for the owner's acceptance test.
+- 2026-11-27: T1.08: applied Rizo Reader's working rules (owner: "Rizo Reader… প্রটোকল মেইনটেইন করে… সেইভাবে তুমি
+  কাজটা কর"): owner rules and fix log in this file, code review in the 🐞 format (PLAN.md), a mutation check
+  (8/8 deliberate bugs caught, runs in CI), licence audit (`docs/THIRD-PARTY-LICENSES.md`; `flac-win32.exe` is
+  GPL-2.0, so a replacement waits for the owner's decision), CI economy (docs-only pushes skip the build,
+  concurrency, 14-day artifacts, least-privilege release job, actions off Node 20). Fixed two bugs found in review
+  (#5 stuck session, #6 Esc). Measured on CI: cold start 1.48 s, memory 56 MB, exe 22.3 MB.

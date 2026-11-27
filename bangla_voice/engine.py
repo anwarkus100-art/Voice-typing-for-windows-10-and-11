@@ -133,24 +133,28 @@ class VoiceEngine:
         recognizer = sr.Recognizer()
         recognizer.operation_timeout = REQUEST_TIMEOUT
         failed = False
-        while True:
-            audio = audio_q.get()
-            if audio is None:
-                break
-            if session.cancelled.is_set() or failed:
-                continue
-            try:
-                text = recognizer.recognize_google(audio, language=session.language, endpoint=GOOGLE_ENDPOINT)
-            except sr.UnknownValueError:
-                session.noise_hits += 1
-                continue
-            except (sr.RequestError, OSError) as exc:
-                log.warning("recognition request failed: %s", exc)
-                failed = True
-                self._post(("error", session.id, NET_ERROR))
-                if session.stop_mode is None:
-                    session.stop_mode = "finish"
-                continue
-            if text and not session.cancelled.is_set():
-                self._post(("text", session.id, text))
-        self._post(("done", session.id))
+        try:
+            while True:
+                audio = audio_q.get()
+                if audio is None:
+                    break
+                if session.cancelled.is_set() or failed:
+                    continue
+                try:
+                    text = recognizer.recognize_google(audio, language=session.language, endpoint=GOOGLE_ENDPOINT)
+                except sr.UnknownValueError:
+                    session.noise_hits += 1
+                    continue
+                except Exception as exc:  # RequestError, OSError, IncompleteRead, bad JSON…
+                    # Any failure must end the session cleanly; an escaped exception would
+                    # kill this thread before "done" and leave Enter swallowed (fix log #5).
+                    log.warning("recognition request failed: %s: %s", type(exc).__name__, exc)
+                    failed = True
+                    self._post(("error", session.id, NET_ERROR))
+                    if session.stop_mode is None:
+                        session.stop_mode = "finish"
+                    continue
+                if text and not session.cancelled.is_set():
+                    self._post(("text", session.id, text))
+        finally:
+            self._post(("done", session.id))

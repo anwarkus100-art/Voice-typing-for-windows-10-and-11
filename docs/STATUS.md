@@ -1,11 +1,12 @@
 # Project status and how to continue (handoff)
 
-**Last updated:** 2026-11-27. When a new session starts, read this file first, then `CLAUDE.md` and `PLAN.md`.
+**Last updated:** 2026-11-27 (after T1.08). When a new session starts, read this file first, then `CLAUDE.md` and `PLAN.md`.
 
 ## মালিকের জন্য সংক্ষেপ (বাংলা)
 - অ্যাপের সব কোড লেখা হয়ে গেছে। প্রতিটা পরিবর্তনে GitHub Actions Windows এ নিজে টেস্ট করে আর exe বানায়।
-- **আপনার ল্যাপটপে আসল পরীক্ষা বাকি।** এটা না হলে রিলিজ হবে না। কী করতে হবে তা `docs/TEST-PLAN.md` §৪ এ আছে, ১৯টা ধাপ।
+- **আপনার ল্যাপটপে আসল পরীক্ষা বাকি।** এটা না হলে রিলিজ হবে না। কী করতে হবে তা `docs/TEST-PLAN.md` §৪ এ আছে, ২২টা ধাপ।
 - নতুন সেশনে Claude কে শুধু বলবেন: "`docs/STATUS.md` পড়ে কাজ শুরু করো।"
+- আপনার ৩টা সিদ্ধান্ত বাকি: `PLAN.md` এর "🐞 ✅ মালিকের সিদ্ধান্ত লাগবে" টেবিল।
 
 ## Done (branch `ccr-66e784ce-yc8ypn`, CI green)
 | Area | Where | Proof |
@@ -17,15 +18,20 @@
 | Tray, settings, auto-start | `tray.py`, `settings.py`, `autostart.py` | 5 unit tests; exe runs in CI without errors |
 | CI and quality gates | `.github/workflows/build.yml` | lint, format, pip-audit, tests, smoke, self-tests, start-up/memory budget, weekly run |
 | Process docs | `ENGINEERING_PROTOCOL.md`, `docs/` | risk table, test plan, ADRs, CHANGELOG, release audit, feature notes |
+| Rizo Reader practices (T1.08) | CLAUDE.md owner rules + fix log, PLAN.md 🐞 review, `tools/mutation_check.py`, `docs/THIRD-PARTY-LICENSES.md` | 8/8 deliberate bugs caught; 2 review bugs fixed with tests first |
 
 ## Not done / waiting for the owner
 1. **Acceptance test on the owner's laptop** (`docs/TEST-PLAN.md` §4). It blocks the release (risk R1).
 2. Confirm the timings (1 s / 5 s / 8 s) and the Enter behaviour (ADR-003, ADR-006) after using it.
-3. Merge to `main` through a pull request, then tag `v1.1.0`. The tag puts the exe on the GitHub Releases page.
-4. Later, if needed: code signing (R7), installer, Google Cloud engine (R2 plan B).
+3. Decide PLAN.md 🐞 ক-২ (Word formatting on clipboard), খ-4 (hold 0.4 s for Bijoy users) and গ-11 (drop the GPL
+   FLAC encoder, task T1.09).
+4. Merge to `main` through a pull request, then tag `v1.1.0`. The tag puts the exe on the GitHub Releases page.
+5. Later, if needed: code signing (R7), installer, Google Cloud engine (R2 plan B).
 
 ## How to continue (for Claude)
 - Follow `ENGINEERING_PROTOCOL.md`. For each task: feature note in `docs/features/<ID>.md`, task ID in the commit
   message, CI green, CHANGELOG entry, History line in `CLAUDE.md`.
-- Next task ID: **T1.08**.
+- Next task ID: **T1.09**.
+- Rizo Reader rules also apply (see CLAUDE.md "মালিকের নিয়ম"): plan in PLAN.md before code, code only on the
+  owner's word, a fix-log entry for every fix, and CLAUDE.md, PLAN.md and STATUS.md always updated together.
 - After pushing, read the CI logs. CI is the only place the Windows code runs.

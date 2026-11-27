@@ -24,9 +24,9 @@ Project: বাংলা ভয়েস টাইপিং (Windows 10/11) · V
 | 1 | Data Storage | ☑ `%APPDATA%\BanglaVoiceTyping\` এ শুধু `settings.json` (ভাষা, সময়) আর `app.log` থাকে। কোনো ব্যক্তিগত তথ্য নেই; বলা লেখা বা অডিও সেভ হয় না (টেস্টে যাচাই)। ☑ নেটওয়ার্ক শুধু HTTPS (R14 ঠিক করা হয়েছে)। encryption-at-rest N/A, কারণ সংবেদনশীল ডেটা রাখা হয় না। `allowBackup` N/A (Android না) |
 | 2 | AuthN/AuthZ | N/A: কোনো অ্যাকাউন্ট, লগইন বা সার্ভার নেই |
 | 3 | API Keys & Secrets | ☑ কোনো secret নেই (`test_no_secrets_in_repository`)। Google এর ফ্রি endpoint লাইব্রেরির পাবলিক key দিয়ে চলে; আমাদের কোনো key নেই। পেমেন্ট N/A |
-| 4 | Security (OWASP) | ☑ **Insecure Communication: HTTPS বাধ্যতামূলক** (আগে http ছিল, ঠিক করা হয়েছে)। ☑ Supply chain: `pip-audit` CI তে, শূন্য দুর্বলতা। ☑ ruff `S` (bandit) শূন্য। ☑ Input validation: `settings.json` এর মান যাচাই ও সীমায় আটকানো। SQL/XSS/CSRF/WebView N/A (ডাটাবেস বা ওয়েব নেই)। Obfuscation/MobSF N/A (Windows exe; গোপন কিছু নেই) |
+| 4 | Security (OWASP) | ☑ **Insecure Communication: HTTPS বাধ্যতামূলক** (আগে http ছিল, ঠিক করা হয়েছে)। ☑ Supply chain: `pip-audit` CI তে, শূন্য দুর্বলতা। ☑ ruff `S` (bandit) শূন্য। ◐ **লাইসেন্স:** `docs/THIRD-PARTY-LICENSES.md`। `flac-win32.exe` = GPL-2.0, নোটিশ সাথে দেওয়া হয়; বাদ দেওয়ার প্রস্তাব মালিকের সিদ্ধান্তের অপেক্ষায় (R15)। pystray = LGPL-3.0 (লাইব্রেরি হিসেবে, অপরিবর্তিত)। ☑ Input validation: `settings.json` এর মান যাচাই ও সীমায় আটকানো। SQL/XSS/CSRF/WebView N/A (ডাটাবেস বা ওয়েব নেই)। Obfuscation/MobSF N/A (Windows exe; গোপন কিছু নেই) |
 | 5 | Scalability | N/A: সার্ভার নেই। প্রত্যেক ব্যবহারকারী সরাসরি Google এ যান। Google এর সীমা R2 তে ধরা আছে |
-| 6 | Performance | ☑ CI তে cold start ≤ ১০ সে আর মেমরি ≤ ২৫০ MB গেট; exe সাইজ রিপোর্ট হয়। ☐ কম RAM এর ল্যাপটপে বাস্তব পরীক্ষা (acceptance A18)। Play pre-launch N/A |
+| 6 | Performance | ☑ **মাপা হয়েছে (CI run #6): cold start ১.৪৮ সে (লক্ষ্য < ২ সে ✅), মেমরি ৫৬ MB, exe ২২.৩ MB।** CI তে বাজেট গেট আছে (১০ সে / ২৫০ MB)। ☐ কম RAM এর ল্যাপটপে বাস্তব পরীক্ষা (acceptance A18)। Play pre-launch N/A |
 | 7 | Error Monitoring | ☑ লোকাল লগ (`app.log`, rotating, ২৫৬ KB), ব্যক্তিগত লেখা লগে যায় না। ☑ windowed exe এ `print` নেই। Crashlytics/Sentry N/A: ব্যবহারকারীর অনুমতি ছাড়া ডেটা পাঠাতে চাই না। সমস্যা হলে ব্যবহারকারী লগ ফাইল পাঠান (README) |
 | 8 | Backup & DR | N/A: হারানোর মতো ডেটা নেই। সেটিংস না থাকলে ডিফল্টে চলে (`test_corrupt_file_falls_back`) |
 | 9 | System Design | ☑ ডিজাইন PLAN.md §৪ আর CLAUDE.md এ। ☑ স্তর আলাদা: pure লজিক (segmenter, chord, text, settings) ↔ OS (winapi, winhook) ↔ UI (panel, tray)। ☑ নেট না থাকলে crash নয়: timeout + পরিষ্কার এরর। API তালিকা N/A |
@@ -38,7 +38,8 @@ Project: বাংলা ভয়েস টাইপিং (Windows 10/11) · V
 |---|---|---|
 | CRITICAL | কণ্ঠ HTTP তে যাচ্ছিল (R14) | ✅ ঠিক করা হয়েছে |
 | HIGH | আসল ল্যাপটপে acceptance টেস্ট হয়নি (R1) | ⏳ মালিকের টেস্টের অপেক্ষায়, এটা রিলিজ আটকে রেখেছে |
-| MEDIUM | code signing নেই (R7); clipboard history তে অংশ জমা হয় (R9) | পরের আপডেটে |
+| HIGH | অপ্রত্যাশিত এররে সেশন আটকে যাওয়া (R16, কোড রিভিউ) | ✅ ঠিক করা হয়েছে (টেস্ট + mutation) |
+| MEDIUM | code signing নেই (R7); clipboard history (R9); Word এর ফরম্যাট হারানো (🐞 ক-২); GPL flac (R15) | মালিকের সিদ্ধান্ত / পরের আপডেটে |
 
 ## Part D — টেস্ট লেভেল
 

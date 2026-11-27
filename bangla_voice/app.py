@@ -26,6 +26,7 @@ from .winhook import KeyboardHook
 
 APP_NAME = "বাংলা ভয়েস টাইপিং"
 _IMPORTED_AT = time.perf_counter()
+WATCHDOG_MS = 60_000  # force-end a session this long after capture stopped (fix log #5)
 log = logging.getLogger("bangla_voice")
 
 HELP_TEXT = """কিভাবে ব্যবহার করবেন
@@ -150,10 +151,13 @@ class App:
         elif kind == "level":
             self.panel.set_level(event[2])
         elif kind == "text":
-            self._type(event[2], self.session.language)
+            self._type(event[2], self.session)
         elif kind == "capture_end":
             if event[2] in ("timeout", "finish") and self.panel.state != "error":
                 self.panel.set_state("processing")
+            # Safety net: if "done" never comes (it always should), don't keep Enter/Esc
+            # swallowed forever. Phrases left: at most a few × 10 s request timeout.
+            self.root.after(WATCHDOG_MS, lambda: self._watchdog(sid))
         elif kind == "error":
             self.panel.show_error(event[2])
         elif kind == "done":
@@ -178,21 +182,27 @@ class App:
             self.engine.cancel()
             self._end_session(hide_delay_ms=0)
 
+    def _watchdog(self, sid: int) -> None:
+        if self.session is not None and self.session.id == sid:
+            log.error("session %s did not finish in time; ending it", sid)
+            self.engine.cancel()
+            self._end_session(hide_delay_ms=0)
+
     def _end_session(self, hide_delay_ms: int = 700) -> None:
         self.session = None
         self.hook.capture_keys = False
         if self.panel.state != "error":
             self.panel.hide(hide_delay_ms)
 
-    def _type(self, raw: str, language: str) -> None:
-        text = process_transcript(raw, language, self.settings["bangla_digits"])
+    def _type(self, raw: str, session) -> None:
+        text = process_transcript(raw, session.language, self.settings["bangla_digits"])
         if not text:
             return
         backspace = self.trailing_space and starts_with_closing_punctuation(text)
         if not text.endswith("\n"):
             text += " "
         self.trailing_space = text.endswith(" ")
-        self.typist.submit(text, self.settings["insert_mode"], backspace)
+        self.typist.submit(text, self.settings["insert_mode"], backspace, is_cancelled=session.cancelled.is_set)
         self.panel.set_preview(text.strip() or "↵")
 
     # ------------------------------------------------------------ tray menu
