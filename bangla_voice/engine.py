@@ -32,8 +32,9 @@ SAMPLE_RATE = 16000  # plenty for speech; keeps uploads small
 CHUNK = 512  # 32 ms per read
 REQUEST_TIMEOUT = 10  # seconds for one Google request
 
-MIC_ERROR = "মাইক্রোফোন পাওয়া যায়নি। Settings → Privacy → Microphone চালু আছে কিনা দেখুন।"
-NET_ERROR = "ইন্টারনেট সংযোগ নেই, বা Google সাড়া দিচ্ছে না।"
+# First line = panel title, second line = detail.
+MIC_ERROR = "মাইক্রোফোন পাওয়া যায়নি\nSettings → Privacy → Microphone চালু আছে কিনা দেখুন।"
+NET_ERROR = "ইন্টারনেট সংযোগ নেই\nবা Google সাড়া দিচ্ছে না। একটু পরে আবার চেষ্টা করুন।"
 
 _ids = itertools.count(1)
 
@@ -75,49 +76,55 @@ class VoiceEngine:
 
     # ------------------------------------------------------------ threads
     def _capture(self, session: Session, audio_q: "queue.Queue[sr.AudioData | None]") -> None:
-        reason = "timeout"
+        reason = "error"
         try:
             mic = sr.Microphone(sample_rate=SAMPLE_RATE, chunk_size=CHUNK)
-            with mic as source:
-                rate, width = source.SAMPLE_RATE, source.SAMPLE_WIDTH
-                seg = Segmenter(CHUNK / rate, session.timing)
-                self._post(("state", session.id, "listening"))
-                level_tick = 0
-                while True:
-                    if session.stop_mode == "cancel":
-                        reason = "cancel"
-                        break
-                    if session.stop_mode == "finish":
-                        tail = seg.flush()
-                        if tail:
-                            audio_q.put(sr.AudioData(tail, rate, width))
-                        reason = "finish"
-                        break
-                    data = source.stream.read(source.CHUNK)
-                    level = rms16(data)
-                    if session.noise_hits:
-                        session.noise_hits -= 1
-                        seg.bump_threshold()
-                    for event in seg.feed(data, level):
-                        if event[0] == SPEECH:
-                            self._post(("state", session.id, "hearing"))
-                        elif event[0] == PHRASE:
-                            audio_q.put(sr.AudioData(event[1], rate, width))
-                            self._post(("state", session.id, "listening"))
-                    level_tick += 1
-                    if level_tick % 3 == 0:
-                        self._post(("level", session.id, min(1.0, level / 3000.0)))
-                    if seg.finished:
-                        reason = "timeout"
-                        break
-        except Exception as exc:  # no PyAudio, no microphone, device busy…
+            source = mic.__enter__()
+            if source.stream is None:  # speech_recognition swallows PyAudio's open() error
+                raise OSError("the microphone could not be opened")
+            try:
+                reason = self._listen(session, source, audio_q)
+            finally:
+                mic.__exit__(None, None, None)
+        except Exception:  # no PyAudio, no microphone, device busy…
             log.exception("microphone capture failed")
             reason = "error"
-            self._post(("error", session.id, f"{MIC_ERROR}\n({exc})"))
+            self._post(("error", session.id, MIC_ERROR))
         finally:
             session.capturing = False
             audio_q.put(None)
             self._post(("capture_end", session.id, reason))
+
+    def _listen(self, session: Session, source, audio_q: "queue.Queue[sr.AudioData | None]") -> str:
+        """Read the microphone until the session ends; return why it ended."""
+        rate, width = source.SAMPLE_RATE, source.SAMPLE_WIDTH
+        seg = Segmenter(CHUNK / rate, session.timing)
+        self._post(("state", session.id, "listening"))
+        level_tick = 0
+        while True:
+            if session.stop_mode == "cancel":
+                return "cancel"
+            if session.stop_mode == "finish":
+                tail = seg.flush()
+                if tail:
+                    audio_q.put(sr.AudioData(tail, rate, width))
+                return "finish"
+            data = source.stream.read(source.CHUNK)
+            level = rms16(data)
+            if session.noise_hits:
+                session.noise_hits -= 1
+                seg.bump_threshold()
+            for event in seg.feed(data, level):
+                if event[0] == SPEECH:
+                    self._post(("state", session.id, "hearing"))
+                elif event[0] == PHRASE:
+                    audio_q.put(sr.AudioData(event[1], rate, width))
+                    self._post(("state", session.id, "listening"))
+            level_tick += 1
+            if level_tick % 3 == 0:
+                self._post(("level", session.id, min(1.0, level / 3000.0)))
+            if seg.finished:
+                return "timeout"
 
     def _recognise(self, session: Session, audio_q: "queue.Queue[sr.AudioData | None]") -> None:
         recognizer = sr.Recognizer()

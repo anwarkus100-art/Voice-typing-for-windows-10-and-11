@@ -115,7 +115,7 @@ def _hook():
 
 @check("session without a usable microphone ends cleanly")
 def _engine_no_mic():
-    from bangla_voice.engine import VoiceEngine
+    from bangla_voice.engine import MIC_ERROR, VoiceEngine
     from bangla_voice.segmenter import Timing
 
     events: queue.Queue = queue.Queue()
@@ -128,6 +128,8 @@ def _engine_no_mic():
             event = events.get(timeout=0.5)
         except queue.Empty:
             continue
+        if event[0] == "error":
+            assert event[2] == MIC_ERROR, f"unexpected error text: {event[2]!r}"
         if event[0] != "level":
             seen.append(event[:3] if event[0] != "error" else ("error",))
         if event[0] == "done":

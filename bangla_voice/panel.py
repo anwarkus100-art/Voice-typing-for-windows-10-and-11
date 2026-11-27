@@ -142,7 +142,7 @@ class Panel:
         self.state = "error"
         first_line, _, rest = message.partition("\n")
         self.title.config(text=first_line)
-        self.preview.config(text=rest.strip("()"))
+        self.preview.config(text=rest)
         self.hint.grid_remove()
         self.hide(hide_after_ms)
 
