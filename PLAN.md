@@ -1,5 +1,8 @@
 # PLAN — বাংলা ভয়েস টাইপিং (Windows 10 / 11)
 
+> কাজের নিয়ম `ENGINEERING_PROTOCOL.md` অনুযায়ী (Research → Plan → Design → Risk → Execute → Test → Deliver)।
+> ঝুঁকি: `docs/RISKS.md` · টেস্ট: `docs/TEST-PLAN.md` · সিদ্ধান্ত: `docs/DECISIONS.md` · অবস্থা: `docs/STATUS.md`
+
 ## ১. লক্ষ্য
 
 Windows 11 এর বিল্ট-ইন ভয়েস টাইপিং (`Win + H`) বাংলা সাপোর্ট করে না। আমরা একটা ছোট Windows অ্যাপ বানাচ্ছি। এটা Android এ Gboard এর মাইক বাটনের মতো কাজ করবে:
@@ -112,7 +115,8 @@ A দিয়ে শুরু করছি। ইঞ্জিন কোড (`en
 - [x] System tray: ভাষা, লেখার পদ্ধতি, বাংলা সংখ্যা, auto-start, সাহায্য, বন্ধ
 - [x] প্রথম চালুতে Windows এর সাথে auto-start, একটাই কপি চলা, লগ ফাইল
 - [x] CI: Windows smoke test, বিল্ড করা exe দিয়ে আসল Google recognition টেস্ট, exe চালু হওয়ার টেস্ট
-- [ ] **মালিকের ল্যাপটপে আসল ব্যবহার করে পরীক্ষা** (মাইক, Word, Chrome, WhatsApp, Facebook)
+- [x] প্রফেশনাল প্রক্রিয়া (T1.07): রিস্ক টেবিল, টেস্ট প্ল্যান, ADR, CHANGELOG, রিলিজ অডিট, lint/audit/নিরাপত্তা/পারফরম্যান্স গেট; কণ্ঠ এখন HTTPS এ যায়
+- [ ] **মালিকের ল্যাপটপে আসল ব্যবহার করে পরীক্ষা**: `docs/TEST-PLAN.md` §৪ এর ১৯টা ধাপ
 - [ ] পরীক্ষার পর সময়গুলো (১.০ / ৫ / ৮ সেকেন্ড) ঠিক করা
 
 ### ফেজ ২: রিলিজ ও ইন্সটলার

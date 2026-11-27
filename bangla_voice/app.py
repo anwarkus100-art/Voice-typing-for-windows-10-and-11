@@ -11,10 +11,11 @@ import logging
 import logging.handlers
 import queue
 import sys
+import time
 import tkinter as tk
 from tkinter import messagebox
 
-from . import autostart, winapi
+from . import __version__, autostart, winapi
 from . import settings as settings_mod
 from .engine import VoiceEngine
 from .inserter import ForegroundTracker, Typist
@@ -24,6 +25,7 @@ from .tray import Tray
 from .winhook import KeyboardHook
 
 APP_NAME = "বাংলা ভয়েস টাইপিং"
+_IMPORTED_AT = time.perf_counter()
 log = logging.getLogger("bangla_voice")
 
 HELP_TEXT = """কিভাবে ব্যবহার করবেন
@@ -72,7 +74,12 @@ class App:
         self._first_run()
         self.root.after(30, self._pump)
         self.root.after(200, self._track_foreground)
+        self.root.after(0, self._log_ready)
         self.root.mainloop()
+
+    def _log_ready(self) -> None:
+        # CI reads this line to measure start-up time.
+        log.info("ready in %.0f ms (version %s)", (time.perf_counter() - _IMPORTED_AT) * 1000, __version__)
 
     def _first_run(self) -> None:
         try:
@@ -253,8 +260,7 @@ def main() -> None:
         raise SystemExit(self_test(sys.argv[2:]))
     if not winapi.acquire_single_instance("BanglaVoiceTyping"):
         winapi.message_box(
-            "বাংলা ভয়েস টাইপিং ইতিমধ্যে চালু আছে।\n"
-            "Ctrl + Alt চাপুন, অথবা টাস্কবারের ডান কোণে মাইক আইকনটি দেখুন।",
+            "বাংলা ভয়েস টাইপিং ইতিমধ্যে চালু আছে।\nCtrl + Alt চাপুন, অথবা টাস্কবারের ডান কোণে মাইক আইকনটি দেখুন।",
             APP_NAME,
         )
         return

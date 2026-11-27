@@ -151,8 +151,7 @@ class Segmenter:
         return []
 
     def _close_phrase(self) -> tuple:
-        assert self._phrase is not None
-        chunks = self._phrase
+        chunks = self._phrase or []
         keep = math.ceil(self.timing.trailing_silence_kept / self.chunk_seconds)
         drop = max(0, self._silent_run - keep)
         if drop:

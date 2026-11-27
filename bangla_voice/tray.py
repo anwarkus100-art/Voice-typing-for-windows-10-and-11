@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from typing import Callable
+from collections.abc import Callable
 
 import pystray
 
@@ -45,8 +45,8 @@ class Tray:
         return Menu(
             item("বলা শুরু করুন  (Ctrl + Alt)", lambda icon, it: post(("tray", "start")), default=True),
             Menu.SEPARATOR,
-            item("ভাষা (Language)", Menu(*(language_item(c, l) for c, l in LANGUAGES.items()))),
-            item("লেখার পদ্ধতি", Menu(*(mode_item(c, l) for c, l in INSERT_MODES.items()))),
+            item("ভাষা (Language)", Menu(*(language_item(code, label) for code, label in LANGUAGES.items()))),
+            item("লেখার পদ্ধতি", Menu(*(mode_item(code, label) for code, label in INSERT_MODES.items()))),
             item(
                 "সংখ্যা বাংলায় লিখুন (১২৩)",
                 lambda icon, it: post(("tray", "toggle", "bangla_digits")),

@@ -16,7 +16,7 @@ Pure state machine (no Windows imports) fed by the low-level keyboard hook.
 
 from __future__ import annotations
 
-from typing import Callable
+from collections.abc import Callable
 
 CTRL_KEYS = frozenset({0x11, 0xA2, 0xA3})  # VK_CONTROL, VK_LCONTROL, VK_RCONTROL
 ALT_KEYS = frozenset({0x12, 0xA4, 0xA5})  # VK_MENU, VK_LMENU, VK_RMENU
@@ -69,12 +69,7 @@ class ChordDetector:
         return []
 
     def poll(self, now: float) -> list[str]:
-        if (
-            self._active
-            and not self._fired
-            and not self._spoiled
-            and now - self._start >= self.hold_seconds - 1e-9
-        ):
+        if self._active and not self._fired and not self._spoiled and now - self._start >= self.hold_seconds - 1e-9:
             self._fired = True
             return [FIRE]
         return []

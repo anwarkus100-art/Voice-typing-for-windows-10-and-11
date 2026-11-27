@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import sys
 import tkinter as tk
-from typing import Callable
+from collections.abc import Callable
 
 from . import winapi
 

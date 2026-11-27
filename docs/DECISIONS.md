@@ -1,0 +1,40 @@
+# Decision records (ADR)
+
+Owner decisions and the reasoning behind them. Changing one needs the owner's OK and a new ADR here.
+
+## ADR-001 — Engine: Google's free web speech API
+- **Date:** 2026-11-27 · **Decided by:** owner
+- **Context:** Gboard's engine cannot run on Windows (no public API). The same Google backend is available
+  free and unofficially (Chrome's endpoint), or officially and paid (Cloud Speech-to-Text).
+- **Decision:** free endpoint, always over HTTPS (risk R14). The engine stays behind `engine.py`.
+- **Consequences:** no cost or account needed. Google may limit or stop it (risk R2), which a weekly CI run
+  watches for. Plan B is Cloud Speech-to-Text or offline Whisper.
+
+## ADR-002 — Hotkey: Ctrl + Alt (hold or tap)
+- **Date:** 2026-11-27 · **Decided by:** owner (Claude proposed)
+- **Decision:** start/stop on Ctrl+Alt, held 0.25 s or tapped. Never fires when another key joins in.
+- **Rejected:** Ctrl+Shift and Alt+Shift switch keyboard layouts (Avro/Bijoy users). A Win-key combo opens Start.
+
+## ADR-003 — Gboard-style session and timings
+- **Date:** 2026-11-27 · **Decided by:** owner (behaviour), Claude (exact numbers, owner to confirm after testing)
+- **Decision:** no live text. Each phrase is typed after a **1.0 s** pause. The session ends after **5 s**
+  of silence, or on Enter. It waits **8 s** for the first word. Maximum phrase 20 s. All values except the
+  maximum phrase are adjustable in `settings.json`.
+- **Why:** 0.8 s splits Bangla sentences too often (less context means worse recognition). More than 1.5 s feels
+  slow. 5 s matches the owner's "4–5 s". 8 s covers "start 2–3 s later". Details: PLAN.md §4.6.
+
+## ADR-004 — Language: Bangla by default, English optional
+- **Date:** 2026-11-27 · **Decided by:** owner ("only Bangla if both is a hassle")
+- **Decision:** keep both, because English costs nothing extra (a tray-menu option). Bangla (Bangladesh) is the default.
+
+## ADR-005 — Technology: Python + Tkinter + PyInstaller one-file exe
+- **Date:** 2026-11-27 · **Decided by:** owner (Claude proposed)
+- **Decision:** Python 3.12, own ctypes Win32 code for the hook and SendInput, pystray tray, single 20 MB exe
+  built only in GitHub Actions.
+- **Rejected for now:** C#/.NET rewrite (smaller exe, but slower to build features). Revisit if size or start-up
+  becomes a problem.
+
+## ADR-006 — Enter and Esc are swallowed during a session
+- **Date:** 2026-11-27 · **Decided by:** Claude, owner to confirm in acceptance test A7
+- **Decision:** while the panel is open, Enter finishes dictation and Esc cancels. Neither key reaches the app.
+- **Why:** in WhatsApp or Messenger, Enter would otherwise send a half-typed message before the last phrase arrives.

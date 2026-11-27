@@ -7,6 +7,11 @@ Word, Chrome, Facebook, WhatsApp, Notepad, Excel…
 Recognition uses Google's free speech service (the same engine family as Gboard voice typing),
 so an internet connection is required.
 
+**প্রাইভেসি:**
+- আপনি যখন বলেন, শুধু তখনই কণ্ঠ এনক্রিপ্ট করা সংযোগে (HTTPS) Google এ যায়, লেখায় রূপান্তরের জন্য।
+- মাইক শুধু প্যানেল খোলা থাকার সময় চালু থাকে।
+- অ্যাপ আপনার কণ্ঠ বা বলা লেখা কোথাও সেভ করে না, লগেও রাখে না।
+
 ## ডাউনলোড (Download)
 
 **সহজ উপায়: তৈরি `.exe`**

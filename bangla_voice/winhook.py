@@ -15,7 +15,7 @@ import ctypes
 import logging
 import threading
 import time
-from typing import Callable
+from collections.abc import Callable
 
 from . import winapi
 from .chord import ALT_KEYS, ARMED, CANCEL, CTRL_KEYS, FIRE, ChordDetector

@@ -6,7 +6,7 @@ import logging
 import queue
 import threading
 import time
-from typing import Callable
+from collections.abc import Callable
 
 import pyperclip
 
@@ -74,7 +74,9 @@ class Typist:
                 log.exception("typist task failed")
 
 
-def insert_text(text: str, mode: str = "paste", backspace_first: bool = False, tracker: ForegroundTracker | None = None) -> None:
+def insert_text(
+    text: str, mode: str = "paste", backspace_first: bool = False, tracker: ForegroundTracker | None = None
+) -> None:
     """Type ``text`` into the focused app.
 
     ``paste`` (default) puts the text on the clipboard and sends Ctrl+V: the

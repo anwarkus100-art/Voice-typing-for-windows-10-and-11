@@ -21,7 +21,7 @@ def run(args: list[str]) -> int:
     try:
         import speech_recognition as sr
 
-        from .engine import REQUEST_TIMEOUT
+        from .engine import GOOGLE_ENDPOINT, REQUEST_TIMEOUT
 
         recognizer = sr.Recognizer()
         recognizer.operation_timeout = REQUEST_TIMEOUT
@@ -29,7 +29,8 @@ def run(args: list[str]) -> int:
             audio = recognizer.record(source)
         result["flac_bytes"] = len(audio.get_flac_data())
         try:
-            result["text"] = recognizer.recognize_google(audio, language=language)
+            result["endpoint"] = GOOGLE_ENDPOINT
+            result["text"] = recognizer.recognize_google(audio, language=language, endpoint=GOOGLE_ENDPOINT)
         except sr.UnknownValueError:
             result["text"] = ""
         except sr.RequestError as exc:

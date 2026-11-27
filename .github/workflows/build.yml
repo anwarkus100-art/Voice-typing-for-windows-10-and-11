@@ -4,6 +4,8 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+  schedule:
+    - cron: "17 3 * * 1" # every Monday: early warning if Google's free API stops working (risk R2)
 
 permissions:
   contents: write # only used to attach the .exe to a release when a v* tag is pushed
@@ -11,6 +13,8 @@ permissions:
 jobs:
   windows:
     runs-on: windows-latest
+    env:
+      STRICT_GOOGLE: ${{ github.event_name == 'schedule' && '1' || '0' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -18,6 +22,14 @@ jobs:
           python-version: "3.12"
       - name: Install dependencies
         run: python -m pip install -r requirements-dev.txt
+
+      - name: Lint and format check (ruff)
+        run: |
+          python -m ruff check .
+          python -m ruff format --check .
+
+      - name: Dependency security audit (pip-audit)
+        run: python -m pip_audit -r requirements.txt
 
       - name: Unit tests
         run: python -m pytest -q tests
@@ -50,20 +62,37 @@ jobs:
           Start-Process -Wait -FilePath dist\BanglaVoiceTyping.exe -ArgumentList "--self-test","$pwd\test-speech.wav","$pwd\selftest-exe.json"
           python tools/check_selftest.py selftest-exe.json
 
-      - name: Built exe starts and keeps running
+      - name: Built exe starts, measure start-up time and memory
         shell: pwsh
         run: |
-          $p = Start-Process -FilePath dist\BanglaVoiceTyping.exe -PassThru
-          Start-Sleep -Seconds 12
           $logFile = "$env:APPDATA\BanglaVoiceTyping\app.log"
+          Remove-Item $logFile -ErrorAction SilentlyContinue
+          $watch = [Diagnostics.Stopwatch]::StartNew()
+          $p = Start-Process -FilePath dist\BanglaVoiceTyping.exe -PassThru
+          while ($watch.Elapsed.TotalSeconds -lt 30) {
+            if ((Get-Content $logFile -Raw -ErrorAction SilentlyContinue) -match "ready in") { break }
+            Start-Sleep -Milliseconds 100
+          }
+          $startupMs = [int]$watch.Elapsed.TotalMilliseconds
+          Start-Sleep -Seconds 8
           if ($p.HasExited) {
             Get-Content $logFile -ErrorAction SilentlyContinue
             throw "exe exited early (exit code $($p.ExitCode))"
           }
+          # The one-file exe runs the app in a child process; measure that one.
+          $child = Get-CimInstance Win32_Process -Filter "ParentProcessId=$($p.Id)" | Select-Object -First 1
+          $memMb = if ($child) { [math]::Round($child.WorkingSetSize / 1MB, 1) } else { -1 }
           Stop-Process -Id $p.Id -Force
+          if ($child) { Stop-Process -Id $child.ProcessId -Force -ErrorAction SilentlyContinue }
           $log = Get-Content $logFile -Raw -ErrorAction SilentlyContinue
-          if ($log -match "ERROR") { $log; throw "errors in app.log" }
-          "exe ran for 12 s without errors; size: $([math]::Round((Get-Item dist\BanglaVoiceTyping.exe).Length / 1MB, 1)) MB"
+          $log
+          if ($log -notmatch "ready in") { throw "app never reported ready" }
+          if ($log -match "ERROR") { throw "errors in app.log" }
+          $sizeMb = [math]::Round((Get-Item dist\BanglaVoiceTyping.exe).Length / 1MB, 1)
+          "Cold start: $startupMs ms | memory: $memMb MB | exe size: $sizeMb MB"
+          "## Performance`n| cold start | memory | exe size |`n|---|---|---|`n| $startupMs ms | $memMb MB | $sizeMb MB |" >> $env:GITHUB_STEP_SUMMARY
+          if ($startupMs -gt 10000) { throw "cold start too slow: $startupMs ms (budget 10000 ms)" }
+          if ($memMb -gt 250) { throw "memory too high: $memMb MB (budget 250 MB)" }
 
       - uses: actions/upload-artifact@v4
         with:
