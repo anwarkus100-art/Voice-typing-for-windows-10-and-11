@@ -36,7 +36,7 @@
 ## How to continue (for Claude)
 - Follow `ENGINEERING_PROTOCOL.md`. For each task: feature note in `docs/features/<ID>.md`, task ID in the commit
   message, CI green, CHANGELOG entry, History line in `CLAUDE.md`.
-- Next task ID: **T1.09** (small corner panel, planned in PLAN.md; wait for the owner's "বানাও"). Then T1.10 (drop GPL FLAC).
+- Next task ID: **T1.09** (small corner panel, planned in PLAN.md; wait for the owner's "বানাও"). Then T1.10 (drop GPL FLAC; owner approved the change, plan in PLAN.md, code waits for "বানাও").
 - Rizo Reader rules also apply (see CLAUDE.md "মালিকের নিয়ম"): plan in PLAN.md before code, code only on the
   owner's word, a fix-log entry for every fix, and CLAUDE.md, PLAN.md and STATUS.md always updated together.
 - After pushing, read the CI logs. CI is the only place the Windows code runs.

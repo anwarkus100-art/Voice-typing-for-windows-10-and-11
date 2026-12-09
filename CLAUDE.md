@@ -219,3 +219,6 @@ Windows-specific code actually executes.
 - 2026-12-09: Owner accepted the T1.09 suggestions (start bottom-right, follow Light/Dark theme). No code yet: the owner
   will add more fixes first, then all of them are built together as 1.2.0.
 - 2026-12-09: Owner: end the session after 4 s of silence instead of 5 (added to the T1.09 list; default only, no code yet).
+- 2026-12-09: Owner decided to drop the GPL `flac-win32.exe` (T1.10: send raw PCM `audio/l16` over HTTPS, reuse the
+  library's URL builder and parser, hook keeps only `version.txt`). Code was started and then stopped at the owner's word
+  ("code লেখার দরকার নাই"); the draft was removed, nothing pushed. Plan is in PLAN.md; built together with T1.09 on "বানাও".
