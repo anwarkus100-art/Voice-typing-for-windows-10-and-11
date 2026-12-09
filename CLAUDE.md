@@ -218,3 +218,4 @@ Windows-specific code actually executes.
   like Win+H (rounded bar, follows Light/Dark, accent mic). Plan in PLAN.md 🛠️ T1.09; version 1.2.0.
 - 2026-12-09: Owner accepted the T1.09 suggestions (start bottom-right, follow Light/Dark theme). No code yet: the owner
   will add more fixes first, then all of them are built together as 1.2.0.
+- 2026-12-09: Owner: end the session after 4 s of silence instead of 5 (added to the T1.09 list; default only, no code yet).
