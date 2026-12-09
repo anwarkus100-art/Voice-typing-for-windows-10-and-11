@@ -222,3 +222,5 @@ Windows-specific code actually executes.
 - 2026-12-09: Owner decided to drop the GPL `flac-win32.exe` (T1.10: send raw PCM `audio/l16` over HTTPS, reuse the
   library's URL builder and parser, hook keeps only `version.txt`). Code was started and then stopped at the owner's word
   ("code লেখার দরকার নাই"); the draft was removed, nothing pushed. Plan is in PLAN.md; built together with T1.09 on "বানাও".
+- 2026-12-09: Owner asked about selling on the own website: possible for Pro only (not on the free Google key).
+  Flow, costs and website-vs-Store table in `docs/MARKET-ANALYSIS.md` §10. No code.
