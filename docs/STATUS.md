@@ -30,12 +30,13 @@
 3. Decide PLAN.md 🐞 ক-২ (Word formatting on clipboard), খ-4 (hold 0.4 s for Bijoy users) and গ-11 (drop the GPL
    FLAC encoder, task T1.10).
 4. Merge to `main` through a pull request, then tag `v1.1.0`. The tag puts the exe on the GitHub Releases page.
-5. Next phases (ADR-007, owner agreed): phase 4 free release on the Microsoft Store + promotion; phase 5 Pro
-   (Bijoy output, offline engine after the comparison test in PLAN.md §8). Each starts only on the owner's "বানাও".
+5. Next phases (ADR-007, owner agreed): phase 4 free release on the Microsoft Store + promotion; phase 5 Pro is
+   cancelled (ADR-008: fully free, bKash donations; offline engine only as plan B). Each starts only on the owner's "বানাও".
 
 ## How to continue (for Claude)
 - Follow `ENGINEERING_PROTOCOL.md`. For each task: feature note in `docs/features/<ID>.md`, task ID in the commit
   message, CI green, CHANGELOG entry, History line in `CLAUDE.md`.
+- Waiting for the owner: the bKash number for the Donate option (T1.09 list item 5).
 - Next task ID: **T1.09** (small corner panel, planned in PLAN.md; wait for the owner's "বানাও"). Then T1.10 (drop GPL FLAC; owner approved the change, plan in PLAN.md, code waits for "বানাও").
 - Rizo Reader rules also apply (see CLAUDE.md "মালিকের নিয়ম"): plan in PLAN.md before code, code only on the
   owner's word, a fix-log entry for every fix, and CLAUDE.md, PLAN.md and STATUS.md always updated together.

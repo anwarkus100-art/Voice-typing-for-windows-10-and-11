@@ -50,3 +50,12 @@ Owner decisions and the reasoning behind them. Changing one needs the owner's OK
 - **Rejected:** ads inside the app; charging for Pro while it runs on the free Google key; Meta MMS (non-commercial
   licence).
 
+## ADR-008 — Fully free, no Pro; donations by bKash (replaces the Pro part of ADR-007)
+- **Date:** 2026-12-09 · **Decided by:** owner ("ডোনেট অপশন রাখবো এবং পুরা ফ্রি করে দিব, প্রো রাখবো না")
+- **Decision:** the app stays fully free; there will be no Pro tier. A "সাপোর্ট করুন (Donate)" option shows the owner's
+  bKash number (Send Money) with a copy button. Donations are always optional and never unlock anything.
+- **Kept from ADR-007:** free release on the Microsoft Store and the website, and promotion. The offline engine is now only
+  plan B in case Google's free engine stops (not a paid feature).
+- **Open:** the owner will send the bKash number. Before publishing on the Microsoft Store, check its policy on
+  donation links.
+
