@@ -213,3 +213,6 @@ Windows-specific code actually executes.
 - 2026-12-09: Owner's first real use on the laptop: Ctrl+Alt + Bangla works well (the message itself was dictated
   with the app). Next-version notes (T1.09, no code yet): move the panel to a corner, make it much smaller, and stop
   showing recognised text inside the panel (text only appears in the target app). FLAC removal renumbered T1.10.
+- 2026-12-09: Owner added to T1.09 (plan only): drag the panel anywhere and remember the spot; the mic looks jagged
+  (Tk Canvas has no anti-aliasing), so draw it smoothly (Pillow supersampling + the Windows icon font); make it look
+  like Win+H (rounded bar, follows Light/Dark, accent mic). Plan in PLAN.md 🛠️ T1.09; version 1.2.0.
