@@ -24,7 +24,8 @@
 1. **Acceptance test on the owner's laptop** (`docs/TEST-PLAN.md` §4). It blocks the release (risk R1).
    2026-12-09: first real use OK (Ctrl+Alt, Bangla dictation into Notepad works well). The full checklist is still to come.
    Owner's next-version notes: T1.09 in PLAN.md (Win+H-style small panel, draggable anywhere and remembered,
-   smooth mic drawing, no text inside the panel). Two questions open: first position, follow Light/Dark theme.
+   smooth mic drawing, no text inside the panel). Owner decided: first position bottom-right, follow Light/Dark. Owner is collecting more fixes; code only
+   after the list is final and the owner says "বানাও".
 2. Confirm the timings (1 s / 5 s / 8 s) and the Enter behaviour (ADR-003, ADR-006) after using it.
 3. Decide PLAN.md 🐞 ক-২ (Word formatting on clipboard), খ-4 (hold 0.4 s for Bijoy users) and গ-11 (drop the GPL
    FLAC encoder, task T1.10).

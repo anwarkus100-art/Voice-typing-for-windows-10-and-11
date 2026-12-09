@@ -216,3 +216,5 @@ Windows-specific code actually executes.
 - 2026-12-09: Owner added to T1.09 (plan only): drag the panel anywhere and remember the spot; the mic looks jagged
   (Tk Canvas has no anti-aliasing), so draw it smoothly (Pillow supersampling + the Windows icon font); make it look
   like Win+H (rounded bar, follows Light/Dark, accent mic). Plan in PLAN.md 🛠️ T1.09; version 1.2.0.
+- 2026-12-09: Owner accepted the T1.09 suggestions (start bottom-right, follow Light/Dark theme). No code yet: the owner
+  will add more fixes first, then all of them are built together as 1.2.0.
