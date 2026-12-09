@@ -1,6 +1,6 @@
 # Project status and how to continue (handoff)
 
-**Last updated:** 2026-11-27 (after T1.08). When a new session starts, read this file first, then `CLAUDE.md` and `PLAN.md`.
+**Last updated:** 2026-12-09 (owner's first real test on the laptop). When a new session starts, read this file first, then `CLAUDE.md` and `PLAN.md`.
 
 ## মালিকের জন্য সংক্ষেপ (বাংলা)
 - অ্যাপের সব কোড লেখা হয়ে গেছে। প্রতিটা পরিবর্তনে GitHub Actions Windows এ নিজে টেস্ট করে আর exe বানায়।
@@ -22,9 +22,11 @@
 
 ## Not done / waiting for the owner
 1. **Acceptance test on the owner's laptop** (`docs/TEST-PLAN.md` §4). It blocks the release (risk R1).
+   2026-12-09: first real use OK (Ctrl+Alt, Bangla dictation into Notepad works well). The full checklist is still to come.
+   Owner's next-version notes: T1.09 in PLAN.md (smaller panel, in a corner, no text inside the panel).
 2. Confirm the timings (1 s / 5 s / 8 s) and the Enter behaviour (ADR-003, ADR-006) after using it.
 3. Decide PLAN.md 🐞 ক-২ (Word formatting on clipboard), খ-4 (hold 0.4 s for Bijoy users) and গ-11 (drop the GPL
-   FLAC encoder, task T1.09).
+   FLAC encoder, task T1.10).
 4. Merge to `main` through a pull request, then tag `v1.1.0`. The tag puts the exe on the GitHub Releases page.
 5. Next phases (ADR-007, owner agreed): phase 4 free release on the Microsoft Store + promotion; phase 5 Pro
    (Bijoy output, offline engine after the comparison test in PLAN.md §8). Each starts only on the owner's "বানাও".
@@ -32,7 +34,7 @@
 ## How to continue (for Claude)
 - Follow `ENGINEERING_PROTOCOL.md`. For each task: feature note in `docs/features/<ID>.md`, task ID in the commit
   message, CI green, CHANGELOG entry, History line in `CLAUDE.md`.
-- Next task ID: **T1.09**.
+- Next task ID: **T1.09** (small corner panel, planned in PLAN.md; wait for the owner's "বানাও"). Then T1.10 (drop GPL FLAC).
 - Rizo Reader rules also apply (see CLAUDE.md "মালিকের নিয়ম"): plan in PLAN.md before code, code only on the
   owner's word, a fix-log entry for every fix, and CLAUDE.md, PLAN.md and STATUS.md always updated together.
 - After pushing, read the CI logs. CI is the only place the Windows code runs.

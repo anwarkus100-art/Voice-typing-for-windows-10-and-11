@@ -210,3 +210,6 @@ Windows-specific code actually executes.
 - 2026-11-27: Owner accepted the market plan (ADR-007). PLAN.md: phase 4 (free release, Microsoft Store, promotion)
   and phase 5 (Pro), plus §8 on offline Bangla engines (Whisper fine-tunes ~11–18% WER, AI4Bharat licence unclear,
   MMS non-commercial) with a proposed side-by-side test against Google. No code changed.
+- 2026-12-09: Owner's first real use on the laptop: Ctrl+Alt + Bangla works well (the message itself was dictated
+  with the app). Next-version notes (T1.09, no code yet): move the panel to a corner, make it much smaller, and stop
+  showing recognised text inside the panel (text only appears in the target app). FLAC removal renumbered T1.10.
