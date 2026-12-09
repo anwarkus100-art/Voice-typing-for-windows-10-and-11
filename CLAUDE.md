@@ -224,3 +224,7 @@ Windows-specific code actually executes.
   ("code লেখার দরকার নাই"); the draft was removed, nothing pushed. Plan is in PLAN.md; built together with T1.09 on "বানাও".
 - 2026-12-09: Owner asked about selling on the own website: possible for Pro only (not on the free Google key).
   Flow, costs and website-vs-Store table in `docs/MARKET-ANALYSIS.md` §10. No code.
+- 2026-12-09: Owner asked if the free version may use Google's free engine for everyone: works technically, but no
+  explicit permission (grey area; key meant for Chrome, may be revoked). Advice: keep it in the free version, don't
+  call it an official Google service, keep the weekly CI check, keep the offline engine as plan B
+  (`docs/MARKET-ANALYSIS.md` §11).
