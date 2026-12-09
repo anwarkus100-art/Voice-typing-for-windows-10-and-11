@@ -230,3 +230,5 @@ Windows-specific code actually executes.
   (`docs/MARKET-ANALYSIS.md` §11).
 - 2026-12-09: Owner decided (ADR-008): the app stays fully free, no Pro; a Donate option shows the owner's bKash number
   (Send Money, copy button) in the tray menu. Added to the T1.09 list; the owner will send the number. No code.
+- 2026-12-09: Owner: no offline engine at all (not even plan B; risk R2 accepted). The owner will open a new bKash
+  account and send the number for the Donate option.

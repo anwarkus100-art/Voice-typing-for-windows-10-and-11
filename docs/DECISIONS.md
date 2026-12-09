@@ -58,4 +58,6 @@ Owner decisions and the reasoning behind them. Changing one needs the owner's OK
   plan B in case Google's free engine stops (not a paid feature).
 - **Open:** the owner will send the bKash number. Before publishing on the Microsoft Store, check its policy on
   donation links.
+- **Update 2026-12-09 (owner):** "অফলাইন ইঞ্জিনের দরকার নাই": no offline engine, not even as plan B. If Google's free engine
+  stops (risk R2), the owner decides then. The owner will open a new bKash account for donations and send the number.
 
