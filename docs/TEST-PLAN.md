@@ -38,6 +38,7 @@ python tools\windows_smoke_test.py   :: লেভেল ২ (শুধু Window
 | ২০২৬-১১-২৭ | `53a9ec8` (CI run #5) | সব ধাপ ✅। Unit 37 + 1 skip (Windows এ)। Smoke 7/7: বাংলা পেস্ট ✅, বাংলা টাইপ ✅। exe self-test: Google ঠিক চিনেছে ("hello world this is a test of voice typing")। exe 20.1 MB, ১২ সেকেন্ড চলেছে কোনো এরর ছাড়া |
 | ২০২৬-১১-২৭ | `d952b93` (CI run #6, T1.07) | সব ✅। Google HTTPS এ ঠিক চিনেছে। **cold start ১,৪৮৪ ms** (প্রোটোকলের লক্ষ্য < ২ সে ✅), **মেমরি ৫৬.৪ MB**, exe ২২.৩ MB |
 | ২০২৬-১১-২৭ | `4428e0e` (CI run #7, T1.08) | সব ✅। ৫১টা unit টেস্ট (নতুন: engine ৫, typist ২)। mutation ৮/৮ ধরা (Windows এও)। smoke ৭/৭। exe HTTPS self-test ✅ |
+| ২০২৬-১২-১০ | `af1a402` (run 48476340843, v1.2.0) | সব ✅। ৯০টা unit + ১ skip, mutation ১৩/১৩। smoke ৯/৯: প্যানেল 216×56 নিচে ডান কোণে, টানা, ক্লিক, Donate উইন্ডো, বাংলা পেস্ট (আগের clipboard ফেরত) আর টাইপ ✅। Google **raw PCM (`audio/l16`) HTTPS** এ ঠিক চিনেছে, source আর exe দুটোতেই। exe এ FLAC নেই ✅। cold start **২,০৫১ ms** (লক্ষ্য < ২ সে, ৫১ ms বেশি; আগে ১,৪৮৪ ms; একটাই মাপ, পরের রানে আর ল্যাপটপে A18 এ দেখা), মেমরি ৫৭.৪ MB, exe ২২ MB। আগের রান (`0cb1e1e`) smoke টেস্টে লাল: টেস্ট নিজের থ্রেডে পেস্ট করত, তাই পুরনো clipboard পেস্ট হতো, আর বাংলা এরর লেখা console এ ছাপতে গিয়ে স্ক্রিপ্ট ভেঙেছিল; অ্যাপের ভুল নয়, টেস্ট ঠিক করা হয়েছে |
 
 ## ৪. Acceptance টেস্ট (মালিকের ল্যাপটপে) — রিলিজের আগে বাধ্যতামূলক
 
