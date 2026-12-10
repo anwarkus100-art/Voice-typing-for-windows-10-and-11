@@ -266,3 +266,6 @@ Windows-specific code actually executes.
   panel stays on screen after a session (idle: grey mic, "ক্লিক করে বলুন"; click the mic to speak again) and goes
   only on ✕. Idle keeps the mic closed, Enter/Esc unswallowed, no animation. Plan in PLAN.md 📌, risk R21.
   Owner added: both ways must start speaking, Ctrl+Alt and a click on the mic ("দুইটা অপশনই রাখতে হবে").
+- 2026-12-10: Owner accepted the T1.14 suggestions (Esc keeps the panel, hidden at start-up, ships with 1.2.0; ADR-011)
+  and asked whether translation can go into this version: yes; T1.11 plan detailed and proposed for 1.2.0 (off by
+  default, experimental, Bangla kept on failure; risks R22, R23). No code yet; waiting for "বানাও".

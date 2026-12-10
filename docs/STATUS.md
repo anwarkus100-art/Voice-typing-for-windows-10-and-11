@@ -8,7 +8,7 @@
   প্যানেলে লেখা দেখায় না, ছোট এরর শব্দ + বিস্তারিত নোটিফিকেশনে, ৪ সে. চুপ থাকলে শেষ, GPL FLAC বাদ, Word এর clipboard নষ্ট হয় না।
 - **আপনার ল্যাপটপে আসল পরীক্ষা বাকি** (`docs/TEST-PLAN.md` §৪, A1–A29)। এটা না হলে রিলিজ হবে না।
 - বিকাশ নম্বর দিলে Donate অপশন চালু হবে (এখন লুকানো)।
-- অনুবাদ (বাংলা বলে ইংরেজি লেখা) পরের ভার্সন 1.3.0 এ, আপনার "বানাও" পেলে।
+- পরিকল্পনা লেখা, কোড বাকি (আপনার "বানাও" পেলে, 1.2.0 এর সাথেই): প্যানেল ডিসপ্লেতে থেকে যাওয়া (T1.14) আর বাংলা বলে ইংরেজি লেখা (অনুবাদ, T1.11)।
 - নতুন সেশনে Claude কে শুধু বলবেন: "`docs/STATUS.md` পড়ে কাজ শুরু করো।"
 
 ## Done (branch `ccr-66e784ce-yc8ypn`)
@@ -30,10 +30,11 @@
 1. **Acceptance test of 1.2.0 on the owner's laptop** (`docs/TEST-PLAN.md` §4, A1–A29). It blocks the release (risk R1).
 2. The bKash number for Donate: put it in `bangla_voice/support.py` `BKASH_NUMBER` (the menu item appears by itself).
 3. **T1.14** (owner, 2026-12-10): the panel stays on screen after a session and goes only on ✕;
-   click the mic to speak again. Plan in PLAN.md 📌; code only on "বানাও". Suggested to ship with 1.2.0.
+   click the mic or press Ctrl+Alt to speak again (both). Suggestions accepted (ADR-011): Esc keeps the panel,
+   hidden at start-up, ships with 1.2.0. Translation T1.11 proposed for 1.2.0 too. Code for both on "বানাও".
 4. PLAN.md 🐞 খ-4 (hold 0.4 s for Bijoy users): later, only if the owner sees the problem.
 5. Release: `docs/RELEASE-AUDIT-v1.2.0.md`, PR to `main`, tag `v1.2.0` (puts `Baklipi.exe` on GitHub Releases).
-6. Next: T1.11 translation (Bangla speech → English text) for 1.3.0, plan in PLAN.md 🌐; code only on "বানাও".
+6. Translation T1.11 (Bangla speech → English text): plan in PLAN.md 🌐, proposed for 1.2.0; code only on "বানাও".
    Then phase 4 (Microsoft Store + promotion, ADR-007). No Pro, no offline engine (ADR-008).
 
 ## How to continue (for Claude)

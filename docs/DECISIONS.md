@@ -86,3 +86,12 @@ Owner decisions and the reasoning behind them. Changing one needs the owner's OK
   Bijoy users only if the laptop test shows a flash (খ-৪).
 - **Open:** the bKash number (one line in `bangla_voice/support.py`).
 
+## ADR-011 — Panel stays on screen until ✕ (T1.14); translation proposed for 1.2.0
+- **Date:** 2026-12-10 · **Decided by:** owner ("মতামত গ্রহণ করলাম", after "পারফেক্ট হয়েছে" on 1.2.0)
+- **T1.14:** after a session the panel stays (idle: grey mic, "ক্লিক করে বলুন") and goes only on ✕. Both Ctrl+Alt and
+  a click on the mic start speaking ("দুইটা অপশনই রাখতে হবে"). Esc cancels the current speech but keeps the panel.
+  When the app starts (Windows start-up) the panel stays hidden until the first Ctrl+Alt. Ships with 1.2.0.
+- **Idle rules (owner's priorities 2 and 3):** microphone closed, Enter/Esc not swallowed, no animation.
+- **Translation (T1.11):** the owner asked whether it can go into this version. It can; proposed for 1.2.0 instead of
+  1.3.0 (changes ADR-010), off by default and experimental. Waits for the owner's "বানাও".
+
