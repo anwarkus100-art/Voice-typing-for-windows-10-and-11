@@ -72,3 +72,17 @@ Owner decisions and the reasoning behind them. Changing one needs the owner's OK
 - **Checked before:** no secrets, emails or phone numbers in any commit. Public now: `docs/owner/ABOUT-ME.md`,
   `docs/MARKET-ANALYSIS.md`, `ENGINEERING_PROTOCOL.md` (owner was told and agreed).
 - **Consequences:** no licence file, so others may read but not reuse the code. New risk R17. Never commit keys.
+
+## ADR-010 — Name: বাক্‌লিপি (Baklipi); version 1.2.0 scope
+- **Date:** 2026-12-10 · **Decided by:** owner ("বিকাশ অপশনটা… এখনই বানিয়ে রাখ… নাম পরিবর্তন করে এটা দাও Baklipi আর
+  তোমার সব পরামর্শ মেনে নিলাম কোড লেখা শুরু করো")
+- **Name:** users see বাক্‌লিপি (Baklipi); the exe is `Baklipi.exe`. Internal ids (`%APPDATA%\BanglaVoiceTyping`,
+  mutex, auto-start value, package `bangla_voice`, repo name) stay, so settings and auto-start carry over (T1.12).
+- **1.2.0 contains:** small Win+H-style draggable panel, no text in the panel, short errors + notification,
+  4 s silence, hidden-until-number bKash Donate (T1.09); GPL FLAC removed (T1.10); formatted clipboard kept by
+  typing (T1.13, review ক-২ accepted).
+- **Later, by the owner's acceptance of the suggestions:** Bangla → English translation in its own version 1.3.0
+  (T1.11, Google's free translate endpoint, experimental, Bangla kept if translation fails); hold time 0.4 s for
+  Bijoy users only if the laptop test shows a flash (খ-৪).
+- **Open:** the bKash number (one line in `bangla_voice/support.py`).
+

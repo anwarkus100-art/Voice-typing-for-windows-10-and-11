@@ -1,44 +1,43 @@
 # Project status and how to continue (handoff)
 
-**Last updated:** 2026-12-10 (repo made public, ADR-009). When a new session starts, read this file first, then `CLAUDE.md` and `PLAN.md`.
+**Last updated:** 2026-12-10 (version 1.2.0 "Baklipi" built, ADR-010). When a new session starts, read this file first, then `CLAUDE.md` and `PLAN.md`.
 
 ## মালিকের জন্য সংক্ষেপ (বাংলা)
-- অ্যাপের সব কোড লেখা হয়ে গেছে। প্রতিটা পরিবর্তনে GitHub Actions Windows এ নিজে টেস্ট করে আর exe বানায়।
-- **আপনার ল্যাপটপে আসল পরীক্ষা বাকি।** এটা না হলে রিলিজ হবে না। কী করতে হবে তা `docs/TEST-PLAN.md` §৪ এ আছে, ২২টা ধাপ।
+- নতুন নাম **বাক্‌লিপি (Baklipi)**, ভার্সন **1.2.0**। কোড লেখা শেষ, GitHub Actions Windows এ নিজে টেস্ট করে `Baklipi.exe` বানায়।
+- 1.2.0 এ যা নতুন: ছোট Win+H এর মতো প্যানেল (নিচে ডান কোণে, টেনে সরানো যায়, জায়গা মনে রাখে), মসৃণ মাইক, Light/Dark থিম,
+  প্যানেলে লেখা দেখায় না, ছোট এরর শব্দ + বিস্তারিত নোটিফিকেশনে, ৪ সে. চুপ থাকলে শেষ, GPL FLAC বাদ, Word এর clipboard নষ্ট হয় না।
+- **আপনার ল্যাপটপে আসল পরীক্ষা বাকি** (`docs/TEST-PLAN.md` §৪, A1–A29)। এটা না হলে রিলিজ হবে না।
+- বিকাশ নম্বর দিলে Donate অপশন চালু হবে (এখন লুকানো)।
+- অনুবাদ (বাংলা বলে ইংরেজি লেখা) পরের ভার্সন 1.3.0 এ, আপনার "বানাও" পেলে।
 - নতুন সেশনে Claude কে শুধু বলবেন: "`docs/STATUS.md` পড়ে কাজ শুরু করো।"
-- ২০২৬-১২-১০: রিপো **Public** (ADR-009)। এই রিপোর বিল্ডের মিনিট আর জায়গা এখন ফ্রি। Rizo আর RxHisab Private ই আছে।
-- আপনার ৩টা সিদ্ধান্ত বাকি: `PLAN.md` এর "🐞 ✅ মালিকের সিদ্ধান্ত লাগবে" টেবিল।
 
-## Done (branch `ccr-66e784ce-yc8ypn`, CI green)
+## Done (branch `ccr-66e784ce-yc8ypn`)
 | Area | Where | Proof |
 |---|---|---|
 | Ctrl+Alt hotkey | `chord.py`, `winhook.py` | 7 unit tests; Windows smoke test |
-| Dictation (VAD, 1 s / 5 s / 8 s) | `segmenter.py`, `engine.py` | 12 unit tests; no-mic smoke test; exe self-test with real Google answer over HTTPS |
-| Floating panel | `panel.py` | smoke test |
-| Text insertion | `inserter.py`, `winapi.py` | Bangla pasted and typed into a real text box in CI |
-| Tray, settings, auto-start | `tray.py`, `settings.py`, `autostart.py` | 5 unit tests; exe runs in CI without errors |
-| CI and quality gates | `.github/workflows/build.yml` | lint, format, pip-audit, tests, smoke, self-tests, start-up/memory budget, weekly run |
+| Dictation (VAD, 1 s / 4 s / 8 s) | `segmenter.py`, `engine.py` | unit tests; no-mic smoke test |
+| Google request without FLAC (T1.10) | `google_speech.py`, `hooks/` | 6 unit tests; CI self-test of source and exe with real Google (raw PCM over HTTPS); CI fails if "flac" is inside the exe |
+| Win+H-style panel (T1.09) | `panel.py`, `panel_layout.py`, `panel_art.py` | 26 unit tests; smoke test (size, corner, drag, click, off-screen fallback, error word) |
+| bKash Donate (hidden) | `support.py`, `donate.py`, `tray.py` | 4 unit tests; smoke test opens the window |
+| Name বাক্‌লিপি / Baklipi.exe (T1.12) | `__init__.py`, CI, `.bat`, docs | internal ids unchanged; version test |
+| Formatted clipboard → type mode (T1.13) | `winapi.clipboard_state`, `inserter.must_type` | 2 unit tests; mutation #10; smoke test |
+| Text insertion | `inserter.py`, `winapi.py` | Bangla pasted and typed into a real text box in CI, clipboard restored |
+| Tray, settings, auto-start | `tray.py`, `settings.py`, `autostart.py` | unit tests; exe runs in CI without errors |
+| CI and quality gates | `.github/workflows/build.yml` | lint, format, pip-audit, 91 tests, mutation 13/13, smoke, self-tests, start-up/memory budget, FLAC scan, weekly run |
 | Process docs | `ENGINEERING_PROTOCOL.md`, `docs/` | risk table, test plan, ADRs, CHANGELOG, release audit, feature notes |
-| Rizo Reader practices (T1.08) | CLAUDE.md owner rules + fix log, PLAN.md 🐞 review, `tools/mutation_check.py`, `docs/THIRD-PARTY-LICENSES.md` | 8/8 deliberate bugs caught; 2 review bugs fixed with tests first |
 
 ## Not done / waiting for the owner
-1. **Acceptance test on the owner's laptop** (`docs/TEST-PLAN.md` §4). It blocks the release (risk R1).
-   2026-12-09: first real use OK (Ctrl+Alt, Bangla dictation into Notepad works well). The full checklist is still to come.
-   Owner's next-version notes: T1.09 in PLAN.md (Win+H-style small panel, draggable anywhere and remembered,
-   smooth mic drawing, no text inside the panel). Owner decided: first position bottom-right, follow Light/Dark. Owner is collecting more fixes; code only
-   after the list is final and the owner says "বানাও".
-2. Confirm the timings (1 s / 5 s / 8 s) and the Enter behaviour (ADR-003, ADR-006) after using it.
-3. Decide PLAN.md 🐞 ক-২ (Word formatting on clipboard), খ-4 (hold 0.4 s for Bijoy users) and গ-11 (drop the GPL
-   FLAC encoder, task T1.10).
-4. Merge to `main` through a pull request, then tag `v1.1.0`. The tag puts the exe on the GitHub Releases page.
-5. Next phases (ADR-007, owner agreed): phase 4 free release on the Microsoft Store + promotion; phase 5 Pro is
-   cancelled (ADR-008: fully free, bKash donations; no offline engine). Each starts only on the owner's "বানাও".
+1. **Acceptance test of 1.2.0 on the owner's laptop** (`docs/TEST-PLAN.md` §4, A1–A29). It blocks the release (risk R1).
+2. The bKash number for Donate: put it in `bangla_voice/support.py` `BKASH_NUMBER` (the menu item appears by itself).
+3. PLAN.md 🐞 খ-4 (hold 0.4 s for Bijoy users): later, only if the owner sees the problem.
+4. Release: `docs/RELEASE-AUDIT-v1.2.0.md`, PR to `main`, tag `v1.2.0` (puts `Baklipi.exe` on GitHub Releases).
+5. Next: T1.11 translation (Bangla speech → English text) for 1.3.0, plan in PLAN.md 🌐; code only on "বানাও".
+   Then phase 4 (Microsoft Store + promotion, ADR-007). No Pro, no offline engine (ADR-008).
 
 ## How to continue (for Claude)
 - Follow `ENGINEERING_PROTOCOL.md`. For each task: feature note in `docs/features/<ID>.md`, task ID in the commit
   message, CI green, CHANGELOG entry, History line in `CLAUDE.md`.
-- Waiting for the owner: a new bKash number for the Donate option (T1.09 list item 5); the owner will open it and send it.
-- Next task ID: **T1.09** (small corner panel, planned in PLAN.md; wait for the owner's "বানাও"). Then T1.10 (drop GPL FLAC; owner approved the change, plan in PLAN.md, code waits for "বানাও").
+- Next task ID: **T1.14** (T1.11 is reserved for translation).
 - Rizo Reader rules also apply (see CLAUDE.md "মালিকের নিয়ম"): plan in PLAN.md before code, code only on the
   owner's word, a fix-log entry for every fix, and CLAUDE.md, PLAN.md and STATUS.md always updated together.
 - After pushing, read the CI logs. CI is the only place the Windows code runs.

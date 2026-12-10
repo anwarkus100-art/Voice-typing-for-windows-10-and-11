@@ -4,10 +4,11 @@ Guidance for Claude working in this repository.
 
 ## Project
 
-**Bangla Voice Typing for Windows 10/11.** Windows' built-in voice typing (`Win+H`) has no Bangla,
-so this app fills that gap. It runs in the system tray; **Ctrl + Alt** opens a small floating panel.
-The user speaks, each phrase is typed into the focused app after a ~1 s pause, and the session ends
-after 5 s of silence, or on Enter (finish) or Esc (cancel). It behaves like Gboard voice typing.
+**বাক্‌লিপি (Baklipi), Bangla voice typing for Windows 10/11** (named Bangla Voice Typing until 1.1.0;
+ADR-010). Windows' built-in voice typing (`Win+H`) has no Bangla, so this app fills that gap. It runs in
+the system tray; **Ctrl + Alt** opens a small Win+H-style panel (bottom-right, draggable). The user
+speaks, each phrase is typed into the focused app after a ~1 s pause, and the session ends after 4 s of
+silence, or on Enter (finish) or Esc (cancel). It behaves like Gboard voice typing.
 Engine: Google's free web speech API. The roadmap and the reasoning behind the timings are in
 `PLAN.md`; keep its checkboxes up to date when you finish a phase item.
 
@@ -88,13 +89,17 @@ Read `docs/owner/ABOUT-ME.md` (written for the Android app Rizo Reader; where it
 | `bangla_voice/text_processing.py` | **Pure.** Spoken punctuation commands, spacing, Bangla digits |
 | `bangla_voice/settings.py` | **Pure.** `settings.json` load/sanitize/save, `timing_from()` |
 | `bangla_voice/engine.py` | Capture thread (mic → Segmenter) and recognition thread (Google) per session |
+| `bangla_voice/google_speech.py` | Google free API request: raw PCM `audio/l16` over HTTPS, library's URL builder and parser (no FLAC) |
 | `bangla_voice/winhook.py` | `WH_KEYBOARD_LL` hook: chord detection, swallows Enter/Esc during a session |
 | `bangla_voice/winapi.py` | ctypes Win32 wrappers (SendInput, window styles, mutex…); no-ops off Windows |
 | `bangla_voice/inserter.py` | `Typist` thread: clipboard paste or Unicode typing; `ForegroundTracker` |
-| `bangla_voice/panel.py` | Floating no-focus Tk panel |
+| `bangla_voice/panel.py` | Floating no-focus Tk panel (Win+H style, drag, theme); only the Tk thread calls it |
+| `bangla_voice/panel_layout.py` | **Pure.** Panel position (corner, off-screen fallback), click vs drag, palettes, error words |
+| `bangla_voice/panel_art.py` | **Pure.** Pillow 4× supersampled microphone button (Windows icon font or drawn) |
+| `bangla_voice/support.py`, `donate.py` | bKash Donate: number + texts (pure), and the Tk window; hidden until `BKASH_NUMBER` set |
 | `bangla_voice/tray.py`, `icon.py`, `autostart.py` | pystray menu, Pillow icon, HKCU Run key |
-| `bangla_voice/selftest.py` | `--self-test in.wav out.json`: FLAC + Google path check used by CI |
-| `hooks/hook-speech_recognition.py` | PyInstaller hook: bundle only `flac-win32.exe` and `version.txt` |
+| `bangla_voice/selftest.py` | `--self-test in.wav out.json`: raw PCM + HTTPS Google path check used by CI |
+| `hooks/hook-speech_recognition.py` | PyInstaller hook: bundle only `version.txt` (no pocketsphinx, no GPL FLAC) |
 | `tools/windows_smoke_test.py` | Windows-only smoke test run in CI |
 | `.github/workflows/build.yml` | Windows CI: lint, audit, tests, smoke test, self-test of source and exe, start-up/memory budget, artifact, release on `v*` tags, weekly run |
 | `docs/` | `STATUS.md`, `RISKS.md`, `TEST-PLAN.md`, `DECISIONS.md`, `RELEASE-AUDIT-*.md`, `features/`, `owner/` |
@@ -133,12 +138,17 @@ Windows-specific code actually executes.
   signs aren't `\w`; use the `(?<!\S)…(?!\S)` boundaries in `text_processing.py`.
 - **Prefer clipboard paste** for Bangla. Restore the previous clipboard text, and never destroy
   non-text clipboard content (fall back to typing).
-- **Google free API:** always pass `endpoint=GOOGLE_ENDPOINT` (HTTPS). The library's default is plain http, which
-  would send the user's voice unencrypted (risk R14). Unofficial, so always set `operation_timeout`. It is the only engine for now;
-  keep it behind `engine.py` so it can be swapped out.
-- **Packaging:** the stock PyInstaller hook bundles 38 MB of pocketsphinx data. Our hook in
-  `hooks/` must stay, and must keep `version.txt` (speech_recognition reads it at import) and
-  `flac-win32.exe`.
+- **Google free API:** only through `google_speech.recognize()`: HTTPS (`GOOGLE_ENDPOINT`; the library default is
+  plain http, risk R14), raw PCM `audio/l16` (never `recognize_google`/`get_flac_data`, which run the GPL
+  `flac-win32.exe`, T1.10), and a timeout. Unofficial; the only engine; keep it behind `engine.py`.
+- **Packaging:** the stock PyInstaller hook bundles 38 MB of pocketsphinx data and the FLAC programs. Our hook in
+  `hooks/` must stay and keep only `version.txt` (speech_recognition reads it at import). CI fails if "flac"
+  appears inside the exe.
+- **Name:** users see `APP_NAME` (বাক্‌লিপি) / `APP_NAME_EN` (Baklipi) from `bangla_voice/__init__.py`; the exe is
+  `Baklipi.exe`. Never rename the internal ids (`%APPDATA%\BanglaVoiceTyping`, mutex, Run value): settings and
+  auto-start of existing users depend on them.
+- **Panel:** recognised text is never shown in the panel (owner). Errors are "short word\ndetail": the word on the
+  panel, the detail in a tray notification.
 - **Windowed exe has no stdout/stderr.** Log to `%APPDATA%\BanglaVoiceTyping\app.log`; never `print`.
 - **Elevated apps** can't receive input from a non-elevated process (UIPI). Expected, not a bug.
 - **Never commit API keys.**
@@ -185,6 +195,13 @@ Windows-specific code actually executes.
 - কারণ: কোড রিভিউ। কোড বলে "Esc = যা টাইপ হয়নি তা বাদ", কিন্তু `Typist` এর লাইনে থাকা লেখা সেটা দেখত না।
 - ঠিক: `Typist.submit(..., is_cancelled=session.cancelled.is_set)`। টাইপের ঠিক আগে যাচাই হয়।
 - যাচাই: আগে টেস্ট লিখে লাল দেখা (`test_typist.py`), তারপর ঠিক। mutation #8। ল্যাপটপে: A8।
+
+### #7 · 2026-12-10 · Word বা ব্রাউজার থেকে কপি করা লেখার ফরম্যাট হারাত (T1.13, review ক-২)
+- নির্দেশ: "তোমার সব পরামর্শ মেনে নিলাম কোড লেখা শুরু করো" (ক-২ এর পরামর্শ: ফরম্যাট থাকলে টাইপ মোড)
+- কারণ: T1.08 এর কোড রিভিউতে পাওয়া। পেস্ট মোড আগের clipboard এর শুধু সাধারণ লেখা ফিরিয়ে দিত। Word/ব্রাউজারের HTML, RTF বা ছবি হারিয়ে যেত।
+- ঠিক: `winapi.clipboard_state()` (HTML Format, Rich Text Format, ছবি, ফাইল আছে কিনা; clipboard না খুলে), pure `inserter.must_type()`। থাকলে সেবার টাইপ মোড।
+- যাচাই: আগে টেস্ট লেখা (`test_typist.py`, ২টা), mutation #10, smoke test (non-fatal)। ল্যাপটপে: A22।
+- সম্পর্ক: T1.04 এর "ছবি বা ফাইল থাকলে টাইপ" নিয়মের বিস্তার।
 
 ## History
 - 2026-11-27: T0.01 first version (Ctrl+Shift+B, settings window). PLAN.md and CLAUDE.md added.
@@ -236,3 +253,9 @@ Windows-specific code actually executes.
 - 2026-12-10: GitHub emailed that free Actions storage was 100% used (all private repos: ~670 MB of 500 MB). Advised
   against a second free account (GitHub allows one per person). With the owner's OK deleted six old artifacts (165 MB);
   the owner made this repo public (ADR-009, risk R17); verified. Rizo Reader and RxHisab stay private. No code changed.
+- 2026-12-10: Owner: "নাম পরিবর্তন করে এটা দাও Baklipi আর তোমার সব পরামর্শ মেনে নিলাম কোড লেখা শুরু করো". Built version
+  1.2.0: T1.09 (Win+H-style 216×56 panel, Pillow-smoothed mic with the Windows icon font, Light/Dark + accent, drag
+  with remembered spot and off-screen fallback, tray reset, no text in panel, short error word + notification, 4 s
+  silence, bKash Donate hidden until the number is set), T1.10 (raw PCM to Google, GPL FLAC gone from code and exe),
+  T1.12 (name বাক্‌লিপি / Baklipi.exe, internal ids kept), T1.13 (formatted clipboard → type, fix log #7).
+  91 unit tests, mutation 13/13. Translation (T1.11) is planned for 1.3.0. ADR-010.

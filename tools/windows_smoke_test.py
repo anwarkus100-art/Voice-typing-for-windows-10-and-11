@@ -12,10 +12,14 @@ from __future__ import annotations
 
 import queue
 import sys
+import threading
 import time
 import traceback
 
 sys.path.insert(0, ".")
+# The Windows CI console is cp1252; Bangla in an assertion message must not crash the report.
+sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace")
+sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace")
 
 failures: list[str] = []
 
@@ -207,10 +211,18 @@ def _engine_no_mic():
 
 
 def _type_into_entry(mode: str) -> str:
+    """Insert Bangla into a real text box, the way the app does: from another thread.
+
+    The app's typist thread inserts while the target app keeps running. Calling insert_text on
+    this Tk thread would freeze the text box until the clipboard was already restored.
+    """
     import tkinter as tk
+
+    import pyperclip
 
     from bangla_voice.inserter import insert_text
 
+    pyperclip.copy("previous clipboard")  # must come back after a paste
     root = tk.Tk()
     root.attributes("-topmost", True)
     entry = tk.Entry(root, font=("Nirmala UI", 14), width=40)
@@ -221,12 +233,19 @@ def _type_into_entry(mode: str) -> str:
     for _ in range(10):
         root.update()
         time.sleep(0.05)
-    insert_text("আমি বাংলায় লিখছি। ", mode=mode)
-    for _ in range(20):
+    worker = threading.Thread(target=insert_text, args=("আমি বাংলায় লিখছি। ",), kwargs={"mode": mode})
+    worker.start()
+    deadline = time.monotonic() + 10
+    while worker.is_alive() and time.monotonic() < deadline:
+        root.update()
+        time.sleep(0.02)
+    for _ in range(10):
         root.update()
         time.sleep(0.05)
     value = entry.get()
     root.destroy()
+    restored = pyperclip.paste()
+    assert restored == "previous clipboard", f"clipboard not restored: {restored!r}"
     return value
 
 
