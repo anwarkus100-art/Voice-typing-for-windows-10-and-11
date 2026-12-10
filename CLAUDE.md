@@ -8,7 +8,9 @@ Guidance for Claude working in this repository.
 ADR-010). Windows' built-in voice typing (`Win+H`) has no Bangla, so this app fills that gap. It runs in
 the system tray; **Ctrl + Alt** opens a small Win+H-style panel (bottom-right, draggable). The user
 speaks, each phrase is typed into the focused app after a ~1 s pause, and the session ends after 4 s of
-silence, or on Enter (finish) or Esc (cancel). It behaves like Gboard voice typing.
+silence, or on Enter (finish) or Esc (cancel). The panel then stays on screen, waiting: a click on its mic
+or Ctrl + Alt speaks again; only ✕ hides it (T1.14). Optional, experimental: Bangla speech → English text
+(T1.11). It behaves like Gboard voice typing.
 Engine: Google's free web speech API. The roadmap and the reasoning behind the timings are in
 `PLAN.md`; keep its checkboxes up to date when you finish a phase item.
 
@@ -90,11 +92,12 @@ Read `docs/owner/ABOUT-ME.md` (written for the Android app Rizo Reader; where it
 | `bangla_voice/settings.py` | **Pure.** `settings.json` load/sanitize/save, `timing_from()` |
 | `bangla_voice/engine.py` | Capture thread (mic → Segmenter) and recognition thread (Google) per session |
 | `bangla_voice/google_speech.py` | Google free API request: raw PCM `audio/l16` over HTTPS, library's URL builder and parser (no FLAC) |
+| `bangla_voice/translator.py` | Bangla → English via Google Translate's free endpoint (HTTPS, stdlib `urllib`); commands applied in Bangla first |
 | `bangla_voice/winhook.py` | `WH_KEYBOARD_LL` hook: chord detection, swallows Enter/Esc during a session |
 | `bangla_voice/winapi.py` | ctypes Win32 wrappers (SendInput, window styles, mutex…); no-ops off Windows |
 | `bangla_voice/inserter.py` | `Typist` thread: clipboard paste or Unicode typing; `ForegroundTracker` |
 | `bangla_voice/panel.py` | Floating no-focus Tk panel (Win+H style, drag, theme); only the Tk thread calls it |
-| `bangla_voice/panel_layout.py` | **Pure.** Panel position (corner, off-screen fallback), click vs drag, palettes, error words |
+| `bangla_voice/panel_layout.py` | **Pure.** Panel position (corner, off-screen fallback), click vs drag, mic-click rule, palettes, words |
 | `bangla_voice/panel_art.py` | **Pure.** Pillow 4× supersampled microphone button (Windows icon font or drawn) |
 | `bangla_voice/support.py`, `donate.py` | bKash Donate: number + texts (pure), and the Tk window; hidden until `BKASH_NUMBER` set |
 | `bangla_voice/tray.py`, `icon.py`, `autostart.py` | pystray menu, Pillow icon, HKCU Run key |
@@ -147,8 +150,12 @@ Windows-specific code actually executes.
 - **Name:** users see `APP_NAME` (বাক্‌লিপি) / `APP_NAME_EN` (Baklipi) from `bangla_voice/__init__.py`; the exe is
   `Baklipi.exe`. Never rename the internal ids (`%APPDATA%\BanglaVoiceTyping`, mutex, Run value): settings and
   auto-start of existing users depend on them.
-- **Panel:** recognised text is never shown in the panel (owner). Errors are "short word\ndetail": the word on the
-  panel, the detail in a tray notification.
+- **Panel:** recognised text is never shown in the panel (owner). Errors are "short word\ndetail": the word flashes
+  on the panel for 3 s, the detail goes in a tray notification. After a session the panel stays (`idle`) until ✕
+  (owner, T1.14): while idle the microphone must be closed, `hook.capture_keys` off and no animation timer running.
+- **Translation (T1.11):** only through `translator.py`, HTTPS, short timeout, off by default. Any failure types the
+  Bangla (never lose speech). Apply Bangla voice commands *before* translating; don't run English commands on the
+  translation ("trial period" must not become "trial .").
 - **Windowed exe has no stdout/stderr.** Log to `%APPDATA%\BanglaVoiceTyping\app.log`; never `print`.
 - **Elevated apps** can't receive input from a non-elevated process (UIPI). Expected, not a bug.
 - **Never commit API keys.**
@@ -269,3 +276,7 @@ Windows-specific code actually executes.
 - 2026-12-10: Owner accepted the T1.14 suggestions (Esc keeps the panel, hidden at start-up, ships with 1.2.0; ADR-011)
   and asked whether translation can go into this version: yes; T1.11 plan detailed and proposed for 1.2.0 (off by
   default, experimental, Bangla kept on failure; risks R22, R23). No code yet; waiting for "বানাও".
+- 2026-12-10: Owner: "বানাও". Built T1.14 (panel stays on screen after a session, idle "ক্লিক করে বলুন"; mic click or
+  Ctrl+Alt speaks again; Esc keeps the panel; only ✕ hides it; idle = mic closed, keys released, no timer) and T1.11
+  (Bangla → English, experimental, off by default; tray toggle, "EN" badge, Bangla typed on failure, notice once) in
+  1.2.0. 112 unit tests, mutation 18/18, smoke test drives the real `App`. ADR-011, risks R21–R23.

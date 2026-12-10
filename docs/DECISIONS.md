@@ -94,4 +94,4 @@ Owner decisions and the reasoning behind them. Changing one needs the owner's OK
 - **Idle rules (owner's priorities 2 and 3):** microphone closed, Enter/Esc not swallowed, no animation.
 - **Translation (T1.11):** the owner asked whether it can go into this version. It can; proposed for 1.2.0 instead of
   1.3.0 (changes ADR-010), off by default and experimental. Waits for the owner's "বানাও".
-
+- **Built:** owner said "বানাও" on 2026-12-10; T1.14 and T1.11 are in 1.2.0 (translation no longer waits for 1.3.0).

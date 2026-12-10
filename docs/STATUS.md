@@ -1,14 +1,15 @@
 # Project status and how to continue (handoff)
 
-**Last updated:** 2026-12-10 (1.2.0 built; owner: "পারফেক্ট হয়েছে"; T1.14 planned). When a new session starts, read this file first, then `CLAUDE.md` and `PLAN.md`.
+**Last updated:** 2026-12-10 (1.2.0 with T1.14 panel-stays and T1.11 translation built on the owner's "বানাও"). When a new session starts, read this file first, then `CLAUDE.md` and `PLAN.md`.
 
 ## মালিকের জন্য সংক্ষেপ (বাংলা)
 - নতুন নাম **বাক্‌লিপি (Baklipi)**, ভার্সন **1.2.0**। কোড লেখা শেষ, GitHub Actions Windows এ নিজে টেস্ট করে `Baklipi.exe` বানায়।
 - 1.2.0 এ যা নতুন: ছোট Win+H এর মতো প্যানেল (নিচে ডান কোণে, টেনে সরানো যায়, জায়গা মনে রাখে), মসৃণ মাইক, Light/Dark থিম,
   প্যানেলে লেখা দেখায় না, ছোট এরর শব্দ + বিস্তারিত নোটিফিকেশনে, ৪ সে. চুপ থাকলে শেষ, GPL FLAC বাদ, Word এর clipboard নষ্ট হয় না।
-- **আপনার ল্যাপটপে আসল পরীক্ষা বাকি** (`docs/TEST-PLAN.md` §৪, A1–A29)। এটা না হলে রিলিজ হবে না।
+- **আপনার ল্যাপটপে আসল পরীক্ষা বাকি** (`docs/TEST-PLAN.md` §৪, A1–A38)। এটা না হলে রিলিজ হবে না।
 - বিকাশ নম্বর দিলে Donate অপশন চালু হবে (এখন লুকানো)।
-- পরিকল্পনা লেখা, কোড বাকি (আপনার "বানাও" পেলে, 1.2.0 এর সাথেই): প্যানেল ডিসপ্লেতে থেকে যাওয়া (T1.14) আর বাংলা বলে ইংরেজি লেখা (অনুবাদ, T1.11)।
+- নতুন যোগ (আপনার "বানাও" এর পরে): প্যানেল স্ক্রিনে থেকে যায়, মাইকে ক্লিক বা Ctrl + Alt এ আবার শোনে, শুধু ✕ এ সরে (T1.14);
+  বাংলা বলে ইংরেজি লেখা, মেনু থেকে চালু (পরীক্ষামূলক, T1.11)।
 - নতুন সেশনে Claude কে শুধু বলবেন: "`docs/STATUS.md` পড়ে কাজ শুরু করো।"
 
 ## Done (branch `ccr-66e784ce-yc8ypn`)
@@ -20,27 +21,25 @@
 | Win+H-style panel (T1.09) | `panel.py`, `panel_layout.py`, `panel_art.py` | 26 unit tests; smoke test (size, corner, drag, click, off-screen fallback, error word) |
 | bKash Donate (hidden) | `support.py`, `donate.py`, `tray.py` | 4 unit tests; smoke test opens the window |
 | Name বাক্‌লিপি / Baklipi.exe (T1.12) | `__init__.py`, CI, `.bat`, docs | internal ids unchanged; version test |
+| Panel stays until ✕ (T1.14) | `panel.py`, `panel_layout.py`, `app.py` | unit tests; 2 mutations; smoke test with the real `App` (idle after a session, mic click, Esc, ✕) |
+| Bangla → English translation (T1.11) | `translator.py`, `engine.py`, `tray.py` | 9 + 4 unit tests; 3 mutations; live translation in the CI self-test (warning only) |
 | Formatted clipboard → type mode (T1.13) | `winapi.clipboard_state`, `inserter.must_type` | 2 unit tests; mutation #10; smoke test |
 | Text insertion | `inserter.py`, `winapi.py` | Bangla pasted and typed into a real text box in CI, clipboard restored |
 | Tray, settings, auto-start | `tray.py`, `settings.py`, `autostart.py` | unit tests; exe runs in CI without errors |
-| CI and quality gates | `.github/workflows/build.yml` | lint, format, pip-audit, 91 tests, mutation 13/13, smoke, self-tests, start-up/memory budget, FLAC scan, weekly run |
+| CI and quality gates | `.github/workflows/build.yml` | lint, format, pip-audit, 112 tests, mutation 18/18, smoke, self-tests, start-up/memory budget, FLAC scan, weekly run |
 | Process docs | `ENGINEERING_PROTOCOL.md`, `docs/` | risk table, test plan, ADRs, CHANGELOG, release audit, feature notes |
 
 ## Not done / waiting for the owner
-1. **Acceptance test of 1.2.0 on the owner's laptop** (`docs/TEST-PLAN.md` §4, A1–A29). It blocks the release (risk R1).
+1. **Acceptance test of 1.2.0 on the owner's laptop** (`docs/TEST-PLAN.md` §4, A1–A38). It blocks the release (risk R1).
 2. The bKash number for Donate: put it in `bangla_voice/support.py` `BKASH_NUMBER` (the menu item appears by itself).
-3. **T1.14** (owner, 2026-12-10): the panel stays on screen after a session and goes only on ✕;
-   click the mic or press Ctrl+Alt to speak again (both). Suggestions accepted (ADR-011): Esc keeps the panel,
-   hidden at start-up, ships with 1.2.0. Translation T1.11 proposed for 1.2.0 too. Code for both on "বানাও".
-4. PLAN.md 🐞 খ-4 (hold 0.4 s for Bijoy users): later, only if the owner sees the problem.
-5. Release: `docs/RELEASE-AUDIT-v1.2.0.md`, PR to `main`, tag `v1.2.0` (puts `Baklipi.exe` on GitHub Releases).
-6. Translation T1.11 (Bangla speech → English text): plan in PLAN.md 🌐, proposed for 1.2.0; code only on "বানাও".
+3. PLAN.md 🐞 খ-4 (hold 0.4 s for Bijoy users): later, only if the owner sees the problem.
+4. Release: `docs/RELEASE-AUDIT-v1.2.0.md`, PR to `main`, tag `v1.2.0` (puts `Baklipi.exe` on GitHub Releases).
    Then phase 4 (Microsoft Store + promotion, ADR-007). No Pro, no offline engine (ADR-008).
 
 ## How to continue (for Claude)
 - Follow `ENGINEERING_PROTOCOL.md`. For each task: feature note in `docs/features/<ID>.md`, task ID in the commit
   message, CI green, CHANGELOG entry, History line in `CLAUDE.md`.
-- Next task ID: **T1.15** (T1.11 = translation, T1.14 = panel stays on screen; both planned, code on "বানাও").
+- Next task ID: **T1.15**.
 - Rizo Reader rules also apply (see CLAUDE.md "মালিকের নিয়ম"): plan in PLAN.md before code, code only on the
   owner's word, a fix-log entry for every fix, and CLAUDE.md, PLAN.md and STATUS.md always updated together.
 - After pushing, read the CI logs. CI is the only place the Windows code runs.

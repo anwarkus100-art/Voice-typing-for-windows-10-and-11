@@ -21,7 +21,15 @@ Git tag `vX.Y.Z` builds the exe and attaches it to a GitHub Release.
 - Audio goes to Google as raw 16-bit PCM over HTTPS; the GPL-2.0 `flac-win32.exe` is no longer inside the exe
   (T1.10, risk R15 closed).
   GPL লাইসেন্সের FLAC প্রোগ্রাম বাদ; অডিও সরাসরি HTTPS এ যায়।
+- After a session the panel **stays on screen**, waiting ("ক্লিক করে বলুন"). Click the mic or press Ctrl + Alt to
+  speak again. Esc drops the current speech but keeps the panel; only ✕ hides it. While waiting the microphone
+  is off and Enter/Esc work normally (T1.14, ADR-011).
+  প্যানেল এখন স্ক্রিনে থেকে যায়; মাইকে ক্লিক বা Ctrl + Alt চাপলে আবার শোনে; শুধু ✕ চাপলে সরে যায়।
 ### Added / যোগ হয়েছে
+- **Bangla → English (experimental):** tray menu → "বাংলা বলে ইংরেজি লিখুন". Speak Bangla, English is typed (Google
+  Translate's free service, HTTPS, only the text is sent). Off by default; if translation fails, the Bangla is
+  typed. The panel shows "EN" while it is on (T1.11).
+  বাংলায় বললে ইংরেজিতে লেখা (পরীক্ষামূলক)। মেনু থেকে চালু করতে হয়; অনুবাদ না হলে বাংলাই বসে।
 - "❤ সাপোর্ট করুন (Donate)" in the tray menu shows the bKash number with a copy button. Hidden until the owner
   sets the number (T1.09, ADR-008).
   bKash এ দানের অপশন; নম্বর বসানো পর্যন্ত লুকানো।
