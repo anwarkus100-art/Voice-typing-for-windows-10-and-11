@@ -294,3 +294,5 @@ Windows-specific code actually executes.
   1.2.0. 112 unit tests, mutation 18/18, smoke test drives the real `App`. ADR-011, risks R21–R23.
 - 2026-12-10: CI found a crash (fix log #8): Esc then an immediate new session ran PyAudio in two threads at once
   (access violation). One microphone user at a time now (`engine._MIC_LOCK`); test written first, mutation 19/19.
+- 2026-12-10: Google returned "i eat rice" in CI; `translator.polish()` capitalises "I"/sentence starts and keeps the
+  Bangla end mark (never rewords). CI green (`bb9aed5`): 121 tests, mutation 20/20, live "I eat rice.", 1.96 s, 57 MB.

@@ -6,7 +6,7 @@
 - নতুন নাম **বাক্‌লিপি (Baklipi)**, ভার্সন **1.2.0**। কোড লেখা শেষ, GitHub Actions Windows এ নিজে টেস্ট করে `Baklipi.exe` বানায়।
 - 1.2.0 এ যা নতুন: ছোট Win+H এর মতো প্যানেল (নিচে ডান কোণে, টেনে সরানো যায়, জায়গা মনে রাখে), মসৃণ মাইক, Light/Dark থিম,
   প্যানেলে লেখা দেখায় না, ছোট এরর শব্দ + বিস্তারিত নোটিফিকেশনে, ৪ সে. চুপ থাকলে শেষ, GPL FLAC বাদ, Word এর clipboard নষ্ট হয় না।
-- **আপনার ল্যাপটপে আসল পরীক্ষা বাকি** (`docs/TEST-PLAN.md` §৪, A1–A38)। এটা না হলে রিলিজ হবে না।
+- **আপনার ল্যাপটপে আসল পরীক্ষা বাকি** (`docs/TEST-PLAN.md` §৪, A1–A39)। এটা না হলে রিলিজ হবে না।
 - বিকাশ নম্বর দিলে Donate অপশন চালু হবে (এখন লুকানো)।
 - নতুন যোগ (আপনার "বানাও" এর পরে): প্যানেল স্ক্রিনে থেকে যায়, মাইকে ক্লিক বা Ctrl + Alt এ আবার শোনে, শুধু ✕ এ সরে (T1.14);
   বাংলা বলে ইংরেজি লেখা, মেনু থেকে চালু (পরীক্ষামূলক, T1.11)।
@@ -21,16 +21,16 @@
 | Win+H-style panel (T1.09) | `panel.py`, `panel_layout.py`, `panel_art.py` | 26 unit tests; smoke test (size, corner, drag, click, off-screen fallback, error word) |
 | bKash Donate (hidden) | `support.py`, `donate.py`, `tray.py` | 4 unit tests; smoke test opens the window |
 | Name বাক্‌লিপি / Baklipi.exe (T1.12) | `__init__.py`, CI, `.bat`, docs | internal ids unchanged; version test |
-| Panel stays until ✕ (T1.14) | `panel.py`, `panel_layout.py`, `app.py` | unit tests; 2 mutations; smoke test with the real `App` (idle after a session, mic click, Esc, ✕) |
-| Bangla → English translation (T1.11) | `translator.py`, `engine.py`, `tray.py` | 9 + 4 unit tests; 3 mutations; live translation in the CI self-test (warning only) |
+| Panel stays until ✕ (T1.14) | `panel.py`, `panel_layout.py`, `app.py` | unit tests; 3 mutations; smoke test with the real `App` (idle after a session, mic click, Esc, ✕); crash fix #8 |
+| Bangla → English translation (T1.11) | `translator.py`, `engine.py`, `tray.py` | 17 + 4 unit tests; 4 mutations; live translation in the CI self-test: "I eat rice." |
 | Formatted clipboard → type mode (T1.13) | `winapi.clipboard_state`, `inserter.must_type` | 2 unit tests; mutation #10; smoke test |
 | Text insertion | `inserter.py`, `winapi.py` | Bangla pasted and typed into a real text box in CI, clipboard restored |
 | Tray, settings, auto-start | `tray.py`, `settings.py`, `autostart.py` | unit tests; exe runs in CI without errors |
-| CI and quality gates | `.github/workflows/build.yml` | lint, format, pip-audit, 112 tests, mutation 18/18, smoke, self-tests, start-up/memory budget, FLAC scan, weekly run |
+| CI and quality gates | `.github/workflows/build.yml` | lint, format, pip-audit, 121 tests, mutation 20/20, smoke, self-tests, start-up/memory budget, FLAC scan, weekly run |
 | Process docs | `ENGINEERING_PROTOCOL.md`, `docs/` | risk table, test plan, ADRs, CHANGELOG, release audit, feature notes |
 
 ## Not done / waiting for the owner
-1. **Acceptance test of 1.2.0 on the owner's laptop** (`docs/TEST-PLAN.md` §4, A1–A38). It blocks the release (risk R1).
+1. **Acceptance test of 1.2.0 on the owner's laptop** (`docs/TEST-PLAN.md` §4, A1–A39). It blocks the release (risk R1).
 2. The bKash number for Donate: put it in `bangla_voice/support.py` `BKASH_NUMBER` (the menu item appears by itself).
 3. PLAN.md 🐞 খ-4 (hold 0.4 s for Bijoy users): later, only if the owner sees the problem.
 4. Release: `docs/RELEASE-AUDIT-v1.2.0.md`, PR to `main`, tag `v1.2.0` (puts `Baklipi.exe` on GitHub Releases).
