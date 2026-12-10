@@ -12,7 +12,7 @@
 | 2 | **Integration** | আসল Windows API: hook install আর `Ctrl+Alt`/Enter/Esc; ভাসমান প্যানেল; **আসল টেক্সট বক্সে বাংলা পেস্ট ও টাইপ**; মাইক না থাকলে সেশন ঠিকভাবে শেষ হওয়া | `tools/windows_smoke_test.py` | ✅ |
 | 3 | **System** | বানানো `.exe` দিয়ে পুরো পথ: Windows TTS এর অডিও → কাঁচা PCM (1.2.0 থেকে, FLAC নয়) → **HTTPS** → Google → সঠিক লেখা। exe এর ভেতরে FLAC নেই। exe চালু থাকে, লগে কোনো ERROR নেই | CI এর "Self-test" আর "Built exe starts" ধাপ | ✅ |
 | 4 | **Acceptance** | আসল মানুষ, আসল মাইক, আসল অ্যাপ (নিচের §৪) | মালিকের ল্যাপটপ | ❌ হাতে করতে হয় |
-| 1b | **Mutation check** | ১৮টা ইচ্ছাকৃত ভুল কোডে ঢুকিয়ে দেখা যে টেস্ট লাল হয়, মানে টেস্ট সত্যিই ভুল ধরে (Rizo Reader এর পদ্ধতি) | `tools/mutation_check.py` | ✅ |
+| 1b | **Mutation check** | ২০টা ইচ্ছাকৃত ভুল কোডে ঢুকিয়ে দেখা যে টেস্ট লাল হয়, মানে টেস্ট সত্যিই ভুল ধরে (Rizo Reader এর পদ্ধতি) | `tools/mutation_check.py` | ✅ |
 | 5 | **Regression** | প্রতিটা push এ উপরের সব টেস্ট আবার চলে। প্রতি সোমবার নিজে থেকে চলে (Google API বদলালে ধরা পড়ে) | CI | ✅ |
 | 6 | **Security** | ruff `S` (bandit) নিয়ম; `pip-audit` (লাইব্রেরির জানা দুর্বলতা); HTTPS বাধ্যতামূলক; কোনো secret নেই; বলা লেখা লগে যায় না | CI + `tests/test_security.py` | ✅ |
 | 7 | **Performance** | exe চালু হতে সময় (বাজেট ≤ ১০ সে), মেমরি (বাজেট ≤ ২৫০ MB), exe সাইজ | CI এর শেষ ধাপ (Step Summary তে টেবিল) | ✅ |

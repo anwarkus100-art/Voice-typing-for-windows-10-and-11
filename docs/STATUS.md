@@ -35,11 +35,14 @@
 3. PLAN.md 🐞 খ-4 (hold 0.4 s for Bijoy users): later, only if the owner sees the problem.
 4. Release: `docs/RELEASE-AUDIT-v1.2.0.md`, PR to `main`, tag `v1.2.0` (puts `Baklipi.exe` on GitHub Releases).
    Then phase 4 (Microsoft Store + promotion, ADR-007). No Pro, no offline engine (ADR-008).
+5. **T1.15 (planned for 1.3.0, no code yet):** a ⚙ settings icon next to ✕ in the panel; a Settings window with an
+   About section ("A&R Solution BD." and a clickable website link). Plan in PLAN.md ⚙️ T1.15. Waiting for the
+   owner's website address and answers to 4 questions (icon place, settings content, wider panel).
 
 ## How to continue (for Claude)
 - Follow `ENGINEERING_PROTOCOL.md`. For each task: feature note in `docs/features/<ID>.md`, task ID in the commit
   message, CI green, CHANGELOG entry, History line in `CLAUDE.md`.
-- Next task ID: **T1.15**.
+- Next task ID: **T1.16**.
 - Rizo Reader rules also apply (see CLAUDE.md "মালিকের নিয়ম"): plan in PLAN.md before code, code only on the
   owner's word, a fix-log entry for every fix, and CLAUDE.md, PLAN.md and STATUS.md always updated together.
 - After pushing, read the CI logs. CI is the only place the Windows code runs.

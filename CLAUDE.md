@@ -296,3 +296,6 @@ Windows-specific code actually executes.
   (access violation). One microphone user at a time now (`engine._MIC_LOCK`); test written first, mutation 19/19.
 - 2026-12-10: Google returned "i eat rice" in CI; `translator.polish()` capitalises "I"/sentence starts and keeps the
   Bangla end mark (never rewords). CI green (`bb9aed5`): 121 tests, mutation 20/20, live "I eat rice.", 1.96 s, 57 MB.
+- 2026-12-10: Owner (plan only, "পরের ভার্সনে এটা তৈরি করব"): T1.15 for 1.3.0, a ⚙ settings icon next to ✕ in the
+  panel and a Settings window with an About section ("A&R Solution BD." plus a clickable https website link, hidden
+  until the owner gives the address). Plan and 4 open questions in PLAN.md ⚙️ T1.15. No code.
