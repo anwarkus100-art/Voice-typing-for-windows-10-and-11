@@ -1,11 +1,12 @@
 # Project status and how to continue (handoff)
 
-**Last updated:** 2026-12-09 (owner's first real test on the laptop). When a new session starts, read this file first, then `CLAUDE.md` and `PLAN.md`.
+**Last updated:** 2026-12-10 (repo made public, ADR-009). When a new session starts, read this file first, then `CLAUDE.md` and `PLAN.md`.
 
 ## মালিকের জন্য সংক্ষেপ (বাংলা)
 - অ্যাপের সব কোড লেখা হয়ে গেছে। প্রতিটা পরিবর্তনে GitHub Actions Windows এ নিজে টেস্ট করে আর exe বানায়।
 - **আপনার ল্যাপটপে আসল পরীক্ষা বাকি।** এটা না হলে রিলিজ হবে না। কী করতে হবে তা `docs/TEST-PLAN.md` §৪ এ আছে, ২২টা ধাপ।
 - নতুন সেশনে Claude কে শুধু বলবেন: "`docs/STATUS.md` পড়ে কাজ শুরু করো।"
+- ২০২৬-১২-১০: রিপো **Public** (ADR-009)। এই রিপোর বিল্ডের মিনিট আর জায়গা এখন ফ্রি। Rizo আর RxHisab Private ই আছে।
 - আপনার ৩টা সিদ্ধান্ত বাকি: `PLAN.md` এর "🐞 ✅ মালিকের সিদ্ধান্ত লাগবে" টেবিল।
 
 ## Done (branch `ccr-66e784ce-yc8ypn`, CI green)

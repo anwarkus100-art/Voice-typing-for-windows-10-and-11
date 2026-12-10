@@ -57,6 +57,7 @@ Read `docs/STATUS.md` (done / not done / next task ID), then this file and `PLAN
   - Windows runner এর মিনিট সাধারণত ২ গুণ গোনা হয়।
   - শুধু MD বা docs বদলালে বিল্ড চলে না। পুরনো রান বাতিল হয়। artifact ১৪ দিন থাকে।
   - ঠিক হিসাব: GitHub → Settings → Billing।
+  - ২০২৬-১২-১০ থেকে **এই রিপো Public** (ADR-009): এর মিনিট আর জায়গা ফ্রি, উপরের সীমা শুধু মালিকের প্রাইভেট রিপোতে (Rizo, RxHisab)। Public বলে কোনো চাবি বা ব্যক্তিগত তথ্য কখনো commit নয়।
 
 ### Rizo Reader (Android) থেকে কী নেওয়া হয়েছে, কী হয়নি (মালিক, 2026-11-27: "শুধু উইন্ডোজের জন্য যেগুলো লাগবে")
 | Rizo এর নিয়ম | এখানে |
@@ -232,3 +233,6 @@ Windows-specific code actually executes.
   (Send Money, copy button) in the tray menu. Added to the T1.09 list; the owner will send the number. No code.
 - 2026-12-09: Owner: no offline engine at all (not even plan B; risk R2 accepted). The owner will open a new bKash
   account and send the number for the Donate option.
+- 2026-12-10: GitHub emailed that free Actions storage was 100% used (all private repos: ~670 MB of 500 MB). Advised
+  against a second free account (GitHub allows one per person). With the owner's OK deleted six old artifacts (165 MB);
+  the owner made this repo public (ADR-009, risk R17); verified. Rizo Reader and RxHisab stay private. No code changed.

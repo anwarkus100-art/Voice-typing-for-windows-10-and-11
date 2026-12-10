@@ -61,3 +61,14 @@ Owner decisions and the reasoning behind them. Changing one needs the owner's OK
 - **Update 2026-12-09 (owner):** "অফলাইন ইঞ্জিনের দরকার নাই": no offline engine, not even as plan B. If Google's free engine
   stops (risk R2), the owner decides then. The owner will open a new bKash account for donations and send the number.
 
+## ADR-009 — Make this repository public (CI storage)
+- **Date:** 2026-12-10 · **Decided by:** owner ("শুধুমাত্র বাংলা ভয়েস টাইপিং টা পাবলিক করবা")
+- **Context:** GitHub emailed that the account used 100% of its free Actions storage (500 MB, shared by all the owner's
+  private repos). Measured: this repo ~231 MB, Rizo Reader ~246 MB, RxHisab ~194 MB. A second free account was rejected:
+  GitHub's terms allow one free account per person.
+- **Decision:** this repository only is public; Rizo Reader and RxHisab stay private. Public repos have free Actions
+  minutes and storage. Six old artifacts (165 MB, 90-day retention from before T1.08) were deleted with the owner's OK.
+  The owner changed the visibility in GitHub Settings (the session cannot change repo settings); verified public.
+- **Checked before:** no secrets, emails or phone numbers in any commit. Public now: `docs/owner/ABOUT-ME.md`,
+  `docs/MARKET-ANALYSIS.md`, `ENGINEERING_PROTOCOL.md` (owner was told and agreed).
+- **Consequences:** no licence file, so others may read but not reuse the code. New risk R17. Never commit keys.
