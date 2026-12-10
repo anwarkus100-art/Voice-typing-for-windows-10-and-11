@@ -11,6 +11,7 @@ an interactive desktop that CI runners may not fully provide.
 
 from __future__ import annotations
 
+import faulthandler
 import queue
 import sys
 import threading
@@ -19,8 +20,10 @@ import traceback
 
 sys.path.insert(0, ".")
 # The Windows CI console is cp1252; Bangla in an assertion message must not crash the report.
-sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace")
-sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace")
+# Line buffering: if the process dies, every line printed so far is still in the CI log.
+sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace", line_buffering=True)
+sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace", line_buffering=True)
+faulthandler.enable()  # a native crash prints the Python stack of every thread
 
 failures: list[str] = []
 
@@ -253,6 +256,7 @@ def _panel_stays():
     try:
         app._start_session()
         assert app.panel.visible and app.hook.capture_keys
+        print("      step: first session started")
         _run_app_until(app, lambda: app.session is None)  # no mic → error word → session over
         assert app.panel.visible, "the panel left the screen when the session ended"
         assert app.panel.state == "idle", app.panel.state
@@ -260,17 +264,21 @@ def _panel_stays():
         print("      after the session:", repr(app.panel.title.cget("text")))
 
         app._dispatch(("ui", "mic"))  # click on the waiting mic = speak again
+        print("      step: mic click started a session")
         assert app.session is not None and app.hook.capture_keys
         app._dispatch(("hotkey", "escape"))  # Esc drops the speech, the panel stays
         assert app.session is None and app.panel.visible and app.panel.state == "idle"
 
         app._dispatch(("hotkey", "chord"))  # Ctrl+Alt also speaks again
+        print("      step: Ctrl+Alt started a session")
         assert app.session is not None
         app._dispatch(("ui", "close"))  # ✕ cancels and hides
+        print("      step: closed")
         assert app.session is None and not app.panel.visible and not app.hook.capture_keys
         app.root.update()
     finally:
         app.quit()
+        print("      step: app quit")
 
 
 def _type_into_entry(mode: str) -> str:
