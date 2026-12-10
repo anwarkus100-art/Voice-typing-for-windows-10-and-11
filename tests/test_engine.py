@@ -2,6 +2,8 @@
 
 import http.client
 import queue
+import threading
+import time
 
 import speech_recognition as sr
 
@@ -119,3 +121,57 @@ def test_unexpected_translation_error_still_types_the_bangla(monkeypatch):
 
     posted, session = _run_translating(monkeypatch, ["আমি"], broken)
     assert ("text", session.id, "আমি") in posted and posted[-1] == ("done", session.id)
+
+
+class _FakeMic:
+    """Stands in for speech_recognition.Microphone and records how many are open at once."""
+
+    SAMPLE_RATE, SAMPLE_WIDTH, CHUNK = 16000, 2, 512
+    active = peak = 0
+    lock = threading.Lock()
+
+    def __init__(self, sample_rate=None, chunk_size=1024):
+        self.stream = None
+
+    def __enter__(self):
+        with _FakeMic.lock:
+            _FakeMic.active += 1
+            _FakeMic.peak = max(_FakeMic.peak, _FakeMic.active)
+        self.stream = self
+        return self
+
+    def __exit__(self, *_exc):
+        time.sleep(0.05)  # closing the sound device takes a moment
+        with _FakeMic.lock:
+            _FakeMic.active -= 1
+
+    def read(self, size):
+        time.sleep(0.005)
+        return b"\x00\x00" * size
+
+
+def test_a_new_session_waits_until_the_last_one_closed_the_microphone(monkeypatch):
+    # Found by CI (T1.14): Esc and an immediate click on the mic started a new session while the old
+    # one was still closing the microphone. PortAudio is not thread-safe, so two threads opening and
+    # closing it at once can kill the app.
+    _FakeMic.active = _FakeMic.peak = 0
+    monkeypatch.setattr(engine.sr, "Microphone", _FakeMic)
+    events = queue.Queue()
+    eng = engine.VoiceEngine(events.put)
+    first = eng.start("bn-BD", Timing())
+    time.sleep(0.05)  # listening
+    eng.cancel()  # Esc…
+    second = eng.start("bn-BD", Timing())  # …and a click on the mic right away
+    time.sleep(0.1)
+    eng.cancel()
+    done = set()
+    deadline = time.monotonic() + 5
+    while done != {first.id, second.id} and time.monotonic() < deadline:
+        try:
+            event = events.get(timeout=0.2)
+        except queue.Empty:
+            continue
+        if event[0] == "done":
+            done.add(event[1])
+    assert done == {first.id, second.id}, "a session never finished"
+    assert _FakeMic.peak == 1, "two sessions had the microphone open at the same time"

@@ -210,6 +210,18 @@ Windows-specific code actually executes.
 - যাচাই: আগে টেস্ট লেখা (`test_typist.py`, ২টা), mutation #10, smoke test (non-fatal)। ল্যাপটপে: A22।
 - সম্পর্ক: T1.04 এর "ছবি বা ফাইল থাকলে টাইপ" নিয়মের বিস্তার।
 
+### #8 · 2026-12-10 · Esc এর পরপরই আবার বলা শুরু করলে অ্যাপ বন্ধ হয়ে যেত (T1.14, HIGH)
+- নির্দেশ: "বানাও" (T1.14: মাইকে ক্লিক বা Ctrl + Alt এ আবার বলা, "দুইটা অপশনই রাখতে হবে")
+- কারণ: CI এর নতুন smoke test (আসল `App`: Esc, তারপর সাথে সাথে মাইক ক্লিক আর Ctrl + Alt) কোনো লেখা ছাড়াই বন্ধ হচ্ছিল।
+  faulthandler চালু করে দেখা গেল "Windows fatal exception: access violation": দুটো থ্রেড একসাথে `pyaudio.PyAudio()`
+  এর ভেতরে। আগের সেশনের মাইক থ্রেড তখনো মাইক বন্ধ করছিল, নতুনটা খুলছিল; PortAudio থ্রেড-নিরাপদ নয়। আগেও Esc এর
+  পরপর Ctrl + Alt চাপলে হতে পারত; T1.14 এর পরে (অপেক্ষার প্যানেলে এক ক্লিক) অনেক সহজে হয়।
+- ঠিক: `engine._MIC_LOCK`: এক সময়ে একটাই সেশন মাইক ব্যবহার করে। নতুন সেশন আগেরটা মাইক বন্ধ করা পর্যন্ত অপেক্ষা করে
+  (সর্বোচ্চ ৫ সে, তারপর "মাইক ব্যস্ত"); অপেক্ষার মধ্যে বাতিল হলে মাইক খোলেই না।
+- যাচাই: আগে টেস্ট লিখে লাল দেখা (`test_a_new_session_waits_until_the_last_one_closed_the_microphone`: একসাথে ২টা
+  মাইক), তারপর ঠিক করে সবুজ। mutation #19। CI smoke test (আসল `App`)। ল্যাপটপে: A39।
+- সম্পর্ক: #5 এর মতোই অগ্রাধিকার ২ (ক্র্যাশ বা ফ্রিজ নয়)। smoke test এ এখন faulthandler আর line buffering থাকে।
+
 ## History
 - 2026-11-27: T0.01 first version (Ctrl+Shift+B, settings window). PLAN.md and CLAUDE.md added.
 - 2026-11-27: T1.01–T1.06: Ctrl+Alt hold/tap hotkey, Gboard-style dictation (1 s phrase pause, 5 s auto-stop, 8 s
@@ -280,3 +292,5 @@ Windows-specific code actually executes.
   Ctrl+Alt speaks again; Esc keeps the panel; only ✕ hides it; idle = mic closed, keys released, no timer) and T1.11
   (Bangla → English, experimental, off by default; tray toggle, "EN" badge, Bangla typed on failure, notice once) in
   1.2.0. 112 unit tests, mutation 18/18, smoke test drives the real `App`. ADR-011, risks R21–R23.
+- 2026-12-10: CI found a crash (fix log #8): Esc then an immediate new session ran PyAudio in two threads at once
+  (access violation). One microphone user at a time now (`engine._MIC_LOCK`); test written first, mutation 19/19.

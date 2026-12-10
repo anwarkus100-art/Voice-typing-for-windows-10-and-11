@@ -99,16 +99,22 @@ def _panel():
             time.sleep(0.06)
     assert panel._anim_job is None, "the waiting panel still runs the animation timer (CPU)"
 
-    # Every word fits between the mic and ✕, with and without the "EN" badge (T1.11).
+    # Every word (states and error words) fits between the mic and ✕, with and without "EN" (T1.11).
+    from bangla_voice import engine
+
+    errors = [
+        layout.split_error(m)[0] for m in (engine.MIC_ERROR, engine.NET_ERROR, engine.MIC_BUSY, engine.TRANSLATE_ERROR)
+    ]
     for badge in (False, True):
         panel.set_badge(badge)
         root.update()
-        for state, word in layout.TITLES.items():
-            panel.set_state(state)
+        for word in [*layout.TITLES.values(), *errors]:
+            panel.flash(word)
             font = tkfont.nametofont(panel.title.cget("font"))
             width, room = font.measure(word), panel.title_room()
-            print(f"      badge={badge} {state}: {width}px of {room}px at size {font.cget('size')}")
+            print(f"      badge={badge} {word!r}: {width}px of {room}px at size {font.cget('size')}")
             assert width <= room, f"{word!r} does not fit: {width} > {room}"
+    panel._end_flash()
     panel.set_badge(False)
     panel.set_state("listening")
     left, top, right, bottom = winapi.window_rect(panel._hwnd)

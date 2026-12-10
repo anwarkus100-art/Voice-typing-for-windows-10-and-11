@@ -34,15 +34,21 @@ SAMPLE_RATE = 16000  # plenty for speech; keeps uploads small
 CHUNK = 512  # 32 ms per read
 REQUEST_TIMEOUT = 10  # seconds for one Google request
 TRANSLATE_TIMEOUT = 5  # seconds for one translation; on failure the Bangla is typed
+MIC_WAIT = 5.0  # seconds a new session waits for the previous one to close the microphone
 
 # First line = the short word on the panel; the rest = detail for a Windows notification.
 MIC_ERROR = "মাইক নেই\nমাইক্রোফোন পাওয়া যায়নি। Settings → Privacy → Microphone চালু আছে কিনা দেখুন।"
 NET_ERROR = "নেট নেই\nইন্টারনেট সংযোগ নেই, বা Google সাড়া দিচ্ছে না। একটু পরে আবার চেষ্টা করুন।"
+MIC_BUSY = "মাইক ব্যস্ত\nআগের শোনা এখনো বন্ধ হচ্ছে। একটু পরে আবার চেষ্টা করুন।"
 TRANSLATE_ERROR = (
     "অনুবাদ হয়নি\nইংরেজিতে অনুবাদ করা গেল না, তাই বাংলাতেই লেখা হলো। নেট দেখুন, অথবা মাইক আইকনের মেনু থেকে অনুবাদ বন্ধ করুন।"
 )
 
 _ids = itertools.count(1)
+# PortAudio (under PyAudio) is not thread-safe. After Esc the old capture thread may still be closing
+# the microphone when a click on the waiting panel starts the next session (fix log #8), so only one
+# capture thread may use it at a time.
+_MIC_LOCK = threading.Lock()
 
 
 class Session:
@@ -85,7 +91,13 @@ class VoiceEngine:
     # ------------------------------------------------------------ threads
     def _capture(self, session: Session, audio_q: queue.Queue[sr.AudioData | None]) -> None:
         reason = "error"
+        locked = _MIC_LOCK.acquire(timeout=MIC_WAIT)
         try:
+            if not locked:
+                raise TimeoutError("the previous session did not close the microphone")
+            if session.stop_mode is not None:  # cancelled or finished while waiting: don't open the mic
+                reason = session.stop_mode
+                return
             mic = sr.Microphone(sample_rate=SAMPLE_RATE, chunk_size=CHUNK)
             source = mic.__enter__()
             if source.stream is None:  # speech_recognition swallows PyAudio's open() error
@@ -97,8 +109,10 @@ class VoiceEngine:
         except Exception:  # no PyAudio, no microphone, device busy…
             log.exception("microphone capture failed")
             reason = "error"
-            self._post(("error", session.id, MIC_ERROR))
+            self._post(("error", session.id, MIC_ERROR if locked else MIC_BUSY))
         finally:
+            if locked:
+                _MIC_LOCK.release()
             session.capturing = False
             audio_q.put(None)
             self._post(("capture_end", session.id, reason))

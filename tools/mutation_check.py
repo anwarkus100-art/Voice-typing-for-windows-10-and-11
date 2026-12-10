@@ -119,6 +119,12 @@ MUTATIONS = [
         'TRANSLATE_ENDPOINT = "https://',
         'TRANSLATE_ENDPOINT = "http://',
     ),
+    (
+        "two sessions open the microphone at once (fix log #8)",
+        "bangla_voice/engine.py",
+        "_MIC_LOCK = threading.Lock()",
+        "_MIC_LOCK = threading.Semaphore(2)",
+    ),
 ]
 
 
