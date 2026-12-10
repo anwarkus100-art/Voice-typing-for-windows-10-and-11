@@ -43,7 +43,7 @@ jobs:
       - name: Unit tests
         run: python -m pytest -q tests
 
-      - name: Mutation check (tests must catch 19 deliberate bugs)
+      - name: Mutation check (tests must catch 20 deliberate bugs)
         run: python tools/mutation_check.py
 
       - name: Smoke test Windows APIs (hook, panel, donate window, clipboard, inserter, engine)

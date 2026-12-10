@@ -74,3 +74,28 @@ def test_lines_without_words_are_not_sent():
 def test_leftover_danda_and_bangla_digits_become_english():
     out = translator.translate_phrase("আমার ৩টা বই", translate_one=lambda line, timeout: "I have ৩ books।")
     assert out == "I have 3 books."
+
+
+@pytest.mark.parametrize(
+    ("english", "bangla", "expected"),
+    [
+        ("i eat rice", "আমি ভাত খাই।", "I eat rice."),  # seen from Google in CI (2026-12-10)
+        ("I eat rice.", "আমি ভাত খাই।", "I eat rice."),  # already fine: unchanged
+        ("how are you", "কেমন আছো?", "How are you?"),
+        ("wow! i won", "বাহ! আমি জিতেছি!", "Wow! I won!"),
+        ("i'm home", "আমি বাড়িতে", "I'm home"),  # no end mark in the Bangla: none added
+        ("see notes, i.e. page two", "নোট দেখুন", "See notes, i.e. page two"),
+    ],
+)
+def test_google_output_is_tidied_without_rewording(english, bangla, expected):
+    assert translator.polish(english, bangla) == expected
+
+
+def test_polish_is_applied_to_each_line():
+    out = translator.translate_phrase("আমি ভাত খাই দাঁড়ি", translate_one=lambda line, timeout: "i eat rice")
+    assert out == "I eat rice."
+
+
+def test_new_sentence_inside_a_line_gets_a_capital():
+    assert translator.polish("i eat rice. he goes to school", "") == "I eat rice. He goes to school"
+    assert translator.polish("the U.S. army", "") == "The U.S. army"

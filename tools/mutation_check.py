@@ -125,6 +125,12 @@ MUTATIONS = [
         "_MIC_LOCK = threading.Lock()",
         "_MIC_LOCK = threading.Semaphore(2)",
     ),
+    (
+        "Google's lowercase 'i eat rice' typed as is (T1.11)",
+        "bangla_voice/translator.py",
+        'text = _LONE_I.sub("I", english.strip())',
+        "text = english.strip()",
+    ),
 ]
 
 

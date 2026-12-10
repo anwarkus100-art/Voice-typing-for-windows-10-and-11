@@ -9,6 +9,7 @@ caller types the Bangla instead (risk R22).
 from __future__ import annotations
 
 import json
+import re
 import urllib.parse
 import urllib.request
 from collections.abc import Callable
@@ -21,6 +22,10 @@ TIMEOUT = 5.0  # seconds for one request; translation must never hold up typing 
 _USER_AGENT = f"Baklipi/{__version__}"
 # Bangla digits and the danda (।) that may be left in a line that has no words to translate.
 _TO_ASCII = str.maketrans("০১২৩৪৫৬৭৮৯।", "0123456789.")
+_END_MARKS = {"।": ".", "?": "?", "!": "!"}  # Bangla sentence end → English
+_LONE_I = re.compile(r"\bi\b(?!\.\w)")  # "i" and "i'm", but not "i.e."
+# Start of the line, or after ? ! or a full stop that ends a word ("rice. he"), not "i.e. page" or "U.S. army".
+_SENTENCE_START = re.compile(r"(^|(?:[?!]|(?<=\w{2})\.)\s+)([a-z])")
 
 
 class TranslationError(Exception):
@@ -59,6 +64,20 @@ def translate_line(text: str, timeout: float = TIMEOUT) -> str:
     return parse_response(body)
 
 
+def polish(english: str, bangla: str) -> str:
+    """Fix only what Google's free endpoint sometimes leaves out; never reword.
+
+    Seen in CI: "আমি ভাত খাই।" came back as "i eat rice". The pronoun "I" and sentence
+    starts get capitals, and the Bangla sentence's end mark (। ? !) is kept.
+    """
+    text = _LONE_I.sub("I", english.strip())
+    text = _SENTENCE_START.sub(lambda m: m.group(1) + m.group(2).upper(), text)
+    end = _END_MARKS.get(bangla.rstrip()[-1:])
+    if end and text and text[-1] not in ".?!":
+        text += end
+    return text
+
+
 def needs_translation(line: str) -> bool:
     """Only lines with words go to Google; "।" or "১২৩" alone are converted here."""
     return any(ch.isalpha() for ch in line)
@@ -77,6 +96,6 @@ def translate_phrase(
     lines = []
     for line in prepared.split("\n"):
         if needs_translation(line):
-            line = translate_one(line, timeout)
+            line = polish(translate_one(line, timeout), line)
         lines.append(line.translate(_TO_ASCII))
     return "\n".join(lines)
