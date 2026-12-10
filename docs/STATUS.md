@@ -1,6 +1,6 @@
 # Project status and how to continue (handoff)
 
-**Last updated:** 2026-12-10 (version 1.2.0 "Baklipi" built, ADR-010). When a new session starts, read this file first, then `CLAUDE.md` and `PLAN.md`.
+**Last updated:** 2026-12-10 (1.2.0 built; owner: "পারফেক্ট হয়েছে"; T1.14 planned). When a new session starts, read this file first, then `CLAUDE.md` and `PLAN.md`.
 
 ## মালিকের জন্য সংক্ষেপ (বাংলা)
 - নতুন নাম **বাক্‌লিপি (Baklipi)**, ভার্সন **1.2.0**। কোড লেখা শেষ, GitHub Actions Windows এ নিজে টেস্ট করে `Baklipi.exe` বানায়।
@@ -29,15 +29,17 @@
 ## Not done / waiting for the owner
 1. **Acceptance test of 1.2.0 on the owner's laptop** (`docs/TEST-PLAN.md` §4, A1–A29). It blocks the release (risk R1).
 2. The bKash number for Donate: put it in `bangla_voice/support.py` `BKASH_NUMBER` (the menu item appears by itself).
-3. PLAN.md 🐞 খ-4 (hold 0.4 s for Bijoy users): later, only if the owner sees the problem.
-4. Release: `docs/RELEASE-AUDIT-v1.2.0.md`, PR to `main`, tag `v1.2.0` (puts `Baklipi.exe` on GitHub Releases).
-5. Next: T1.11 translation (Bangla speech → English text) for 1.3.0, plan in PLAN.md 🌐; code only on "বানাও".
+3. **T1.14** (owner, 2026-12-10): the panel stays on screen after a session and goes only on ✕;
+   click the mic to speak again. Plan in PLAN.md 📌; code only on "বানাও". Suggested to ship with 1.2.0.
+4. PLAN.md 🐞 খ-4 (hold 0.4 s for Bijoy users): later, only if the owner sees the problem.
+5. Release: `docs/RELEASE-AUDIT-v1.2.0.md`, PR to `main`, tag `v1.2.0` (puts `Baklipi.exe` on GitHub Releases).
+6. Next: T1.11 translation (Bangla speech → English text) for 1.3.0, plan in PLAN.md 🌐; code only on "বানাও".
    Then phase 4 (Microsoft Store + promotion, ADR-007). No Pro, no offline engine (ADR-008).
 
 ## How to continue (for Claude)
 - Follow `ENGINEERING_PROTOCOL.md`. For each task: feature note in `docs/features/<ID>.md`, task ID in the commit
   message, CI green, CHANGELOG entry, History line in `CLAUDE.md`.
-- Next task ID: **T1.14** (T1.11 is reserved for translation).
+- Next task ID: **T1.15** (T1.11 = translation, T1.14 = panel stays on screen; both planned, code on "বানাও").
 - Rizo Reader rules also apply (see CLAUDE.md "মালিকের নিয়ম"): plan in PLAN.md before code, code only on the
   owner's word, a fix-log entry for every fix, and CLAUDE.md, PLAN.md and STATUS.md always updated together.
 - After pushing, read the CI logs. CI is the only place the Windows code runs.

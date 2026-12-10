@@ -262,3 +262,6 @@ Windows-specific code actually executes.
 - 2026-12-10: CI green for 1.2.0 (`af1a402`): Google recognised raw PCM over HTTPS (source and exe), no FLAC in the
   exe, cold start 2.05 s (target < 2 s; watch, A18), 57 MB. The first run failed only in the smoke test (it pasted
   from its own Tk thread, and a Bangla message crashed the cp1252 console); the test was fixed, not the app.
+- 2026-12-10: Owner ran 1.2.0 on the laptop: "পারফেক্ট হয়েছে". New request T1.14 (plan only, "এখন কোড লিখোনা"): the
+  panel stays on screen after a session (idle: grey mic, "ক্লিক করে বলুন"; click the mic to speak again) and goes
+  only on ✕. Idle keeps the mic closed, Enter/Esc unswallowed, no animation. Plan in PLAN.md 📌, risk R21.
