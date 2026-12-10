@@ -43,10 +43,10 @@ jobs:
       - name: Unit tests
         run: python -m pytest -q tests
 
-      - name: Mutation check (tests must catch 8 deliberate bugs)
+      - name: Mutation check (tests must catch 13 deliberate bugs)
         run: python tools/mutation_check.py
 
-      - name: Smoke test Windows APIs (hook, panel, inserter, engine)
+      - name: Smoke test Windows APIs (hook, panel, donate window, clipboard, inserter, engine)
         run: python tools/windows_smoke_test.py
 
       - name: Make a test recording with Windows text-to-speech
@@ -66,12 +66,12 @@ jobs:
       - name: Build exe
         run: |
           python -c "from bangla_voice.icon import save_ico; save_ico('icon.ico')"
-          python -m PyInstaller --noconfirm --onefile --windowed --name BanglaVoiceTyping --icon icon.ico --additional-hooks-dir hooks run.pyw
+          python -m PyInstaller --noconfirm --onefile --windowed --name Baklipi --icon icon.ico --additional-hooks-dir hooks run.pyw
 
       - name: Self-test recognition with the built exe
         shell: pwsh
         run: |
-          Start-Process -Wait -FilePath dist\BanglaVoiceTyping.exe -ArgumentList "--self-test","$pwd\test-speech.wav","$pwd\selftest-exe.json"
+          Start-Process -Wait -FilePath dist\Baklipi.exe -ArgumentList "--self-test","$pwd\test-speech.wav","$pwd\selftest-exe.json"
           python tools/check_selftest.py selftest-exe.json
 
       - name: Built exe starts, measure start-up time and memory
@@ -80,7 +80,7 @@ jobs:
           $logFile = "$env:APPDATA\BanglaVoiceTyping\app.log"
           Remove-Item $logFile -ErrorAction SilentlyContinue
           $watch = [Diagnostics.Stopwatch]::StartNew()
-          $p = Start-Process -FilePath dist\BanglaVoiceTyping.exe -PassThru
+          $p = Start-Process -FilePath dist\Baklipi.exe -PassThru
           while ($watch.Elapsed.TotalSeconds -lt 30) {
             if ((Get-Content $logFile -Raw -ErrorAction SilentlyContinue) -match "ready in") { break }
             Start-Sleep -Milliseconds 100
@@ -100,17 +100,24 @@ jobs:
           $log
           if ($log -notmatch "ready in") { throw "app never reported ready" }
           if ($log -match "ERROR") { throw "errors in app.log" }
-          $sizeMb = [math]::Round((Get-Item dist\BanglaVoiceTyping.exe).Length / 1MB, 1)
+          $sizeMb = [math]::Round((Get-Item dist\Baklipi.exe).Length / 1MB, 1)
           "Cold start: $startupMs ms | memory: $memMb MB | exe size: $sizeMb MB"
           "## Performance`n| cold start | memory | exe size |`n|---|---|---|`n| $startupMs ms | $memMb MB | $sizeMb MB |" >> $env:GITHUB_STEP_SUMMARY
           if ($startupMs -gt 10000) { throw "cold start too slow: $startupMs ms (budget 10000 ms)" }
           if ($memMb -gt 250) { throw "memory too high: $memMb MB (budget 250 MB)" }
 
+      - name: The GPL FLAC encoder is not inside the exe (T1.10)
+        shell: pwsh
+        run: |
+          $hits = python -m PyInstaller.utils.cliutils.archive_viewer --list --recursive dist\Baklipi.exe | Select-String -Pattern "flac"
+          if ($hits) { $hits; throw "flac found inside the exe" }
+          "No FLAC program inside the exe."
+
       - uses: actions/upload-artifact@v6
         with:
-          name: BanglaVoiceTyping-windows
+          name: Baklipi-windows
           path: |
-            dist/BanglaVoiceTyping.exe
+            dist/Baklipi.exe
             docs/THIRD-PARTY-LICENSES.md
           retention-days: 14
 
@@ -124,9 +131,9 @@ jobs:
     steps:
       - uses: actions/download-artifact@v5
         with:
-          name: BanglaVoiceTyping-windows
+          name: Baklipi-windows
       - uses: softprops/action-gh-release@v2
         with:
           files: |
-            dist/BanglaVoiceTyping.exe
+            dist/Baklipi.exe
             docs/THIRD-PARTY-LICENSES.md

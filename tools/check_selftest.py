@@ -1,7 +1,10 @@
-"""CI helper: fail unless a --self-test JSON shows the FLAC + HTTPS Google path works.
+"""CI helper: fail unless a --self-test JSON shows the raw-PCM + HTTPS Google path works.
 
-Set STRICT_GOOGLE=1 (the weekly scheduled run does) to also fail when Google
-does not answer correctly: early warning that the free API changed (risk R2).
+Always fails if the audio is not sent as raw PCM over HTTPS, or if Google rejects the
+request format ("Bad Request") or answers but hears nothing in a clear test sentence:
+that would mean the T1.10 change (no FLAC) is broken.
+Set STRICT_GOOGLE=1 (the weekly scheduled run does) to also fail when Google does not
+answer correctly: early warning that the free API changed (risk R2).
 """
 
 import json
@@ -12,17 +15,25 @@ result = json.load(open(sys.argv[1], encoding="utf-8"))
 print(json.dumps(result, ensure_ascii=False, indent=2))
 strict = os.environ.get("STRICT_GOOGLE") == "1"
 
-if not result.get("ok") or not result.get("flac_bytes"):
-    sys.exit("self-test failed: audio could not be encoded")
+if not result.get("ok") or not result.get("audio_bytes"):
+    sys.exit("self-test failed: audio could not be prepared")
 if not str(result.get("endpoint", "")).startswith("https://"):
     sys.exit("self-test failed: voice would be sent without HTTPS")
+if not str(result.get("content_type", "")).startswith("audio/l16"):
+    sys.exit(f"self-test failed: audio is not sent as raw PCM: {result.get('content_type')!r}")
+if "bad request" in result.get("request_error", "").lower():
+    sys.exit("self-test failed: Google rejected the raw PCM (audio/l16) request format")
+if "request_error" not in result and not result.get("text"):
+    # Google answered but heard nothing in a clear recorded sentence: the audio format is wrong
+    # (for example wrong byte order). A network problem would show up as request_error instead.
+    sys.exit("self-test failed: Google answered but understood nothing; check the audio format")
 
 if "request_error" in result:
     problem = f"Google request failed: {result['request_error']}"
 elif "hello" not in result.get("text", "").lower():
     problem = f"Google returned unexpected text: {result.get('text')!r}"
 else:
-    print("Google recognised the test speech correctly over HTTPS.")
+    print("Google recognised the test speech correctly over HTTPS (raw PCM, no FLAC).")
     sys.exit(0)
 
 if strict:

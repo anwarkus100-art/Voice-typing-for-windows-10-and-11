@@ -7,19 +7,20 @@ from collections.abc import Callable
 
 import pystray
 
-from . import autostart
+from . import APP_NAME, APP_NAME_EN, autostart, support
 from .icon import make_icon
 from .settings import INSERT_MODES, LANGUAGES
 
 log = logging.getLogger(__name__)
 
-TOOLTIP = "বাংলা ভয়েস টাইপিং — Ctrl + Alt চাপুন"
+TOOLTIP = f"{APP_NAME} ({APP_NAME_EN}): বাংলা ভয়েস টাইপিং — Ctrl + Alt চাপুন"
 
 
 class Tray:
     def __init__(self, settings: dict, post: Callable[[tuple], None]) -> None:
         self.settings = settings  # shared dict, read for check marks
         self._post = post
+        # "BanglaVoiceTyping" is an internal id; users see TOOLTIP and APP_NAME.
         self.icon = pystray.Icon("BanglaVoiceTyping", make_icon(64), TOOLTIP, self._menu())
 
     def _menu(self) -> pystray.Menu:
@@ -57,8 +58,14 @@ class Tray:
                 lambda icon, it: post(("tray", "autostart")),
                 checked=lambda it: autostart.is_enabled(),
             ),
+            item("প্যানেল আগের জায়গায় ফেরাও (নিচে ডান কোণে)", lambda icon, it: post(("tray", "reset_panel"))),
             Menu.SEPARATOR,
             item("কিভাবে ব্যবহার করবেন", lambda icon, it: post(("tray", "help"))),
+            item(
+                support.MENU_LABEL,
+                lambda icon, it: post(("tray", "donate")),
+                visible=support.donate_enabled(),  # hidden until the owner sets BKASH_NUMBER
+            ),
             item("বন্ধ করুন (Exit)", lambda icon, it: post(("tray", "quit"))),
         )
 
@@ -71,7 +78,7 @@ class Tray:
         except Exception:
             log.exception("tray menu update failed")
 
-    def notify(self, message: str, title: str = "বাংলা ভয়েস টাইপিং") -> None:
+    def notify(self, message: str, title: str = APP_NAME) -> None:
         try:
             self.icon.notify(message, title)
         except Exception:

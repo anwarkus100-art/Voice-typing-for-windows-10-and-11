@@ -79,6 +79,17 @@ class Typist:
                 log.exception("typist task failed")
 
 
+def must_type(mode: str, clipboard: tuple[int, bool, bool]) -> bool:
+    """Whether to type instead of pasting.
+
+    Paste mode saves and restores only the clipboard's plain text. If the clipboard
+    holds anything else (Word/browser formatting, an image, files), pasting would
+    destroy it, so type instead (review ক-২, fix log #7).
+    """
+    count, has_text, has_rich = clipboard
+    return mode == "type" or (count > 0 and (has_rich or not has_text))
+
+
 def insert_text(
     text: str, mode: str = "paste", backspace_first: bool = False, tracker: ForegroundTracker | None = None
 ) -> None:
@@ -86,8 +97,8 @@ def insert_text(
 
     ``paste`` (default) puts the text on the clipboard and sends Ctrl+V: the
     most reliable way to enter Bangla conjuncts. The previous clipboard text
-    is restored afterwards. If the clipboard holds an image or files, we
-    type instead so the user's clipboard is not destroyed.
+    is restored afterwards. If the clipboard holds formatting, an image or
+    files, we type instead so the user's clipboard is not destroyed.
     ``type`` sends Unicode key presses, for apps that block pasting.
     """
     if not text:
@@ -98,7 +109,7 @@ def insert_text(
     if backspace_first:
         winapi.tap(winapi.VK_BACK)
 
-    if mode == "type" or winapi.clipboard_has_non_text():
+    if must_type(mode, winapi.clipboard_state()):
         winapi.type_unicode(text)
         return
 

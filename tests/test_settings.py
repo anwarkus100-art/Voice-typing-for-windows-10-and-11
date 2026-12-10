@@ -5,6 +5,11 @@ def test_defaults_when_file_missing(tmp_path):
     loaded = settings.load(tmp_path / "missing.json")
     assert loaded == settings.DEFAULTS
     assert loaded["language"] == "bn-BD"
+    assert loaded["silence_timeout"] == 4.0  # owner: 4 s of silence ends dictation
+
+
+def test_default_timing_matches_settings_defaults():
+    assert settings.timing_from(settings.DEFAULTS) == settings.Timing()
 
 
 def test_roundtrip(tmp_path):
@@ -47,3 +52,19 @@ def test_timing_from_settings():
     timing = settings.timing_from(dict(settings.DEFAULTS, silence_timeout=4.0))
     assert timing.silence_timeout == 4.0
     assert timing.pause_seconds == 1.0
+
+
+def test_panel_position_is_kept_only_when_valid(tmp_path):
+    path = tmp_path / "s.json"
+    settings.save(dict(settings.DEFAULTS, panel_x=1500, panel_y=-20), path)  # negative = left/top monitor
+    loaded = settings.load(path)
+    assert (loaded["panel_x"], loaded["panel_y"]) == (1500, -20)
+    for bad in (
+        {"panel_x": 10},
+        {"panel_x": "10", "panel_y": 5},
+        {"panel_x": True, "panel_y": 1},
+        {"panel_x": 1.5, "panel_y": 2},
+        {"panel_x": 10**9, "panel_y": 0},
+    ):
+        cleaned = settings.sanitize(bad)
+        assert (cleaned["panel_x"], cleaned["panel_y"]) == (None, None), bad

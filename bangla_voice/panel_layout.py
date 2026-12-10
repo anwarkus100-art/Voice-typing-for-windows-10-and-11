@@ -1,0 +1,132 @@
+"""Pure rules for the voice panel: where it goes, click vs drag, colours, words.
+
+No Tk or Windows imports, so everything here is unit-tested on Linux. ``panel.py``
+uses these rules on Windows.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass
+
+# Size at 100 % display scale (Windows "Scale" 100 %); panel.py multiplies by the DPI scale.
+WIDTH, HEIGHT = 216, 56
+MIC_SIZE = 44  # the round microphone button, including room for the "hearing" ring
+MARGIN = 16  # gap between the panel and the screen corner
+DRAG_THRESHOLD = 4  # a press that moves less than this (pixels) is a click, not a drag
+LEVEL_STEPS = 6  # the "hearing" ring has this many sizes (cached images, low CPU)
+
+TITLES = {
+    "listening": "বলুন…",
+    "hearing": "শুনছি…",
+    "processing": "লিখছি…",
+}
+
+DEFAULT_ACCENT = "#0067c0"  # Windows 11 default blue, used when the accent colour can't be read
+PROCESSING = "#e37400"  # amber: typing what was said
+ERROR = "#8a8a8a"  # grey: something went wrong
+
+Area = tuple[int, int, int, int]  # left, top, right, bottom
+
+
+@dataclass(frozen=True)
+class Palette:
+    bg: str
+    fg: str
+    sub: str  # the ✕ glyph
+    hover: str  # ✕ background under the mouse
+    border: str  # thin window border (Windows 11)
+
+
+DARK = Palette(bg="#2b2b2b", fg="#ffffff", sub="#c5c5c5", hover="#3d3d3d", border="#454545")
+LIGHT = Palette(bg="#f9f9f9", fg="#1b1b1b", sub="#5c5c5c", hover="#e5e5e5", border="#d1d1d1")
+
+
+def palette(light: bool) -> Palette:
+    return LIGHT if light else DARK
+
+
+# ---------------------------------------------------------------- position
+def default_position(area: Area, width: int, height: int, margin: int) -> tuple[int, int]:
+    """Bottom-right corner of the work area (the screen without the taskbar)."""
+    left, top, right, bottom = area
+    return max(left, right - width - margin), max(top, bottom - height - margin)
+
+
+def resolve_position(
+    saved: tuple[int, int] | None,
+    area: Area,
+    width: int,
+    height: int,
+    margin: int,
+    on_screen: Callable[[int, int], bool],
+) -> tuple[int, int]:
+    """Where to show the panel: where the user left it, if that is still on a screen.
+
+    If the saved spot is gone (for example an external monitor was unplugged), the
+    panel comes back to the default corner instead of opening where nobody sees it.
+    """
+    if saved is not None:
+        x, y = saved
+        if on_screen(x + width // 2, y + height // 2):
+            return x, y
+    return default_position(area, width, height, margin)
+
+
+def is_drag(dx: int, dy: int, threshold: int = DRAG_THRESHOLD) -> bool:
+    return max(abs(dx), abs(dy)) >= threshold
+
+
+def level_step(level: float, steps: int = LEVEL_STEPS) -> int:
+    """Microphone level 0–1 → one of ``steps + 1`` ring sizes."""
+    return round(min(max(level, 0.0), 1.0) * steps)
+
+
+# ---------------------------------------------------------------- colours
+def accent_from_dword(value: int | None) -> str | None:
+    """Windows stores the accent colour as 0xAABBGGRR (registry DWM\\AccentColor)."""
+    if value is None:
+        return None
+    red, green, blue = value & 0xFF, (value >> 8) & 0xFF, (value >> 16) & 0xFF
+    return f"#{red:02x}{green:02x}{blue:02x}"
+
+
+def state_color(state: str, accent: str) -> str:
+    if state == "processing":
+        return PROCESSING
+    if state == "error":
+        return ERROR
+    return accent  # listening, hearing
+
+
+def _luminance(color: str) -> float:
+    channels = []
+    for i in (1, 3, 5):
+        c = int(color[i : i + 2], 16) / 255
+        channels.append(c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4)
+    red, green, blue = channels
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+
+
+def glyph_color(fill: str) -> str:
+    """White or near-black microphone, whichever is easier to see on ``fill`` (WCAG contrast)."""
+    lum = _luminance(fill)
+    white_contrast = 1.05 / (lum + 0.05)
+    dark_contrast = (lum + 0.05) / (_luminance("#1b1b1b") + 0.05)
+    return "#ffffff" if white_contrast >= dark_contrast else "#1b1b1b"
+
+
+def mix(color_a: str, color_b: str, amount: float) -> str:
+    """``amount`` of ``color_a`` blended over ``color_b``."""
+    out = []
+    for i in (1, 3, 5):
+        a, b = int(color_a[i : i + 2], 16), int(color_b[i : i + 2], 16)
+        out.append(round(a * amount + b * (1 - amount)))
+    return "#{:02x}{:02x}{:02x}".format(*out)
+
+
+# ---------------------------------------------------------------- words
+def split_error(message: str) -> tuple[str, str]:
+    """Engine errors are "short word\\ndetail": the word goes on the panel, the detail in a notification."""
+    short, _, detail = message.partition("\n")
+    return short.strip(), detail.strip() or short.strip()

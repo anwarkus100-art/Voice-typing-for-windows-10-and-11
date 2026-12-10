@@ -3,7 +3,34 @@
 Versions follow Semantic Versioning (`MAJOR.MINOR.PATCH`). Newest first.
 Git tag `vX.Y.Z` builds the exe and attaches it to a GitHub Release.
 
-## 1.1.0 — not released yet (waits for the owner's acceptance test, `docs/TEST-PLAN.md` §4)
+## 1.2.0 — not released yet (waits for the owner's laptop test, `docs/TEST-PLAN.md` §4)
+### Changed / বদলেছে
+- New name: **বাক্‌লিপি (Baklipi)**; the file is now `Baklipi.exe`. Settings and auto-start carry over (T1.12, ADR-010).
+  নতুন নাম বাক্‌লিপি। আগের সেটিংস আর Windows এর সাথে চালু হওয়া আগের মতোই থাকে।
+- A much smaller panel in the style of Windows voice typing (Win + H): rounded bar, smooth round microphone in
+  your Windows accent colour, follows the Light/Dark theme. Recognised text is no longer shown in the panel; it
+  only appears in your app (T1.09).
+  অনেক ছোট, Win + H এর মতো প্যানেল; মসৃণ মাইক; Light/Dark থিম মানে; প্যানেলে আর লেখা দেখায় না।
+- The panel opens at the bottom-right corner. Drag it anywhere; it opens there next time. Tray menu → "প্যানেল আগের
+  জায়গায় ফেরাও" brings it back (T1.09).
+  প্যানেল টেনে যেকোনো জায়গায় রাখা যায়, পরের বার সেখানেই আসে।
+- Errors show one short word on the panel ("মাইক নেই", "নেট নেই"); details come in a Windows notification (T1.09).
+  এরর এখন ছোট এক শব্দে; বিস্তারিত Windows এর নোটিফিকেশনে।
+- Dictation stops after **4 s** of silence instead of 5 s (owner, T1.09). Saved custom values are kept.
+  ৫ এর বদলে ৪ সেকেন্ড চুপ থাকলে বন্ধ হয়।
+- Audio goes to Google as raw 16-bit PCM over HTTPS; the GPL-2.0 `flac-win32.exe` is no longer inside the exe
+  (T1.10, risk R15 closed).
+  GPL লাইসেন্সের FLAC প্রোগ্রাম বাদ; অডিও সরাসরি HTTPS এ যায়।
+### Added / যোগ হয়েছে
+- "❤ সাপোর্ট করুন (Donate)" in the tray menu shows the bKash number with a copy button. Hidden until the owner
+  sets the number (T1.09, ADR-008).
+  bKash এ দানের অপশন; নম্বর বসানো পর্যন্ত লুকানো।
+### Fixed / ঠিক করা হয়েছে
+- Text copied from Word or a browser (bold, colours, pictures) is no longer reduced to plain text by paste mode;
+  the app types instead when the clipboard holds formatting (T1.13, review ক-২, fix log #7).
+  Word থেকে কপি করা লেখার ফরম্যাট আর হারায় না।
+
+## 1.1.0 — not released (superseded by 1.2.0; the owner used it on the laptop on 2026-12-09)
 ### Added / যোগ হয়েছে
 - Ctrl + Alt opens a small voice panel at the bottom of the screen; it never takes focus from your app (T1.01, T1.03).
   Ctrl + Alt চাপলে স্ক্রিনের নিচে ছোট ভয়েস প্যানেল আসে; কার্সর আপনার অ্যাপেই থাকে।

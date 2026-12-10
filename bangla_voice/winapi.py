@@ -119,9 +119,14 @@ if IS_WINDOWS:
         wintypes.UINT,
     ]
     user32.SystemParametersInfoW.argtypes = [wintypes.UINT, wintypes.UINT, ctypes.c_void_p, wintypes.UINT]
+    user32.MonitorFromPoint.argtypes = [wintypes.POINT, wintypes.DWORD]
+    user32.MonitorFromPoint.restype = wintypes.HMONITOR
+    user32.GetWindowRect.argtypes = [wintypes.HWND, ctypes.POINTER(RECT)]
     user32.MessageBoxW.argtypes = [wintypes.HWND, wintypes.LPCWSTR, wintypes.LPCWSTR, wintypes.UINT]
     user32.CountClipboardFormats.restype = ctypes.c_int
     user32.IsClipboardFormatAvailable.argtypes = [wintypes.UINT]
+    user32.RegisterClipboardFormatW.argtypes = [wintypes.LPCWSTR]
+    user32.RegisterClipboardFormatW.restype = wintypes.UINT
     kernel32.CreateMutexW.argtypes = [ctypes.c_void_p, wintypes.BOOL, wintypes.LPCWSTR]
     kernel32.CreateMutexW.restype = wintypes.HANDLE
 
@@ -246,17 +251,55 @@ SWP_SHOWWINDOW = 0x0040
 HWND_TOPMOST = -1
 
 
+SWP_NOSIZE = 0x0001
+DWMWA_WINDOW_CORNER_PREFERENCE = 33
+DWMWA_BORDER_COLOR = 34
+
+
+def _dwm_set_int(hwnd: int, attribute: int, value: int) -> None:
+    try:  # Windows 11 only; Windows 10 ignores or rejects these attributes
+        data = ctypes.c_int(value)
+        ctypes.windll.dwmapi.DwmSetWindowAttribute(hwnd, attribute, ctypes.byref(data), ctypes.sizeof(data))
+    except (AttributeError, OSError):
+        pass
+
+
 def make_overlay(hwnd: int) -> None:
     """A floating window that never takes keyboard focus or shows in Alt+Tab."""
     if not IS_WINDOWS or not hwnd:
         return
     style = user32.GetWindowLongW(hwnd, GWL_EXSTYLE)
     user32.SetWindowLongW(hwnd, GWL_EXSTYLE, style | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | WS_EX_TOPMOST)
-    try:  # Windows 11 rounded corners; ignored on Windows 10
-        preference = ctypes.c_int(2)  # DWMWCP_ROUND
-        ctypes.windll.dwmapi.DwmSetWindowAttribute(hwnd, 33, ctypes.byref(preference), ctypes.sizeof(preference))
-    except (AttributeError, OSError):
-        pass
+    _dwm_set_int(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, 2)  # DWMWCP_ROUND: Windows 11 rounded corners
+
+
+def set_border_color(hwnd: int, color: str) -> None:
+    """Thin window border in ``color`` ("#rrggbb"); Windows 11 only."""
+    if IS_WINDOWS and hwnd:
+        red, green, blue = int(color[1:3], 16), int(color[3:5], 16), int(color[5:7], 16)
+        _dwm_set_int(hwnd, DWMWA_BORDER_COLOR, red | green << 8 | blue << 16)  # COLORREF = 0x00BBGGRR
+
+
+def move_window(hwnd: int, x: int, y: int) -> None:
+    """Move without resizing, keeping it topmost and without taking focus (dragging the panel)."""
+    if IS_WINDOWS and hwnd:
+        user32.SetWindowPos(hwnd, HWND_TOPMOST, x, y, 0, 0, SWP_NOSIZE | SWP_NOACTIVATE)
+
+
+def window_rect(hwnd: int) -> tuple[int, int, int, int] | None:
+    if not IS_WINDOWS or not hwnd:
+        return None
+    rect = RECT()
+    if user32.GetWindowRect(hwnd, ctypes.byref(rect)):
+        return rect.left, rect.top, rect.right, rect.bottom
+    return None
+
+
+def point_on_screen(x: int, y: int) -> bool:
+    """True if (x, y) is on any connected monitor."""
+    if not IS_WINDOWS:
+        return True
+    return bool(user32.MonitorFromPoint(wintypes.POINT(x, y), 0))  # MONITOR_DEFAULTTONULL
 
 
 def show_no_activate(hwnd: int, x: int, y: int, width: int, height: int) -> None:
@@ -293,16 +336,56 @@ def set_dpi_aware() -> None:
             pass
 
 
-# ---------------------------------------------------------------- misc
-def clipboard_has_non_text() -> bool:
-    """True if the clipboard holds data (an image, files…) that is not text.
+# ---------------------------------------------------------------- theme
+def _read_dword(path: str, name: str) -> int | None:
+    if not IS_WINDOWS:
+        return None
+    import winreg
 
-    Paste mode would destroy it, so the caller falls back to typing.
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, path) as key:
+            value, kind = winreg.QueryValueEx(key, name)
+    except OSError:
+        return None
+    return value if kind == winreg.REG_DWORD else None
+
+
+def apps_use_light_theme() -> bool:
+    """Windows Settings → Personalization → Colors → app mode (Light is Windows' default)."""
+    value = _read_dword(r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "AppsUseLightTheme")
+    return value != 0
+
+
+def accent_color_dword() -> int | None:
+    """The user's Windows accent colour as 0xAABBGGRR, or None."""
+    return _read_dword(r"Software\Microsoft\Windows\DWM", "AccentColor")
+
+
+# ---------------------------------------------------------------- misc
+CF_BITMAP = 2
+CF_DIB = 8
+CF_UNICODETEXT = 13
+CF_ENHMETAFILE = 14
+CF_HDROP = 15
+CF_DIBV5 = 17
+RICH_NAMED_FORMATS = ("HTML Format", "Rich Text Format")
+
+
+def clipboard_state() -> tuple[int, bool, bool]:
+    """(number of formats, has plain text, has rich content) for the current clipboard.
+
+    "Rich" = formatting (Word/browser HTML or RTF), images or files: things paste mode
+    could not put back, because it only restores plain text. Reading this does not open
+    the clipboard.
     """
     if not IS_WINDOWS:
-        return False
-    CF_UNICODETEXT = 13
-    return user32.CountClipboardFormats() > 0 and not user32.IsClipboardFormatAvailable(CF_UNICODETEXT)
+        return 0, False, False
+    count = user32.CountClipboardFormats()
+    has_text = bool(user32.IsClipboardFormatAvailable(CF_UNICODETEXT))
+    formats = [CF_BITMAP, CF_DIB, CF_DIBV5, CF_ENHMETAFILE, CF_HDROP]
+    formats += [user32.RegisterClipboardFormatW(name) for name in RICH_NAMED_FORMATS]
+    has_rich = any(fmt and user32.IsClipboardFormatAvailable(fmt) for fmt in formats)
+    return count, has_text, has_rich
 
 
 _mutex = None

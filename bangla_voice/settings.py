@@ -25,9 +25,12 @@ DEFAULTS: dict = {
     "bangla_digits": True,
     # Timing (seconds). See PLAN.md §4.6 for why these values.
     "pause_seconds": 1.0,
-    "silence_timeout": 5.0,
+    "silence_timeout": 4.0,  # owner, 2026-12-09: 4 s of silence = done speaking
     "initial_timeout": 8.0,
     "first_run_done": False,
+    # Where the user dragged the voice panel (screen pixels); None = default corner.
+    "panel_x": None,
+    "panel_y": None,
 }
 
 # (min, max) accepted for numeric settings; out-of-range values are clamped.
@@ -36,6 +39,7 @@ _RANGES = {
     "silence_timeout": (2.0, 15.0),
     "initial_timeout": (3.0, 30.0),
 }
+_POSITION_LIMIT = 100_000  # far beyond any real screen; rejects garbage
 
 
 def app_dir() -> Path:
@@ -64,6 +68,11 @@ def sanitize(raw: dict) -> dict:
         elif isinstance(default, str):
             if isinstance(value, str):
                 result[key] = value
+        elif default is None:  # panel position: a whole number of pixels, or None
+            if isinstance(value, int) and not isinstance(value, bool) and abs(value) <= _POSITION_LIMIT:
+                result[key] = value
+    if result["panel_x"] is None or result["panel_y"] is None:  # half a position is no position
+        result["panel_x"] = result["panel_y"] = None
     if result["language"] not in LANGUAGES:
         result["language"] = DEFAULTS["language"]
     if result["insert_mode"] not in INSERT_MODES:

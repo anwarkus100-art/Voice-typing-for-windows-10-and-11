@@ -29,7 +29,7 @@ TIMEOUT = "timeout"  # nobody spoke for long enough: end the session
 @dataclass(frozen=True)
 class Timing:
     pause_seconds: float = 1.0  # silence that ends a phrase (then it gets typed)
-    silence_timeout: float = 5.0  # silence after the last speech that ends the session
+    silence_timeout: float = 4.0  # silence after the last speech that ends the session
     initial_timeout: float = 8.0  # how long to wait for the first word
     max_phrase_seconds: float = 20.0  # force-cut very long phrases (API limit)
     pre_roll_seconds: float = 0.3  # audio kept from before speech start

@@ -3,17 +3,18 @@
 import re
 from pathlib import Path
 
-from bangla_voice import engine
+import speech_recognition as sr
+
+from bangla_voice import google_speech
 
 ROOT = Path(__file__).resolve().parent.parent
 SOURCES = [p for p in (ROOT / "bangla_voice").rglob("*.py")]
 
 
 def test_voice_is_sent_over_https_only():
-    assert engine.GOOGLE_ENDPOINT.startswith("https://")
-    for path in SOURCES:
-        code = path.read_text(encoding="utf-8")
-        assert "recognize_google(" not in code or "endpoint=GOOGLE_ENDPOINT" in code, path.name
+    assert google_speech.GOOGLE_ENDPOINT.startswith("https://")
+    request = google_speech.build_request(sr.AudioData(b"\x00\x00", 16000, 2), "bn-BD")
+    assert request.full_url.startswith("https://")
 
 
 def test_no_plain_http_urls_in_code():

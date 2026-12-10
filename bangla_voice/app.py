@@ -1,4 +1,4 @@
-"""Bangla Voice Typing: runs in the tray; Ctrl + Alt opens the voice panel.
+"""Baklipi (বাক্‌লিপি), Bangla voice typing: runs in the tray; Ctrl + Alt opens the voice panel.
 
 Threads: Tk (this file, UI), keyboard hook, tray, capture, recognition, and
 typist. Only the Tk thread touches widgets. Every other thread just puts
@@ -15,28 +15,31 @@ import time
 import tkinter as tk
 from tkinter import messagebox
 
-from . import __version__, autostart, winapi
+from . import APP_NAME, APP_NAME_EN, __version__, autostart, support, winapi
 from . import settings as settings_mod
+from .donate import DonateWindow
 from .engine import VoiceEngine
 from .inserter import ForegroundTracker, Typist
 from .panel import Panel
+from .panel_layout import split_error
 from .text_processing import process_transcript, starts_with_closing_punctuation
 from .tray import Tray
 from .winhook import KeyboardHook
 
-APP_NAME = "বাংলা ভয়েস টাইপিং"
 _IMPORTED_AT = time.perf_counter()
 WATCHDOG_MS = 60_000  # force-end a session this long after capture stopped (fix log #5)
 log = logging.getLogger("bangla_voice")
 
-HELP_TEXT = """কিভাবে ব্যবহার করবেন
+HELP_TEXT = f"""{APP_NAME} ({APP_NAME_EN}): কিভাবে ব্যবহার করবেন
 
 ১. যেখানে লিখতে চান সেখানে ক্লিক করুন (Word, Chrome, WhatsApp, Facebook…)।
-২. Ctrl + Alt একসাথে চাপুন। স্ক্রিনের নিচে ছোট প্যানেল আসবে।
+২. Ctrl + Alt একসাথে চাপুন। স্ক্রিনের নিচে ডান কোণে ছোট প্যানেল আসবে।
+   প্যানেলটা মাউসে ধরে যেকোনো জায়গায় টেনে রাখা যায়; পরের বার সেখানেই আসবে।
 ৩. বাংলায় বলুন। সাথে সাথে বা ২–৩ সেকেন্ড পরে শুরু করলেও চলবে।
 ৪. প্রতিবার একটু থামলে (১ সেকেন্ড) সেই অংশটা লেখা হয়ে যাবে। আপনি বলতে থাকুন।
-৫. ৫ সেকেন্ড চুপ থাকলে নিজে থেকে বন্ধ হবে।
-   আগে থামাতে Enter বা আবার Ctrl + Alt চাপুন, বাতিল করতে Esc।
+৫. ৪ সেকেন্ড চুপ থাকলে নিজে থেকে বন্ধ হবে।
+   আগে থামাতে Enter, আবার Ctrl + Alt বা প্যানেলের মাইকে ক্লিক।
+   বাতিল করতে Esc বা প্যানেলের ✕।
 
 বিরামচিহ্নের জন্য বলুন:
 দাঁড়ি → ।   কমা → ,   প্রশ্নবোধক → ?   বিস্ময়সূচক → !
@@ -45,7 +48,7 @@ HELP_TEXT = """কিভাবে ব্যবহার করবেন
 ভাষা আর অন্যান্য সেটিংস: টাস্কবারের ডান কোণে মাইক আইকনে ডান-ক্লিক করুন।
 ইন্টারনেট সংযোগ লাগবে (Google এর ফ্রি ভয়েস সার্ভিস)।"""
 
-WELCOME = "চালু হয়েছে! যেকোনো জায়গায় Ctrl + Alt চাপুন, তারপর বাংলায় বলুন।"
+WELCOME = f"{APP_NAME} চালু হয়েছে! যেকোনো জায়গায় Ctrl + Alt চাপুন, তারপর বাংলায় বলুন।"
 
 
 class App:
@@ -64,7 +67,11 @@ class App:
             self.root,
             on_finish=lambda: self.events.put(("ui", "finish")),
             on_cancel=lambda: self.events.put(("ui", "cancel")),
+            on_moved=self._panel_moved,
         )
+        if self.settings["panel_x"] is not None:
+            self.panel.saved_pos = (self.settings["panel_x"], self.settings["panel_y"])
+        self.donate = DonateWindow(self.root)
         self.hook = KeyboardHook(self.events.put)
         self.tray = Tray(self.settings, self.events.put)
 
@@ -159,7 +166,9 @@ class App:
             # swallowed forever. Phrases left: at most a few × 10 s request timeout.
             self.root.after(WATCHDOG_MS, lambda: self._watchdog(sid))
         elif kind == "error":
-            self.panel.show_error(event[2])
+            short, detail = split_error(event[2])
+            self.panel.show_error(short)
+            self.tray.notify(detail, f"{APP_NAME}: {short}")
         elif kind == "done":
             # End the session only after the typist has typed everything, so an
             # Enter pressed right afterwards lands after the text.
@@ -202,8 +211,13 @@ class App:
         if not text.endswith("\n"):
             text += " "
         self.trailing_space = text.endswith(" ")
+        # The text only appears in the user's app; the panel never shows it (owner, 2026-12-09).
         self.typist.submit(text, self.settings["insert_mode"], backspace, is_cancelled=session.cancelled.is_set)
-        self.panel.set_preview(text.strip() or "↵")
+
+    def _panel_moved(self, x: int, y: int) -> None:
+        """The user dragged the panel: open it there next time."""
+        self.settings["panel_x"], self.settings["panel_y"] = x, y
+        settings_mod.save(self.settings)
 
     # ------------------------------------------------------------ tray menu
     def _on_tray(self, action: str, *args) -> None:
@@ -217,8 +231,15 @@ class App:
         if action == "help":
             self._show_help()
             return
+        if action == "donate":
+            if support.donate_enabled():
+                self.donate.show(support.BKASH_NUMBER.strip())
+            return
         if action in ("language", "insert_mode"):
             self.settings[action] = args[0]
+        elif action == "reset_panel":
+            self.settings["panel_x"] = self.settings["panel_y"] = None
+            self.panel.reset_position()
         elif action == "toggle":
             self.settings[args[0]] = not self.settings[args[0]]
         elif action == "autostart":
@@ -233,13 +254,17 @@ class App:
         top = tk.Toplevel(self.root)
         top.withdraw()
         top.attributes("-topmost", True)
-        messagebox.showinfo(APP_NAME, HELP_TEXT, parent=top)
+        text = HELP_TEXT
+        if support.donate_enabled():
+            text += f"\n\nভালো লাগলে সাপোর্ট করতে পারেন: মাইক আইকনে ডান-ক্লিক → {support.MENU_LABEL}"
+        messagebox.showinfo(APP_NAME, text, parent=top)
         top.destroy()
 
     def _log_tk_error(self, exc_type, exc, tb) -> None:
         log.error("Tk callback failed", exc_info=(exc_type, exc, tb))
 
     def quit(self) -> None:
+        self.donate.close()
         self.engine.cancel()
         self.hook.stop()
         self.typist.stop()
@@ -268,9 +293,10 @@ def main() -> None:
         from .selftest import run as self_test
 
         raise SystemExit(self_test(sys.argv[2:]))
+    # The mutex keeps its old name, so an old BanglaVoiceTyping.exe and the new Baklipi.exe never run together.
     if not winapi.acquire_single_instance("BanglaVoiceTyping"):
         winapi.message_box(
-            "বাংলা ভয়েস টাইপিং ইতিমধ্যে চালু আছে।\nCtrl + Alt চাপুন, অথবা টাস্কবারের ডান কোণে মাইক আইকনটি দেখুন।",
+            f"{APP_NAME} ইতিমধ্যে চালু আছে।\nCtrl + Alt চাপুন, অথবা টাস্কবারের ডান কোণে মাইক আইকনটি দেখুন।",
             APP_NAME,
         )
         return

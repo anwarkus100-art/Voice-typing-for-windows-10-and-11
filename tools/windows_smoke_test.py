@@ -1,10 +1,11 @@
 """Smoke test of the Windows-only parts, run by CI on GitHub's windows-latest runner.
 
-Fatal checks: modules import, the panel window works, the keyboard hook
-installs and recognises Ctrl+Alt / Enter, and a session without a usable
-microphone ends cleanly instead of hanging.
-Non-fatal (warning): typing Bangla into a real text box, which needs an
-interactive desktop that CI runners may not fully provide.
+Fatal checks: modules import, the panel window works (small, bottom-right, can be
+dragged, comes back to the corner when its saved spot is off-screen), the donate
+window opens, the keyboard hook installs and recognises Ctrl+Alt / Enter, and a
+session without a usable microphone ends cleanly instead of hanging.
+Non-fatal (warning): clipboard and typing Bangla into a real text box, which need
+an interactive desktop that CI runners may not fully provide.
 """
 
 from __future__ import annotations
@@ -39,6 +40,8 @@ def check(name: str, fatal: bool = True):
 def _imports():
     import bangla_voice.app  # noqa: F401
     import bangla_voice.autostart  # noqa: F401
+    import bangla_voice.donate  # noqa: F401
+    import bangla_voice.google_speech  # noqa: F401
     import bangla_voice.tray  # noqa: F401
 
 
@@ -52,28 +55,93 @@ def _structs():
     assert ctypes.sizeof(winapi.INPUT) == expected, ctypes.sizeof(winapi.INPUT)
 
 
-@check("floating panel shows and hides without errors")
+class _Event:
+    def __init__(self, x: int, y: int, widget) -> None:
+        self.x_root, self.y_root, self.widget = x, y, widget
+
+
+@check("floating panel: small, bottom-right, draggable, all states draw")
 def _panel():
     import tkinter as tk
 
-    from bangla_voice import winapi
+    from bangla_voice import panel_art, winapi
+    from bangla_voice import panel_layout as layout
     from bangla_voice.panel import Panel
 
     winapi.set_dpi_aware()
+    print(f"      light theme: {winapi.apps_use_light_theme()}, accent: {winapi.accent_color_dword()}")
+    print(f"      icon font: {panel_art.icon_font_path(__import__('os').environ.get('WINDIR'))}")
     root = tk.Tk()
-    panel = Panel(root, on_finish=lambda: None, on_cancel=lambda: None)
+    calls = []
+    panel = Panel(
+        root,
+        on_finish=lambda: calls.append("finish"),
+        on_cancel=lambda: calls.append("cancel"),
+        on_moved=lambda x, y: calls.append(("moved", x, y)),
+    )
     assert panel._hwnd, "no native window handle"
     panel.show()
     for state in ("listening", "hearing", "processing"):
         panel.set_state(state)
         panel.set_level(0.6)
-        panel.set_preview("আমি বাংলায় কথা বলছি")
         for _ in range(5):
             root.update()
-            time.sleep(0.03)
-    panel.show_error("ইন্টারনেট সংযোগ নেই\n(test)")
+            time.sleep(0.06)
+    left, top, right, bottom = winapi.window_rect(panel._hwnd)
+    print(f"      panel at {left},{top} size {right - left}x{bottom - top}, scale {panel.scale}")
+    assert right - left == panel._px(layout.WIDTH) and bottom - top == panel._px(layout.HEIGHT)
+    area = winapi.work_area()
+    assert right == area[2] - panel._px(layout.MARGIN), (right, area)  # bottom-right corner
+    assert bottom == area[3] - panel._px(layout.MARGIN), (bottom, area)
+
+    # Drag 200 px left and 150 px up: the window follows and the spot is reported for saving.
+    panel._on_press(_Event(left + 10, top + 10, panel.title))
+    panel._on_motion(_Event(left - 90, top - 65, panel.title))
+    panel._on_motion(_Event(left - 190, top - 140, panel.title))
+    panel._on_release(_Event(left - 190, top - 140, panel.title))
     root.update()
+    assert calls == [("moved", left - 200, top - 150)], calls
+    assert winapi.window_rect(panel._hwnd)[:2] == (left - 200, top - 150)
+    assert panel.saved_pos == (left - 200, top - 150)
+
+    # A tiny shake is a click: mic = finish, ✕ = cancel; neither moves the panel.
+    calls.clear()
+    panel._on_press(_Event(500, 500, panel.mic))
+    panel._on_release(_Event(502, 501, panel.mic))
+    panel._on_press(_Event(500, 500, panel.close))
+    panel._on_release(_Event(500, 500, panel.close))
+    assert calls == ["finish", "cancel"], calls
+
+    # Saved spot no longer on any screen (monitor unplugged): back to the corner.
     panel.hide()
+    panel.saved_pos = (-60000, -60000)
+    panel.show()
+    root.update()
+    assert winapi.window_rect(panel._hwnd)[2:] == (right, bottom)
+
+    panel.show_error("নেট নেই")
+    root.update()
+    assert panel.title.cget("text") == "নেট নেই"
+    panel.hide()
+    root.update()
+    root.destroy()
+
+
+@check("donate window opens with the number and closes")
+def _donate():
+    import tkinter as tk
+
+    from bangla_voice.donate import DonateWindow
+
+    root = tk.Tk()
+    root.withdraw()
+    window = DonateWindow(root)
+    window.show("01712345678")
+    root.update()
+    assert window.top is not None and window.top.winfo_exists()
+    window.show("01712345678")  # second open reuses the same window
+    root.update()
+    window.close()
     root.update()
     root.destroy()
 
@@ -160,6 +228,20 @@ def _type_into_entry(mode: str) -> str:
     value = entry.get()
     root.destroy()
     return value
+
+
+@check("clipboard formats are detected (plain text vs formatted)", fatal=False)
+def _clipboard_state():
+    import pyperclip
+
+    from bangla_voice import winapi
+    from bangla_voice.inserter import must_type
+
+    pyperclip.copy("plain text")
+    state = winapi.clipboard_state()
+    print("      plain text clipboard:", state)
+    assert state[1] and not state[2], state
+    assert not must_type("paste", state)
 
 
 @check("paste Bangla into a text box", fatal=False)

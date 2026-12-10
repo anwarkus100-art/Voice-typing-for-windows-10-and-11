@@ -2,8 +2,8 @@
 
 One session = one press of Ctrl+Alt. The capture thread reads the microphone
 and uses Segmenter to cut phrases. Each phrase goes to a recognition thread,
-which calls Google's free web speech API in order and posts the text. The
-user keeps talking meanwhile.
+which calls Google's free web speech API (``google_speech``: raw PCM over HTTPS)
+in order and posts the text. The user keeps talking meanwhile.
 
 Events posted (all carry the session id so stale ones can be ignored):
     ("state", sid, "listening" | "hearing")
@@ -24,6 +24,7 @@ from collections.abc import Callable
 
 import speech_recognition as sr
 
+from . import google_speech
 from .segmenter import PHRASE, SPEECH, Segmenter, Timing, rms16
 
 log = logging.getLogger(__name__)
@@ -31,13 +32,10 @@ log = logging.getLogger(__name__)
 SAMPLE_RATE = 16000  # plenty for speech; keeps uploads small
 CHUNK = 512  # 32 ms per read
 REQUEST_TIMEOUT = 10  # seconds for one Google request
-# speech_recognition defaults to plain http://, which would send the user's voice
-# unencrypted. Always use HTTPS (risk R14, ENGINEERING_PROTOCOL B4).
-GOOGLE_ENDPOINT = "https://www.google.com/speech-api/v2/recognize"
 
-# First line = panel title, second line = detail.
-MIC_ERROR = "মাইক্রোফোন পাওয়া যায়নি\nSettings → Privacy → Microphone চালু আছে কিনা দেখুন।"
-NET_ERROR = "ইন্টারনেট সংযোগ নেই\nবা Google সাড়া দিচ্ছে না। একটু পরে আবার চেষ্টা করুন।"
+# First line = the short word on the panel; the rest = detail for a Windows notification.
+MIC_ERROR = "মাইক নেই\nমাইক্রোফোন পাওয়া যায়নি। Settings → Privacy → Microphone চালু আছে কিনা দেখুন।"
+NET_ERROR = "নেট নেই\nইন্টারনেট সংযোগ নেই, বা Google সাড়া দিচ্ছে না। একটু পরে আবার চেষ্টা করুন।"
 
 _ids = itertools.count(1)
 
@@ -130,8 +128,6 @@ class VoiceEngine:
                 return "timeout"
 
     def _recognise(self, session: Session, audio_q: queue.Queue[sr.AudioData | None]) -> None:
-        recognizer = sr.Recognizer()
-        recognizer.operation_timeout = REQUEST_TIMEOUT
         failed = False
         try:
             while True:
@@ -141,7 +137,7 @@ class VoiceEngine:
                 if session.cancelled.is_set() or failed:
                     continue
                 try:
-                    text = recognizer.recognize_google(audio, language=session.language, endpoint=GOOGLE_ENDPOINT)
+                    text = google_speech.recognize(audio, session.language, REQUEST_TIMEOUT)
                 except sr.UnknownValueError:
                     session.noise_hits += 1
                     continue

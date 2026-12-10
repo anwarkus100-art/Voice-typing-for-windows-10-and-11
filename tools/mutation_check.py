@@ -37,7 +37,7 @@ MUTATIONS = [
     ),
     (
         "voice sent over plain http",
-        "bangla_voice/engine.py",
+        "bangla_voice/google_speech.py",
         'GOOGLE_ENDPOINT = "https://www.google.com',
         'GOOGLE_ENDPOINT = "http://www.google.com',
     ),
@@ -58,6 +58,36 @@ MUTATIONS = [
         "bangla_voice/inserter.py",
         "if not is_cancelled():",
         "if True:",
+    ),
+    (
+        "GPL FLAC encoding comes back (T1.10)",
+        "bangla_voice/google_speech.py",
+        'return {"Content-Type": f"audio/l16; rate={rate}"}',
+        'return {"Content-Type": f"audio/x-flac; rate={rate}"}',
+    ),
+    (
+        "Word formatting on the clipboard destroyed by paste (fix log #7)",
+        "bangla_voice/inserter.py",
+        "(count > 0 and (has_rich or not has_text))",
+        "(count > 0 and not has_text)",
+    ),
+    (
+        "panel opens off-screen at a stale saved spot (T1.09)",
+        "bangla_voice/panel_layout.py",
+        "if on_screen(x + width // 2, y + height // 2):",
+        "if True:",
+    ),
+    (
+        "every click drags the panel (T1.09)",
+        "bangla_voice/panel_layout.py",
+        "return max(abs(dx), abs(dy)) >= threshold",
+        "return max(abs(dx), abs(dy)) >= 0",
+    ),
+    (
+        "mistyped bKash number shown to users (ADR-008)",
+        "bangla_voice/support.py",
+        're.compile(r"01[3-9][0-9]{8}")',
+        're.compile(r"[0-9]+")',
     ),
 ]
 

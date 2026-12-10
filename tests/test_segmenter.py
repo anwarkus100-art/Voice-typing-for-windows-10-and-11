@@ -57,8 +57,8 @@ def test_late_start_within_initial_wait_is_typed():
     assert run.kinds() == [SPEECH, PHRASE, TIMEOUT]
     # Phrase closes after the 1.0 s pause...
     assert run.time_of(PHRASE) == pytest.approx(6.0, abs=0.05)
-    # ...and the session ends 5 s after the last speech.
-    assert run.time_of(TIMEOUT) == pytest.approx(10.0, abs=0.05)
+    # ...and the session ends 4 s after the last speech (owner, 2026-12-09).
+    assert run.time_of(TIMEOUT) == pytest.approx(9.0, abs=0.05)
 
 
 def test_phrase_includes_pre_roll_and_trims_silence():

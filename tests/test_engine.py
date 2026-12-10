@@ -13,14 +13,14 @@ def _run_recognise(monkeypatch, outcomes, cancel=False):
     """Run VoiceEngine._recognise synchronously; each outcome is a text or an exception."""
     calls = iter(outcomes)
 
-    def fake_recognize(self, audio, language, endpoint):
-        assert endpoint.startswith("https://")
+    def fake_recognize(audio, language, timeout):
+        assert language == "bn-BD" and timeout == engine.REQUEST_TIMEOUT
         result = next(calls)
         if isinstance(result, BaseException):
             raise result
         return result
 
-    monkeypatch.setattr(sr.Recognizer, "recognize_google", fake_recognize, raising=False)
+    monkeypatch.setattr(engine.google_speech, "recognize", fake_recognize)
     posted = []
     eng = engine.VoiceEngine(posted.append)
     session = engine.Session("bn-BD", Timing())
