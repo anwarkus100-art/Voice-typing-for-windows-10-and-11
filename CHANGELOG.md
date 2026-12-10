@@ -34,6 +34,9 @@ Git tag `vX.Y.Z` builds the exe and attaches it to a GitHub Release.
   sets the number (T1.09, ADR-008).
   bKash এ দানের অপশন; নম্বর বসানো পর্যন্ত লুকানো।
 ### Fixed / ঠিক করা হয়েছে
+- Starting again right after Esc (Ctrl + Alt or a click on the mic) could close the app: two sessions used the
+  microphone at once. Now a new session waits for the old one to release it (fix log #8).
+  Esc এর পরপরই আবার বলা শুরু করলে অ্যাপ বন্ধ হয়ে যেতে পারত; ঠিক করা হয়েছে।
 - Text copied from Word or a browser (bold, colours, pictures) is no longer reduced to plain text by paste mode;
   the app types instead when the clipboard holds formatting (T1.13, review ক-২, fix log #7).
   Word থেকে কপি করা লেখার ফরম্যাট আর হারায় না।
