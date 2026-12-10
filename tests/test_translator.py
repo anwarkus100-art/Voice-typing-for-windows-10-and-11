@@ -84,6 +84,7 @@ def test_leftover_danda_and_bangla_digits_become_english():
         ("how are you", "কেমন আছো?", "How are you?"),
         ("wow! i won", "বাহ! আমি জিতেছি!", "Wow! I won!"),
         ("i'm home", "আমি বাড়িতে", "I'm home"),  # no end mark in the Bangla: none added
+        ("yesterday i ate rice", "গতকাল আমি ভাত খেয়েছি", "Yesterday I ate rice"),  # "I" mid-sentence
         ("see notes, i.e. page two", "নোট দেখুন", "See notes, i.e. page two"),
     ],
 )
