@@ -265,3 +265,4 @@ Windows-specific code actually executes.
 - 2026-12-10: Owner ran 1.2.0 on the laptop: "পারফেক্ট হয়েছে". New request T1.14 (plan only, "এখন কোড লিখোনা"): the
   panel stays on screen after a session (idle: grey mic, "ক্লিক করে বলুন"; click the mic to speak again) and goes
   only on ✕. Idle keeps the mic closed, Enter/Esc unswallowed, no animation. Plan in PLAN.md 📌, risk R21.
+  Owner added: both ways must start speaking, Ctrl+Alt and a click on the mic ("দুইটা অপশনই রাখতে হবে").
