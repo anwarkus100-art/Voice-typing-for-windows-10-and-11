@@ -9,6 +9,7 @@ Events posted (all carry the session id so stale ones can be ignored):
     ("state", sid, "listening" | "hearing")
     ("level", sid, 0.0–1.0)            microphone level for the animation
     ("text", sid, raw_text)            one recognised phrase
+    ("translated", sid, english)       the same, translated (translation on, T1.11)
     ("capture_end", sid, reason)       "timeout" | "finish" | "cancel" | "error"
     ("error", sid, message)            message is Bangla, shown to the user
     ("done", sid)                      all phrases recognised; session over
@@ -24,7 +25,7 @@ from collections.abc import Callable
 
 import speech_recognition as sr
 
-from . import google_speech
+from . import google_speech, translator
 from .segmenter import PHRASE, SPEECH, Segmenter, Timing, rms16
 
 log = logging.getLogger(__name__)
@@ -32,19 +33,25 @@ log = logging.getLogger(__name__)
 SAMPLE_RATE = 16000  # plenty for speech; keeps uploads small
 CHUNK = 512  # 32 ms per read
 REQUEST_TIMEOUT = 10  # seconds for one Google request
+TRANSLATE_TIMEOUT = 5  # seconds for one translation; on failure the Bangla is typed
 
 # First line = the short word on the panel; the rest = detail for a Windows notification.
 MIC_ERROR = "মাইক নেই\nমাইক্রোফোন পাওয়া যায়নি। Settings → Privacy → Microphone চালু আছে কিনা দেখুন।"
 NET_ERROR = "নেট নেই\nইন্টারনেট সংযোগ নেই, বা Google সাড়া দিচ্ছে না। একটু পরে আবার চেষ্টা করুন।"
+TRANSLATE_ERROR = (
+    "অনুবাদ হয়নি\nইংরেজিতে অনুবাদ করা গেল না, তাই বাংলাতেই লেখা হলো। নেট দেখুন, অথবা মাইক আইকনের মেনু থেকে অনুবাদ বন্ধ করুন।"
+)
 
 _ids = itertools.count(1)
 
 
 class Session:
-    def __init__(self, language: str, timing: Timing) -> None:
+    def __init__(self, language: str, timing: Timing, translate: bool = False) -> None:
         self.id = next(_ids)
         self.language = language
         self.timing = timing
+        self.translate = translate  # Bangla → English (T1.11)
+        self.translate_failed = False  # tell the user once per session, not for every phrase
         self.stop_mode: str | None = None  # None while running, else "finish" / "cancel"
         self.cancelled = threading.Event()
         self.capturing = True
@@ -56,8 +63,8 @@ class VoiceEngine:
         self._post = post
         self.session: Session | None = None
 
-    def start(self, language: str, timing: Timing) -> Session:
-        session = Session(language, timing)
+    def start(self, language: str, timing: Timing, translate: bool = False) -> Session:
+        session = Session(language, timing, translate)
         self.session = session
         audio_q: queue.Queue[sr.AudioData | None] = queue.Queue()
         threading.Thread(target=self._recognise, args=(session, audio_q), name="recognise", daemon=True).start()
@@ -151,6 +158,18 @@ class VoiceEngine:
                         session.stop_mode = "finish"
                     continue
                 if text and not session.cancelled.is_set():
-                    self._post(("text", session.id, text))
+                    self._post(self._final_text(session, text))
         finally:
             self._post(("done", session.id))
+
+    def _final_text(self, session: Session, text: str) -> tuple:
+        """The event for one phrase: English if translation is on and works, else the Bangla."""
+        if session.translate:
+            try:
+                return ("translated", session.id, translator.translate_phrase(text, TRANSLATE_TIMEOUT))
+            except Exception as exc:  # TranslationError, or anything odd: never lose what was said
+                log.warning("translation failed: %s: %s", type(exc).__name__, exc)
+                if not session.translate_failed:
+                    session.translate_failed = True
+                    self._post(("error", session.id, TRANSLATE_ERROR))
+        return ("text", session.id, text)

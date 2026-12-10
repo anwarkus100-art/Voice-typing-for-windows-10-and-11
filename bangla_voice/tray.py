@@ -14,6 +14,7 @@ from .settings import INSERT_MODES, LANGUAGES
 log = logging.getLogger(__name__)
 
 TOOLTIP = f"{APP_NAME} ({APP_NAME_EN}): বাংলা ভয়েস টাইপিং — Ctrl + Alt চাপুন"
+TRANSLATE_LABEL = "বাংলা বলে ইংরেজি লিখুন (অনুবাদ, পরীক্ষামূলক)"
 
 
 class Tray:
@@ -47,6 +48,12 @@ class Tray:
             item("বলা শুরু করুন  (Ctrl + Alt)", lambda icon, it: post(("tray", "start")), default=True),
             Menu.SEPARATOR,
             item("ভাষা (Language)", Menu(*(language_item(code, label) for code, label in LANGUAGES.items()))),
+            item(
+                TRANSLATE_LABEL,
+                lambda icon, it: post(("tray", "toggle", "translate_en")),
+                checked=lambda it: self.settings["translate_en"],
+                enabled=lambda it: self.settings["language"].startswith("bn"),  # Bangla speech only
+            ),
             item("লেখার পদ্ধতি", Menu(*(mode_item(code, label) for code, label in INSERT_MODES.items()))),
             item(
                 "সংখ্যা বাংলায় লিখুন (১২৩)",

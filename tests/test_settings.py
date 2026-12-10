@@ -8,6 +8,16 @@ def test_defaults_when_file_missing(tmp_path):
     assert loaded["silence_timeout"] == 4.0  # owner: 4 s of silence ends dictation
 
 
+def test_translation_is_off_until_the_user_turns_it_on():
+    assert settings.DEFAULTS["translate_en"] is False
+    assert not settings.translation_active(settings.DEFAULTS)
+    assert settings.translation_active(dict(settings.DEFAULTS, translate_en=True))
+    assert settings.translation_active(dict(settings.DEFAULTS, translate_en=True, language="bn-IN"))
+    # English speech is never "translated" to English
+    assert not settings.translation_active(dict(settings.DEFAULTS, translate_en=True, language="en-US"))
+    assert settings.sanitize({"translate_en": "yes"})["translate_en"] is False
+
+
 def test_default_timing_matches_settings_defaults():
     assert settings.timing_from(settings.DEFAULTS) == settings.Timing()
 

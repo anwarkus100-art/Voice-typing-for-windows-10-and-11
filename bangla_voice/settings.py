@@ -23,6 +23,8 @@ DEFAULTS: dict = {
     "language": "bn-BD",
     "insert_mode": "paste",
     "bangla_digits": True,
+    # Bangla speech → English text (T1.11, experimental). Off unless the user turns it on.
+    "translate_en": False,
     # Timing (seconds). See PLAN.md §4.6 for why these values.
     "pause_seconds": 1.0,
     "silence_timeout": 4.0,  # owner, 2026-12-09: 4 s of silence = done speaking
@@ -96,6 +98,11 @@ def save(settings: dict, path: Path | None = None) -> None:
         path.write_text(json.dumps(settings, ensure_ascii=False, indent=2), encoding="utf-8")
     except OSError:
         pass
+
+
+def translation_active(settings: dict) -> bool:
+    """Translate only when the user turned it on and is speaking Bangla."""
+    return bool(settings["translate_en"]) and settings["language"].startswith("bn")
 
 
 def timing_from(settings: dict) -> Timing:

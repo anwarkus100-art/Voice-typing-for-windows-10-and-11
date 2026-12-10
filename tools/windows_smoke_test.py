@@ -1,9 +1,10 @@
 """Smoke test of the Windows-only parts, run by CI on GitHub's windows-latest runner.
 
 Fatal checks: modules import, the panel window works (small, bottom-right, can be
-dragged, comes back to the corner when its saved spot is off-screen), the donate
-window opens, the keyboard hook installs and recognises Ctrl+Alt / Enter, and a
-session without a usable microphone ends cleanly instead of hanging.
+dragged, comes back to the corner when its saved spot is off-screen, every word fits),
+the donate window opens, the keyboard hook installs and recognises Ctrl+Alt / Enter,
+a session without a usable microphone ends cleanly instead of hanging, and after a
+session the panel stays on screen, waiting, with Enter/Esc released (T1.14).
 Non-fatal (warning): clipboard and typing Bangla into a real text box, which need
 an interactive desktop that CI runners may not fully provide.
 """
@@ -46,6 +47,7 @@ def _imports():
     import bangla_voice.autostart  # noqa: F401
     import bangla_voice.donate  # noqa: F401
     import bangla_voice.google_speech  # noqa: F401
+    import bangla_voice.translator  # noqa: F401
     import bangla_voice.tray  # noqa: F401
 
 
@@ -64,9 +66,10 @@ class _Event:
         self.x_root, self.y_root, self.widget = x, y, widget
 
 
-@check("floating panel: small, bottom-right, draggable, all states draw")
+@check("floating panel: small, bottom-right, draggable, all states draw, words fit")
 def _panel():
     import tkinter as tk
+    import tkinter.font as tkfont
 
     from bangla_voice import panel_art, winapi
     from bangla_voice import panel_layout as layout
@@ -79,18 +82,32 @@ def _panel():
     calls = []
     panel = Panel(
         root,
-        on_finish=lambda: calls.append("finish"),
-        on_cancel=lambda: calls.append("cancel"),
+        on_mic=lambda: calls.append("mic"),
+        on_close=lambda: calls.append("close"),
         on_moved=lambda x, y: calls.append(("moved", x, y)),
     )
     assert panel._hwnd, "no native window handle"
     panel.show()
-    for state in ("listening", "hearing", "processing"):
+    for state in ("listening", "hearing", "processing", "idle"):
         panel.set_state(state)
         panel.set_level(0.6)
         for _ in range(5):
             root.update()
             time.sleep(0.06)
+    assert panel._anim_job is None, "the waiting panel still runs the animation timer (CPU)"
+
+    # Every word fits between the mic and ✕, with and without the "EN" badge (T1.11).
+    for badge in (False, True):
+        panel.set_badge(badge)
+        root.update()
+        for state, word in layout.TITLES.items():
+            panel.set_state(state)
+            font = tkfont.nametofont(panel.title.cget("font"))
+            width, room = font.measure(word), panel.title_room()
+            print(f"      badge={badge} {state}: {width}px of {room}px at size {font.cget('size')}")
+            assert width <= room, f"{word!r} does not fit: {width} > {room}"
+    panel.set_badge(False)
+    panel.set_state("listening")
     left, top, right, bottom = winapi.window_rect(panel._hwnd)
     print(f"      panel at {left},{top} size {right - left}x{bottom - top}, scale {panel.scale}")
     assert right - left == panel._px(layout.WIDTH) and bottom - top == panel._px(layout.HEIGHT)
@@ -108,13 +125,13 @@ def _panel():
     assert winapi.window_rect(panel._hwnd)[:2] == (left - 200, top - 150)
     assert panel.saved_pos == (left - 200, top - 150)
 
-    # A tiny shake is a click: mic = finish, ✕ = cancel; neither moves the panel.
+    # A tiny shake is a click on the mic or ✕; neither moves the panel.
     calls.clear()
     panel._on_press(_Event(500, 500, panel.mic))
     panel._on_release(_Event(502, 501, panel.mic))
     panel._on_press(_Event(500, 500, panel.close))
     panel._on_release(_Event(500, 500, panel.close))
-    assert calls == ["finish", "cancel"], calls
+    assert calls == ["mic", "close"], calls
 
     # Saved spot no longer on any screen (monitor unplugged): back to the corner.
     panel.hide()
@@ -123,9 +140,14 @@ def _panel():
     root.update()
     assert winapi.window_rect(panel._hwnd)[2:] == (right, bottom)
 
-    panel.show_error("নেট নেই")
+    panel.flash("নেট নেই", ms=200)
     root.update()
     assert panel.title.cget("text") == "নেট নেই"
+    deadline = time.monotonic() + 3
+    while panel.title.cget("text") == "নেট নেই" and time.monotonic() < deadline:
+        root.update()
+        time.sleep(0.05)
+    assert panel.title.cget("text") == layout.TITLES["listening"], "the error word never went away"
     panel.hide()
     root.update()
     root.destroy()
@@ -208,6 +230,47 @@ def _engine_no_mic():
             break
     print("      events:", seen)
     assert ("done", session.id) in seen, "session never finished"
+
+
+def _run_app_until(app, condition, seconds: float = 20) -> None:
+    deadline = time.monotonic() + seconds
+    while not condition() and time.monotonic() < deadline:
+        try:
+            while True:
+                app._dispatch(app.events.get_nowait())
+        except queue.Empty:
+            pass
+        app.root.update()
+        time.sleep(0.05)
+    assert condition(), "timed out"
+
+
+@check("after a session the panel stays, waiting; mic click speaks again; only ✕ hides it")
+def _panel_stays():
+    from bangla_voice.app import App
+
+    app = App()  # no tray icon or hook thread started; no microphone on CI
+    try:
+        app._start_session()
+        assert app.panel.visible and app.hook.capture_keys
+        _run_app_until(app, lambda: app.session is None)  # no mic → error word → session over
+        assert app.panel.visible, "the panel left the screen when the session ended"
+        assert app.panel.state == "idle", app.panel.state
+        assert not app.hook.capture_keys, "Enter/Esc still swallowed while waiting"
+        print("      after the session:", repr(app.panel.title.cget("text")))
+
+        app._dispatch(("ui", "mic"))  # click on the waiting mic = speak again
+        assert app.session is not None and app.hook.capture_keys
+        app._dispatch(("hotkey", "escape"))  # Esc drops the speech, the panel stays
+        assert app.session is None and app.panel.visible and app.panel.state == "idle"
+
+        app._dispatch(("hotkey", "chord"))  # Ctrl+Alt also speaks again
+        assert app.session is not None
+        app._dispatch(("ui", "close"))  # ✕ cancels and hides
+        assert app.session is None and not app.panel.visible and not app.hook.capture_keys
+        app.root.update()
+    finally:
+        app.quit()
 
 
 def _type_into_entry(mode: str) -> str:

@@ -1,8 +1,9 @@
 """Diagnostics: ``Baklipi.exe --self-test <in.wav> <out.json> [language]``.
 
 Recognises a WAV file through the same code path as the app (raw PCM over
-HTTPS to Google, no FLAC encoder) and writes the result as JSON. CI runs it on
-the built .exe; it also helps diagnose a user's machine.
+HTTPS to Google, no FLAC encoder), translates a fixed Bangla sentence to English
+(T1.11), and writes the result as JSON. CI runs it on the built .exe; it also
+helps diagnose a user's machine.
 """
 
 from __future__ import annotations
@@ -37,7 +38,21 @@ def run(args: list[str]) -> int:
         except sr.RequestError as exc:
             result["request_error"] = str(exc)
         result["ok"] = True
+        _translation(result)
     except Exception:
         result["error"] = traceback.format_exc()
     Path(out).write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
     return 0 if result["ok"] else 1
+
+
+TRANSLATION_SAMPLE = "আমি ভাত খাই দাঁড়ি"  # → "I eat rice." ("দাঁড়ি" is the spoken full stop)
+
+
+def _translation(result: dict) -> None:
+    from . import translator
+
+    result["translate_endpoint"] = translator.TRANSLATE_ENDPOINT
+    try:
+        result["translation"] = translator.translate_phrase(TRANSLATION_SAMPLE)
+    except translator.TranslationError as exc:
+        result["translation_error"] = str(exc)

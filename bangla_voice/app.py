@@ -21,8 +21,8 @@ from .donate import DonateWindow
 from .engine import VoiceEngine
 from .inserter import ForegroundTracker, Typist
 from .panel import Panel
-from .panel_layout import split_error
-from .text_processing import process_transcript, starts_with_closing_punctuation
+from .panel_layout import mic_click_action, split_error
+from .text_processing import process_transcript, starts_with_closing_punctuation, tidy_spacing
 from .tray import Tray
 from .winhook import KeyboardHook
 
@@ -37,13 +37,17 @@ HELP_TEXT = f"""{APP_NAME} ({APP_NAME_EN}): কিভাবে ব্যবহ�
    প্যানেলটা মাউসে ধরে যেকোনো জায়গায় টেনে রাখা যায়; পরের বার সেখানেই আসবে।
 ৩. বাংলায় বলুন। সাথে সাথে বা ২–৩ সেকেন্ড পরে শুরু করলেও চলবে।
 ৪. প্রতিবার একটু থামলে (১ সেকেন্ড) সেই অংশটা লেখা হয়ে যাবে। আপনি বলতে থাকুন।
-৫. ৪ সেকেন্ড চুপ থাকলে নিজে থেকে বন্ধ হবে।
-   আগে থামাতে Enter, আবার Ctrl + Alt বা প্যানেলের মাইকে ক্লিক।
-   বাতিল করতে Esc বা প্যানেলের ✕।
+৫. ৪ সেকেন্ড চুপ থাকলে শোনা থামবে। আগে থামাতে Enter, Ctrl + Alt বা প্যানেলের মাইকে ক্লিক।
+   চলতি কথা বাতিল করতে Esc।
+৬. প্যানেল স্ক্রিনে থেকে যায় ("ক্লিক করে বলুন")। আবার বলতে মাইকে ক্লিক করুন বা Ctrl + Alt চাপুন।
+   প্যানেল সরাতে ✕ চাপুন।
 
 বিরামচিহ্নের জন্য বলুন:
 দাঁড়ি → ।   কমা → ,   প্রশ্নবোধক → ?   বিস্ময়সূচক → !
 নতুন লাইন, নতুন অনুচ্ছেদ
+
+বাংলা বলে ইংরেজি লিখতে: মাইক আইকনের মেনু → "বাংলা বলে ইংরেজি লিখুন (অনুবাদ)"।
+চালু থাকলে প্যানেলে "EN" দেখায়। অনুবাদ পরীক্ষামূলক; পাঠানোর আগে পড়ে নিন।
 
 ভাষা আর অন্যান্য সেটিংস: টাস্কবারের ডান কোণে মাইক আইকনে ডান-ক্লিক করুন।
 ইন্টারনেট সংযোগ লাগবে (Google এর ফ্রি ভয়েস সার্ভিস)।"""
@@ -65,12 +69,13 @@ class App:
         self.root.report_callback_exception = self._log_tk_error
         self.panel = Panel(
             self.root,
-            on_finish=lambda: self.events.put(("ui", "finish")),
-            on_cancel=lambda: self.events.put(("ui", "cancel")),
+            on_mic=lambda: self.events.put(("ui", "mic")),
+            on_close=lambda: self.events.put(("ui", "close")),
             on_moved=self._panel_moved,
         )
         if self.settings["panel_x"] is not None:
             self.panel.saved_pos = (self.settings["panel_x"], self.settings["panel_y"])
+        self.panel.set_badge(settings_mod.translation_active(self.settings))
         self.donate = DonateWindow(self.root)
         self.hook = KeyboardHook(self.events.put)
         self.tray = Tray(self.settings, self.events.put)
@@ -122,10 +127,10 @@ class App:
         if kind == "hotkey":
             self._on_hotkey(event[1])
         elif kind == "ui":
-            if event[1] == "finish":
-                self._finish()
+            if event[1] == "mic":
+                self._on_mic()
             else:
-                self._cancel()
+                self._close_panel()
         elif kind == "tray":
             self._on_tray(*event[1:])
         elif kind == "typed":
@@ -159,15 +164,17 @@ class App:
             self.panel.set_level(event[2])
         elif kind == "text":
             self._type(event[2], self.session)
+        elif kind == "translated":
+            self._type(event[2], self.session, translated=True)
         elif kind == "capture_end":
-            if event[2] in ("timeout", "finish") and self.panel.state != "error":
+            if event[2] in ("timeout", "finish"):
                 self.panel.set_state("processing")
             # Safety net: if "done" never comes (it always should), don't keep Enter/Esc
             # swallowed forever. Phrases left: at most a few × 10 s request timeout.
             self.root.after(WATCHDOG_MS, lambda: self._watchdog(sid))
         elif kind == "error":
             short, detail = split_error(event[2])
-            self.panel.show_error(short)
+            self.panel.flash(short)
             self.tray.notify(detail, f"{APP_NAME}: {short}")
         elif kind == "done":
             # End the session only after the typist has typed everything, so an
@@ -177,9 +184,21 @@ class App:
     # ------------------------------------------------------------ session
     def _start_session(self) -> None:
         self.trailing_space = False
-        self.session = self.engine.start(self.settings["language"], settings_mod.timing_from(self.settings))
+        translate = settings_mod.translation_active(self.settings)
+        self.session = self.engine.start(
+            self.settings["language"], settings_mod.timing_from(self.settings), translate=translate
+        )
         self.hook.capture_keys = True
-        self.panel.show()
+        self.panel.set_badge(translate)
+        self.panel.show("listening")
+
+    def _on_mic(self) -> None:
+        """Click on the panel's microphone: speak again when waiting, finish when listening."""
+        action = mic_click_action(self.session is not None, self.session is not None and self.session.capturing)
+        if action == "start":
+            self._start_session()
+        elif action == "finish":
+            self._finish()
 
     def _finish(self) -> None:
         if self.session is not None and self.session.capturing:
@@ -187,24 +206,33 @@ class App:
             self.panel.set_state("processing")
 
     def _cancel(self) -> None:
+        """Esc: drop what was not typed yet; the panel stays, waiting (owner, ADR-011)."""
         if self.session is not None:
             self.engine.cancel()
-            self._end_session(hide_delay_ms=0)
+            self._end_session()
+
+    def _close_panel(self) -> None:
+        """✕: the only way the panel leaves the screen (T1.14). A running session is cancelled."""
+        self._cancel()
+        self.panel.hide()
 
     def _watchdog(self, sid: int) -> None:
         if self.session is not None and self.session.id == sid:
             log.error("session %s did not finish in time; ending it", sid)
-            self.engine.cancel()
-            self._end_session(hide_delay_ms=0)
+            self._cancel()
 
-    def _end_session(self, hide_delay_ms: int = 700) -> None:
+    def _end_session(self) -> None:
+        # Enter/Esc go back to the user's app and the microphone is already closed: waiting
+        # on screen costs nothing (owner's priorities 2 and 3). The panel stays until ✕.
         self.session = None
         self.hook.capture_keys = False
-        if self.panel.state != "error":
-            self.panel.hide(hide_delay_ms)
+        self.panel.set_state("idle")
 
-    def _type(self, raw: str, session) -> None:
-        text = process_transcript(raw, session.language, self.settings["bangla_digits"])
+    def _type(self, raw: str, session, translated: bool = False) -> None:
+        if translated:  # English from the translator: voice commands were applied before translating
+            text = tidy_spacing(raw)
+        else:
+            text = process_transcript(raw, session.language, self.settings["bangla_digits"])
         if not text:
             return
         backspace = self.trailing_space and starts_with_closing_punctuation(text)
@@ -248,6 +276,8 @@ class App:
             except OSError:
                 log.exception("could not change auto-start")
         settings_mod.save(self.settings)
+        if self.session is None:  # a running session keeps the choice it started with
+            self.panel.set_badge(settings_mod.translation_active(self.settings))
         self.tray.refresh()
 
     def _show_help(self) -> None:

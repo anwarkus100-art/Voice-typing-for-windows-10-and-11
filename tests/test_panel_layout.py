@@ -58,7 +58,21 @@ def test_state_colours():
     assert pl.state_color("listening", "#123456") == "#123456"
     assert pl.state_color("hearing", "#123456") == "#123456"
     assert pl.state_color("processing", "#123456") == pl.PROCESSING
-    assert pl.state_color("error", "#123456") == pl.ERROR
+    assert pl.state_color("idle", "#123456") == pl.IDLE
+
+
+def test_waiting_panel_has_a_word_and_does_not_animate():
+    # T1.14: after a session the panel stays, waiting; it must cost no CPU (no 50 ms timer).
+    assert pl.TITLES["idle"] == "ক্লিক করে বলুন"
+    assert "idle" not in pl.ANIMATED_STATES and "processing" not in pl.ANIMATED_STATES
+    assert set(pl.ANIMATED_STATES) == {"listening", "hearing"}
+
+
+def test_mic_click_starts_when_waiting_and_finishes_when_listening():
+    # Owner: Ctrl+Alt *and* a click on the mic both start speaking ("দুইটা অপশনই রাখতে হবে").
+    assert pl.mic_click_action(session_active=False, capturing=False) == "start"
+    assert pl.mic_click_action(session_active=True, capturing=True) == "finish"
+    assert pl.mic_click_action(session_active=True, capturing=False) is None  # still typing the last words
 
 
 @pytest.mark.parametrize(

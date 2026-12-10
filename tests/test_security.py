@@ -5,7 +5,7 @@ from pathlib import Path
 
 import speech_recognition as sr
 
-from bangla_voice import google_speech
+from bangla_voice import google_speech, translator
 
 ROOT = Path(__file__).resolve().parent.parent
 SOURCES = [p for p in (ROOT / "bangla_voice").rglob("*.py")]
@@ -15,6 +15,11 @@ def test_voice_is_sent_over_https_only():
     assert google_speech.GOOGLE_ENDPOINT.startswith("https://")
     request = google_speech.build_request(sr.AudioData(b"\x00\x00", 16000, 2), "bn-BD")
     assert request.full_url.startswith("https://")
+
+
+def test_translation_is_sent_over_https_only():
+    assert translator.TRANSLATE_ENDPOINT.startswith("https://")
+    assert translator.build_url("আমি").startswith("https://")
 
 
 def test_no_plain_http_urls_in_code():

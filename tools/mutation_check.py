@@ -89,6 +89,36 @@ MUTATIONS = [
         're.compile(r"01[3-9][0-9]{8}")',
         're.compile(r"[0-9]+")',
     ),
+    (
+        "mic click on the waiting panel does nothing (T1.14)",
+        "bangla_voice/panel_layout.py",
+        '    if not session_active:\n        return "start"',
+        "    if not session_active:\n        return None",
+    ),
+    (
+        "waiting panel keeps a 50 ms timer running (T1.14, CPU)",
+        "bangla_voice/panel_layout.py",
+        'ANIMATED_STATES = ("listening", "hearing")',
+        'ANIMATED_STATES = ("listening", "hearing", "idle", "processing")',
+    ),
+    (
+        "failed translation loses what was said (T1.11, R22)",
+        "bangla_voice/engine.py",
+        "            except Exception as exc:  # TranslationError, or anything odd: never lose what was said",
+        "            except ZeroDivisionError as exc:",
+    ),
+    (
+        "spoken commands translated as words (T1.11)",
+        "bangla_voice/translator.py",
+        'prepared = tidy_spacing(apply_voice_commands(raw, "bn"))',
+        "prepared = raw",
+    ),
+    (
+        "text for translation sent over plain http (T1.11)",
+        "bangla_voice/translator.py",
+        'TRANSLATE_ENDPOINT = "https://',
+        'TRANSLATE_ENDPOINT = "http://',
+    ),
 ]
 
 

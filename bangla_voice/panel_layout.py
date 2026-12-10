@@ -17,6 +17,7 @@ DRAG_THRESHOLD = 4  # a press that moves less than this (pixels) is a click, not
 LEVEL_STEPS = 6  # the "hearing" ring has this many sizes (cached images, low CPU)
 
 TITLES = {
+    "idle": "ক্লিক করে বলুন",  # session over; the panel waits until ✕ (T1.14)
     "listening": "বলুন…",
     "hearing": "শুনছি…",
     "processing": "লিখছি…",
@@ -24,7 +25,8 @@ TITLES = {
 
 DEFAULT_ACCENT = "#0067c0"  # Windows 11 default blue, used when the accent colour can't be read
 PROCESSING = "#e37400"  # amber: typing what was said
-ERROR = "#8a8a8a"  # grey: something went wrong
+IDLE = "#8a8a8a"  # grey: not listening; click the mic to speak again
+ANIMATED_STATES = ("listening", "hearing")  # only these redraw every 50 ms; idle costs no CPU
 
 Area = tuple[int, int, int, int]  # left, top, right, bottom
 
@@ -77,6 +79,19 @@ def is_drag(dx: int, dy: int, threshold: int = DRAG_THRESHOLD) -> bool:
     return max(abs(dx), abs(dy)) >= threshold
 
 
+def mic_click_action(session_active: bool, capturing: bool) -> str | None:
+    """What a click on the panel's microphone does (owner: Ctrl+Alt *and* the mic both start speaking).
+
+    Waiting (no session) → "start"; listening → "finish" (like Enter); while the last
+    words are being typed → nothing.
+    """
+    if not session_active:
+        return "start"
+    if capturing:
+        return "finish"
+    return None
+
+
 def level_step(level: float, steps: int = LEVEL_STEPS) -> int:
     """Microphone level 0–1 → one of ``steps + 1`` ring sizes."""
     return round(min(max(level, 0.0), 1.0) * steps)
@@ -94,8 +109,8 @@ def accent_from_dword(value: int | None) -> str | None:
 def state_color(state: str, accent: str) -> str:
     if state == "processing":
         return PROCESSING
-    if state == "error":
-        return ERROR
+    if state == "idle":
+        return IDLE
     return accent  # listening, hearing
 
 
