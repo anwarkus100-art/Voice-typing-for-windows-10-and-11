@@ -30,6 +30,7 @@
 | Process docs | `ENGINEERING_PROTOCOL.md`, `docs/` | risk table, test plan, ADRs, CHANGELOG, release audit, feature notes |
 
 ## Not done / waiting for the owner
+0. **Paused by the owner until after 2027-01-01** (2026-12-11). Resume from the items below.
 1. **Acceptance test of 1.2.0 on the owner's laptop** (`docs/TEST-PLAN.md` §4, A1–A39). It blocks the release (risk R1).
 2. The bKash number for Donate: put it in `bangla_voice/support.py` `BKASH_NUMBER` (the menu item appears by itself).
 3. PLAN.md 🐞 খ-4 (hold 0.4 s for Bijoy users): later, only if the owner sees the problem.

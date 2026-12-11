@@ -304,3 +304,5 @@ Windows-specific code actually executes.
 - 2026-12-11: Owner corrected the design ("তুমি ভুল বুঝেছো"): the panel keeps its size; a › arrow opens an extra part with
   translation on/off and ⚙ Settings; Settings has About (A&R Solution BD.) and Donate. T1.16 rewritten (row opens above
   the panel; proposed settings list), T1.15's wider-panel idea dropped. Donate already built, hidden until the number. No code.
+- 2026-12-11: Owner paused this project until after 2027-01-01. Asked about a separate local medicine-price bot (not part
+  of this repo); answered with a plan outline, no code.
