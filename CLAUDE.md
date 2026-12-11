@@ -321,3 +321,7 @@ Windows-specific code actually executes.
   top, all row clicks, real `App` settings window with the company), Google speech and "I eat rice.", 1.48 s, 58 MB.
   Two red runs before were test-only (helper defined after its check; the test's Tk root freed in the microphone
   thread, Tcl abort): the smoke test now runs `gc.collect()` after every check. App code unchanged.
+- 2026-12-11: Owner (sent from another chat, plan only, "don't build it now"): T1.17 for the next version (1.3.1), the
+  small bar in one line: mic left, a sideways › arrow on the right and ✕ right next to it (now ✕ sits above a downward
+  arrow). Plan in PLAN.md ↔️ T1.17: two side-by-side buttons cost ~25 px of word room, so the suggestion is a 240 px
+  bar (was 216); ‹ when the row is open; the row still opens above. Two questions for the owner. No code.

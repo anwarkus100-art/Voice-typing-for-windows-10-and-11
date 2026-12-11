@@ -39,11 +39,14 @@
 5. **The owner's website address** for Settings → About: one line, `WEBSITE_URL` in `bangla_voice/about.py` (https only;
    the line stays hidden until then).
 6. Donate is already built (hidden); it appears when the bKash number is set.
+7. **T1.17 (planned for 1.3.1, no code):** the small bar in one line: mic left, then a sideways › arrow and ✕ next to it
+   on the right. Plan in PLAN.md ↔️ T1.17 (suggested: bar 216 → 240 px so every word still fits; ‹ when open). Two
+   questions for the owner; code only on the owner's word.
 
 ## How to continue (for Claude)
 - Follow `ENGINEERING_PROTOCOL.md`. For each task: feature note in `docs/features/<ID>.md`, task ID in the commit
   message, CI green, CHANGELOG entry, History line in `CLAUDE.md`.
-- Next task ID: **T1.17**.
+- Next task ID: **T1.18**.
 - Rizo Reader rules also apply (see CLAUDE.md "মালিকের নিয়ম"): plan in PLAN.md before code, code only on the
   owner's word, a fix-log entry for every fix, and CLAUDE.md, PLAN.md and STATUS.md always updated together.
 - After pushing, read the CI logs. CI is the only place the Windows code runs.
