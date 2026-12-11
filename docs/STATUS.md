@@ -1,6 +1,6 @@
 # Project status and how to continue (handoff)
 
-**Last updated:** 2026-12-11 (1.3.0: T1.16 › row with the বাং/EN switch, settings window and About, built on the owner's "কোড লেখা শুরু করো"). When a new session starts, read this file first, then `CLAUDE.md` and `PLAN.md`.
+**Last updated:** 2026-12-11 (1.3.0: T1.16 › row with the বাং/EN switch, settings window and About, built on the owner's "কোড লেখা শুরু করো"; CI green `6dc2195`). When a new session starts, read this file first, then `CLAUDE.md` and `PLAN.md`.
 
 ## মালিকের জন্য সংক্ষেপ (বাংলা)
 - নতুন নাম **বাক্‌লিপি (Baklipi)**, ভার্সন **1.3.0** (1.2.0 এর সব কিছু + প্যানেলের তীর, বাং/EN সুইচ, সেটিংস আর "সম্পর্কে")। কোড লেখা শেষ, GitHub Actions Windows এ নিজে টেস্ট করে `Baklipi.exe` বানায়।
@@ -27,7 +27,7 @@
 | Formatted clipboard → type mode (T1.13) | `winapi.clipboard_state`, `inserter.must_type` | 2 unit tests; mutation #10; smoke test |
 | Text insertion | `inserter.py`, `winapi.py` | Bangla pasted and typed into a real text box in CI, clipboard restored |
 | Tray, settings, auto-start | `tray.py`, `settings.py`, `autostart.py` | unit tests; exe runs in CI without errors |
-| CI and quality gates | `.github/workflows/build.yml` | lint, format, pip-audit, 147 tests, mutation 25/25, smoke, self-tests, start-up/memory budget, FLAC scan, weekly run |
+| CI and quality gates | `.github/workflows/build.yml` | lint, format, pip-audit, 147 tests, mutation 25/25, smoke, self-tests, start-up/memory budget, FLAC scan, weekly run. Last green: `6dc2195` (1.3.0), cold start 1.48 s, 58 MB |
 | Process docs | `ENGINEERING_PROTOCOL.md`, `docs/` | risk table, test plan, ADRs, CHANGELOG, release audit, feature notes |
 
 ## Not done / waiting for the owner

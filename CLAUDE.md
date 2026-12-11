@@ -317,3 +317,7 @@ Windows-specific code actually executes.
   and ?; new `about.py` and `settings_window.py` (tray options + About with "A&R Solution BD.", website link hidden until
   the address is set, privacy, help, Donate); ⚙/? while speaking open after the session; row state remembered.
   147 unit tests, mutation 25/25, smoke test extended.
+- 2026-12-11: CI green for 1.3.0 (`6dc2195`): every smoke check (row opens above with the bar in place, below near the
+  top, all row clicks, real `App` settings window with the company), Google speech and "I eat rice.", 1.48 s, 58 MB.
+  Two red runs before were test-only (helper defined after its check; the test's Tk root freed in the microphone
+  thread, Tcl abort): the smoke test now runs `gc.collect()` after every check. App code unchanged.
