@@ -110,3 +110,13 @@ Owner decisions and the reasoning behind them. Changing one needs the owner's OK
 - **Translation (T1.11):** the owner asked whether it can go into this version. It can; proposed for 1.2.0 instead of
   1.3.0 (changes ADR-010), off by default and experimental. Waits for the owner's "বানাও".
 - **Built:** owner said "বানাও" on 2026-12-10; T1.14 and T1.11 are in 1.2.0 (translation no longer waits for 1.3.0).
+
+## ADR-013 — Version 1.3.1: one-line bar and an orange mic (T1.17)
+- **Date:** 2026-12-11 · **Decided by:** owner (sent from another chat: "Yes: widen the bar from 216 to 240 px. Yes: when
+  the row is open, the arrow shows <. New: the mic icon is blue now; make it orange." and "Don't build now")
+- **Decision:** the small bar becomes one line: mic · word · (EN) · › · ✕ (✕ at the far right). The bar grows from
+  216 to 240 px so every word still fits next to two side-by-side buttons (height stays 56). The arrow points sideways:
+  › when the row is closed, ‹ when it is open; the row still opens above the bar (below near the top of the screen).
+  The mic is a fixed orange instead of the Windows accent colour.
+- **Open:** which orange. Suggested `#CA5010` (Windows' own orange; the white mic keeps 4.5:1 contrast), also for the
+  chosen side of the বাং/EN switch. Code only on the owner's word.

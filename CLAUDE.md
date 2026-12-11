@@ -325,3 +325,6 @@ Windows-specific code actually executes.
   small bar in one line: mic left, a sideways › arrow on the right and ✕ right next to it (now ✕ sits above a downward
   arrow). Plan in PLAN.md ↔️ T1.17: two side-by-side buttons cost ~25 px of word room, so the suggestion is a 240 px
   bar (was 216); ‹ when the row is open; the row still opens above. Two questions for the owner. No code.
+- 2026-12-11: Owner decided T1.17 (ADR-013, still plan only): 240 px bar yes, ‹ when open yes; new: the mic orange
+  instead of the Windows accent blue. Suggested `#CA5010` (white mic keeps 4.5:1; bright `#F7630C` would turn the mic
+  black by the contrast rule), also for the বাং/EN switch; one open question (which orange). No code.

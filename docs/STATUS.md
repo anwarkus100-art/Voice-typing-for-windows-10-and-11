@@ -40,8 +40,9 @@
    the line stays hidden until then).
 6. Donate is already built (hidden); it appears when the bKash number is set.
 7. **T1.17 (planned for 1.3.1, no code):** the small bar in one line: mic left, then a sideways › arrow and ✕ next to it
-   on the right. Plan in PLAN.md ↔️ T1.17 (suggested: bar 216 → 240 px so every word still fits; ‹ when open). Two
-   questions for the owner; code only on the owner's word.
+   on the right; the mic orange instead of the Windows accent blue. Owner decided (ADR-013): bar 216 → 240 px, ‹ when
+   the row is open. Open: which orange (suggested `#CA5010`, white mic). Plan in PLAN.md ↔️ T1.17; code only on the
+   owner's word.
 
 ## How to continue (for Claude)
 - Follow `ENGINEERING_PROTOCOL.md`. For each task: feature note in `docs/features/<ID>.md`, task ID in the commit
