@@ -71,6 +71,13 @@ class _Event:
         self.x_root, self.y_root, self.widget = x, y, widget
 
 
+# Defined before the checks: @check runs each test as soon as it is defined.
+def _click(panel, widget) -> None:
+    """A press and release without moving: a click, the way the panel sees it."""
+    panel._on_press(_Event(500, 500, widget))
+    panel._on_release(_Event(500, 500, widget))
+
+
 @check("floating panel: small, bottom-right, draggable, all states draw, words fit")
 def _panel():
     import tkinter as tk
@@ -200,12 +207,6 @@ def _panel():
     panel.hide()
     root.update()
     root.destroy()
-
-
-def _click(panel, widget) -> None:
-    """A press and release without moving: a click, the way the panel sees it."""
-    panel._on_press(_Event(500, 500, widget))
-    panel._on_release(_Event(500, 500, widget))
 
 
 @check("donate window opens with the number and closes")
