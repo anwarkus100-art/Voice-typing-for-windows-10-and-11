@@ -13,6 +13,7 @@ an interactive desktop that CI runners may not fully provide.
 from __future__ import annotations
 
 import faulthandler
+import gc
 import queue
 import sys
 import threading
@@ -40,6 +41,10 @@ def check(name: str, fatal: bool = True):
                 failures.append(name)
             else:
                 print(f"::warning::{name} failed (see log)")
+        finally:
+            # Free this check's Tk windows now, on the main thread. Left to chance, the garbage collector can run
+            # in a worker thread (the microphone thread) and Tcl aborts: "async handler deleted by the wrong thread".
+            gc.collect()
         return fn
 
     return wrap
