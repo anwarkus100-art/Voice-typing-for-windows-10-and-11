@@ -35,11 +35,11 @@
 3. PLAN.md 🐞 খ-4 (hold 0.4 s for Bijoy users): later, only if the owner sees the problem.
 4. Release: `docs/RELEASE-AUDIT-v1.2.0.md`, PR to `main`, tag `v1.2.0` (puts `Baklipi.exe` on GitHub Releases).
    Then phase 4 (Microsoft Store + promotion, ADR-007). No Pro, no offline engine (ADR-008).
-5. **T1.15 (planned for 1.3.0, no code yet):** a ⚙ settings icon next to ✕ in the panel; a Settings window with an
-   About section ("A&R Solution BD." and a clickable website link). Plan in PLAN.md ⚙️ T1.15. Waiting for the
-   owner's website address and answers to 4 questions (icon place, settings content, wider panel).
-6. **T1.16 (planned for 1.3.0, no code yet):** a translation on/off button always on the panel ("বাং" grey / "EN"),
-   one click instead of the tray menu. Plan in PLAN.md 🔁 T1.16.
+5. **T1.15 + T1.16 (planned for 1.3.0, no code yet; owner's design of 2026-12-11):** the panel keeps its size; a › arrow
+   on the right opens an extra row above it with a translation on/off button, ⚙ Settings and help. Settings holds the
+   options plus About ("A&R Solution BD.", version, website link, privacy) and Donate. Plan in PLAN.md 🔁 T1.16.
+   Waiting for the owner's answers (row above the panel? settings list? website address).
+6. Donate is already built (hidden); it appears when the bKash number is set.
 
 ## How to continue (for Claude)
 - Follow `ENGINEERING_PROTOCOL.md`. For each task: feature note in `docs/features/<ID>.md`, task ID in the commit

@@ -301,3 +301,6 @@ Windows-specific code actually executes.
   until the owner gives the address). Plan and 4 open questions in PLAN.md ⚙️ T1.15. No code.
 - 2026-12-11: Owner could not find the translation option in the tray menu (it was off by default; explained how to
   turn it on). Owner asked (plan only) for a one-click translation on/off button on the panel: T1.16 for 1.3.0. No code.
+- 2026-12-11: Owner corrected the design ("তুমি ভুল বুঝেছো"): the panel keeps its size; a › arrow opens an extra part with
+  translation on/off and ⚙ Settings; Settings has About (A&R Solution BD.) and Donate. T1.16 rewritten (row opens above
+  the panel; proposed settings list), T1.15's wider-panel idea dropped. Donate already built, hidden until the number. No code.
