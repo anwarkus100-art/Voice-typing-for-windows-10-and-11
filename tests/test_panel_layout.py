@@ -75,6 +75,42 @@ def test_mic_click_starts_when_waiting_and_finishes_when_listening():
     assert pl.mic_click_action(session_active=True, capturing=False) is None  # still typing the last words
 
 
+def test_settings_and_help_wait_until_the_user_stops_speaking():
+    # T1.16: those windows take keyboard focus; opened mid-speech, the words would be typed into them.
+    assert pl.window_click_action(session_active=False) == "open"
+    assert pl.window_click_action(session_active=True) == "after_session"
+
+
+def test_drawer_opens_above_the_bar_when_there_is_room():
+    assert pl.drawer_opens_above(bar_y=968, drawer_height=40, area_top=0)  # default bottom-right spot
+    assert pl.drawer_opens_above(bar_y=40, drawer_height=40, area_top=0)
+    assert not pl.drawer_opens_above(bar_y=39, drawer_height=40, area_top=0)  # dragged to the top edge
+    assert not pl.drawer_opens_above(bar_y=-1000, drawer_height=40, area_top=-1030)  # monitor above
+
+
+def test_bar_stays_put_when_the_drawer_opens_and_closes():
+    # Above: the window grows upwards, so the mic and ✕ don't jump under the mouse.
+    assert pl.window_box((1688, 968), 216, 56, 40, expanded=False, above=True) == (1688, 968, 216, 56)
+    assert pl.window_box((1688, 968), 216, 56, 40, expanded=True, above=True) == (1688, 928, 216, 96)
+    assert pl.window_box((300, 10), 216, 56, 40, expanded=True, above=False) == (300, 10, 216, 96)
+    for expanded in (False, True):
+        for above in (False, True):
+            x, y, _w, _h = pl.window_box((500, 600), 216, 56, 40, expanded, above)
+            assert pl.bar_origin((x, y), 40, expanded, above) == (500, 600)
+
+
+def test_arrow_points_where_the_row_goes():
+    assert pl.arrow_points_up(expanded=False, above=True)  # closed, opens upwards
+    assert not pl.arrow_points_up(expanded=True, above=True)  # open above: points back down
+    assert not pl.arrow_points_up(expanded=False, above=False)
+    assert pl.arrow_points_up(expanded=True, above=False)
+
+
+def test_drawer_words():
+    assert (pl.OUTPUT_BANGLA, pl.OUTPUT_ENGLISH) == ("বাং", "EN")
+    assert pl.SETTINGS_WORD == "সেটিংস"
+
+
 @pytest.mark.parametrize(
     ("fill", "glyph"), [("#0067c0", "#ffffff"), ("#000000", "#ffffff"), ("#ffff00", "#1b1b1b"), ("#ffffff", "#1b1b1b")]
 )

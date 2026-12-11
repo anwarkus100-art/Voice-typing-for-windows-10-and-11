@@ -21,7 +21,8 @@ from .donate import DonateWindow
 from .engine import VoiceEngine
 from .inserter import ForegroundTracker, Typist
 from .panel import Panel
-from .panel_layout import mic_click_action, split_error
+from .panel_layout import mic_click_action, split_error, window_click_action
+from .settings_window import SettingsWindow
 from .text_processing import process_transcript, starts_with_closing_punctuation, tidy_spacing
 from .tray import Tray
 from .winhook import KeyboardHook
@@ -46,10 +47,12 @@ HELP_TEXT = f"""{APP_NAME} ({APP_NAME_EN}): কিভাবে ব্যবহ�
 দাঁড়ি → ।   কমা → ,   প্রশ্নবোধক → ?   বিস্ময়সূচক → !
 নতুন লাইন, নতুন অনুচ্ছেদ
 
-বাংলা বলে ইংরেজি লিখতে: মাইক আইকনের মেনু → "বাংলা বলে ইংরেজি লিখুন (অনুবাদ)"।
-চালু থাকলে প্যানেলে "EN" দেখায়। অনুবাদ পরীক্ষামূলক; পাঠানোর আগে পড়ে নিন।
+প্যানেলের ✕ এর নিচের তীরে (›) ক্লিক করলে আরেকটা সারি খোলে:
+   বাং / EN: বাংলা বলে বাংলা লেখা, নাকি ইংরেজি লেখা (অনুবাদ, পরীক্ষামূলক)।
+   এক ক্লিকেই বদলায়; চালু থাকলে প্যানেলে "EN" দেখায়। পাঠানোর আগে অনুবাদটা পড়ে নিন।
+   ⚙ সেটিংস: ভাষা, লেখার পদ্ধতি ইত্যাদি, আর "সম্পর্কে"।
 
-ভাষা আর অন্যান্য সেটিংস: টাস্কবারের ডান কোণে মাইক আইকনে ডান-ক্লিক করুন।
+সেটিংস টাস্কবারের ডান কোণের মাইক আইকনে ডান-ক্লিক করেও পাওয়া যায়।
 ইন্টারনেট সংযোগ লাগবে (Google এর ফ্রি ভয়েস সার্ভিস)।"""
 
 WELCOME = f"{APP_NAME} চালু হয়েছে! যেকোনো জায়গায় Ctrl + Alt চাপুন, তারপর বাংলায় বলুন।"
@@ -72,11 +75,18 @@ class App:
             on_mic=lambda: self.events.put(("ui", "mic")),
             on_close=lambda: self.events.put(("ui", "close")),
             on_moved=self._panel_moved,
+            on_translate=lambda on: self.events.put(("ui", "translate", on)),
+            on_settings=lambda: self.events.put(("ui", "settings")),
+            on_help=lambda: self.events.put(("ui", "help")),
+            on_drawer=self._panel_drawer,
         )
         if self.settings["panel_x"] is not None:
             self.panel.saved_pos = (self.settings["panel_x"], self.settings["panel_y"])
-        self.panel.set_badge(settings_mod.translation_active(self.settings))
+        self.panel.set_expanded(self.settings["panel_expanded"])
+        self._show_translation()
         self.donate = DonateWindow(self.root)
+        self.settings_window = SettingsWindow(self.root, self.settings, self.events.put)
+        self.pending_window: str | None = None  # "settings"/"help" asked for while speaking (T1.16)
         self.hook = KeyboardHook(self.events.put)
         self.tray = Tray(self.settings, self.events.put)
 
@@ -127,10 +137,7 @@ class App:
         if kind == "hotkey":
             self._on_hotkey(event[1])
         elif kind == "ui":
-            if event[1] == "mic":
-                self._on_mic()
-            else:
-                self._close_panel()
+            self._on_panel(*event[1:])
         elif kind == "tray":
             self._on_tray(*event[1:])
         elif kind == "typed":
@@ -192,6 +199,45 @@ class App:
         self.panel.set_badge(translate)
         self.panel.show("listening")
 
+    def _on_panel(self, action: str, *args) -> None:
+        """Clicks on the panel: mic, ✕, and the › row's বাং/EN, ⚙ and ? (T1.16)."""
+        if action == "mic":
+            self._on_mic()
+        elif action == "close":
+            self._close_panel()
+        elif action == "translate":
+            self._set_translation(args[0])
+        elif action in ("settings", "help"):
+            self._open_window(action)
+
+    def _set_translation(self, on: bool) -> None:
+        """The panel's বাং/EN switch: one click instead of the tray menu (owner, T1.16)."""
+        if settings_mod.set_translation(self.settings, on):
+            settings_mod.save(self.settings)
+            self.tray.refresh()
+            self.settings_window.refresh()
+        self._show_translation()
+
+    def _show_translation(self) -> None:
+        """The switch shows the setting at once; "EN" on the bar shows what this session does."""
+        self.panel.set_translation(self.settings["translate_en"], self.settings["language"].startswith("bn"))
+        if self.session is None:  # a running session keeps the choice it started with
+            self.panel.set_badge(settings_mod.translation_active(self.settings))
+
+    def _open_window(self, name: str) -> None:
+        """Settings and help take keyboard focus: while the user speaks, finish first (T1.16)."""
+        if window_click_action(self.session is not None) == "after_session":
+            self.pending_window = name
+            self._finish()
+        else:
+            self._show_window(name)
+
+    def _show_window(self, name: str) -> None:
+        if name == "settings":
+            self.settings_window.show()
+        else:
+            self._show_help()
+
     def _on_mic(self) -> None:
         """Click on the panel's microphone: speak again when waiting, finish when listening."""
         action = mic_click_action(self.session is not None, self.session is not None and self.session.capturing)
@@ -213,6 +259,7 @@ class App:
 
     def _close_panel(self) -> None:
         """✕: the only way the panel leaves the screen (T1.14). A running session is cancelled."""
+        self.pending_window = None
         self._cancel()
         self.panel.hide()
 
@@ -227,6 +274,10 @@ class App:
         self.session = None
         self.hook.capture_keys = False
         self.panel.set_state("idle")
+        self._show_translation()  # a switch flipped while speaking now shows on the bar too
+        if self.pending_window is not None:  # ⚙ or ? was clicked while speaking
+            name, self.pending_window = self.pending_window, None
+            self.root.after(0, lambda: self._show_window(name))
 
     def _type(self, raw: str, session, translated: bool = False) -> None:
         if translated:  # English from the translator: voice commands were applied before translating
@@ -242,6 +293,11 @@ class App:
         # The text only appears in the user's app; the panel never shows it (owner, 2026-12-09).
         self.typist.submit(text, self.settings["insert_mode"], backspace, is_cancelled=session.cancelled.is_set)
 
+    def _panel_drawer(self, expanded: bool) -> None:
+        """The › row was opened or closed: keep it that way next time."""
+        self.settings["panel_expanded"] = expanded
+        settings_mod.save(self.settings)
+
     def _panel_moved(self, x: int, y: int) -> None:
         """The user dragged the panel: open it there next time."""
         self.settings["panel_x"], self.settings["panel_y"] = x, y
@@ -256,8 +312,8 @@ class App:
         if action == "quit":
             self.quit()
             return
-        if action == "help":
-            self._show_help()
+        if action in ("settings", "help"):
+            self._open_window(action)
             return
         if action == "donate":
             if support.donate_enabled():
@@ -276,9 +332,9 @@ class App:
             except OSError:
                 log.exception("could not change auto-start")
         settings_mod.save(self.settings)
-        if self.session is None:  # a running session keeps the choice it started with
-            self.panel.set_badge(settings_mod.translation_active(self.settings))
+        self._show_translation()
         self.tray.refresh()
+        self.settings_window.refresh()
 
     def _show_help(self) -> None:
         top = tk.Toplevel(self.root)
@@ -294,6 +350,7 @@ class App:
         log.error("Tk callback failed", exc_info=(exc_type, exc, tb))
 
     def quit(self) -> None:
+        self.settings_window.close()
         self.donate.close()
         self.engine.cancel()
         self.hook.stop()

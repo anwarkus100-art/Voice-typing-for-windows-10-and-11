@@ -91,6 +91,16 @@ Owner decisions and the reasoning behind them. Changing one needs the owner's OK
   Bijoy users only if the laptop test shows a flash (খ-৪).
 - **Open:** the bKash number (one line in `bangla_voice/support.py`).
 
+## ADR-012 — Version 1.3.0: the › row (বাং/EN, settings) and About (T1.15/T1.16)
+- **Date:** 2026-12-11 · **Decided by:** owner ("তুমি ভুল বুঝেছো… মেনুটা এতটুকুই থাকবে যতটুকু আছে… ডানপাশে একটা তীর
+  চিহ্ন…", then "নতুন ভার্সনের জন্য তুমি কোড লেখা শুরু করো কোড লিখে টোটালটা কমপ্লিট কর")
+- **Decision:** the panel keeps its size; a › arrow (under ✕) opens one row with the বাং/EN translation switch, ⚙ Settings
+  and ? Help. Settings = the tray options + About ("A&R Solution BD.", version, website link, privacy, help, Donate).
+  The owner did not answer the three open questions before "start"; the plan's suggestions are the defaults: the row
+  opens above the panel (below near the top of the screen), the settings list as proposed, the website link hidden
+  until the owner sends the address. T1.15's wider panel with ⚙ next to ✕ is dropped.
+- **Still free:** no Pro (ADR-008, reconfirmed 2026-12-11).
+
 ## ADR-011 — Panel stays on screen until ✕ (T1.14); translation proposed for 1.2.0
 - **Date:** 2026-12-10 · **Decided by:** owner ("মতামত গ্রহণ করলাম", after "পারফেক্ট হয়েছে" on 1.2.0)
 - **T1.14:** after a session the panel stays (idle: grey mic, "ক্লিক করে বলুন") and goes only on ✕. Both Ctrl+Alt and

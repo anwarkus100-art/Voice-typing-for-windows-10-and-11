@@ -33,6 +33,8 @@ DEFAULTS: dict = {
     # Where the user dragged the voice panel (screen pixels); None = default corner.
     "panel_x": None,
     "panel_y": None,
+    # The panel's extra row (› arrow: translation, settings, help) stays open or closed (T1.16).
+    "panel_expanded": False,
 }
 
 # (min, max) accepted for numeric settings; out-of-range values are clamped.
@@ -103,6 +105,18 @@ def save(settings: dict, path: Path | None = None) -> None:
 def translation_active(settings: dict) -> bool:
     """Translate only when the user turned it on and is speaking Bangla."""
     return bool(settings["translate_en"]) and settings["language"].startswith("bn")
+
+
+def set_translation(settings: dict, on: bool) -> bool:
+    """The panel's বাং/EN switch (T1.16). Returns True if the setting changed.
+
+    Only for Bangla speech: with English selected there is nothing to translate, so the
+    switch does nothing (the panel shows it greyed out).
+    """
+    if not settings["language"].startswith("bn") or settings["translate_en"] == on:
+        return False
+    settings["translate_en"] = on
+    return True
 
 
 def timing_from(settings: dict) -> Timing:

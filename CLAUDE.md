@@ -10,7 +10,8 @@ the system tray; **Ctrl + Alt** opens a small Win+H-style panel (bottom-right, d
 speaks, each phrase is typed into the focused app after a ~1 s pause, and the session ends after 4 s of
 silence, or on Enter (finish) or Esc (cancel). The panel then stays on screen, waiting: a click on its mic
 or Ctrl + Alt speaks again; only ✕ hides it (T1.14). Optional, experimental: Bangla speech → English text
-(T1.11). It behaves like Gboard voice typing.
+(T1.11). A › arrow under ✕ opens one row: the বাং/EN translation switch, ⚙ Settings (all options + About with
+"A&R Solution BD.") and ? Help (T1.16, 1.3.0). It behaves like Gboard voice typing.
 Engine: Google's free web speech API. The roadmap and the reasoning behind the timings are in
 `PLAN.md`; keep its checkboxes up to date when you finish a phase item.
 
@@ -96,8 +97,10 @@ Read `docs/owner/ABOUT-ME.md` (written for the Android app Rizo Reader; where it
 | `bangla_voice/winhook.py` | `WH_KEYBOARD_LL` hook: chord detection, swallows Enter/Esc during a session |
 | `bangla_voice/winapi.py` | ctypes Win32 wrappers (SendInput, window styles, mutex…); no-ops off Windows |
 | `bangla_voice/inserter.py` | `Typist` thread: clipboard paste or Unicode typing; `ForegroundTracker` |
-| `bangla_voice/panel.py` | Floating no-focus Tk panel (Win+H style, drag, theme); only the Tk thread calls it |
-| `bangla_voice/panel_layout.py` | **Pure.** Panel position (corner, off-screen fallback), click vs drag, mic-click rule, palettes, words |
+| `bangla_voice/panel.py` | Floating no-focus Tk panel (Win+H style, drag, theme, › row with বাং/EN, ⚙, ?); only the Tk thread calls it |
+| `bangla_voice/panel_layout.py` | **Pure.** Panel position (corner, off-screen fallback), › row geometry, click vs drag, mic/⚙ click rules, palettes, words |
+| `bangla_voice/about.py` | **Pure.** About texts: "A&R Solution BD.", version, privacy; `WEBSITE_URL` (https only, hidden while empty) |
+| `bangla_voice/settings_window.py` | Settings window (tray options + About + help + Donate); posts the tray's events; takes focus |
 | `bangla_voice/panel_art.py` | **Pure.** Pillow 4× supersampled microphone button (Windows icon font or drawn) |
 | `bangla_voice/support.py`, `donate.py` | bKash Donate: number + texts (pure), and the Tk window; hidden until `BKASH_NUMBER` set |
 | `bangla_voice/tray.py`, `icon.py`, `autostart.py` | pystray menu, Pillow icon, HKCU Run key |
@@ -153,6 +156,9 @@ Windows-specific code actually executes.
 - **Panel:** recognised text is never shown in the panel (owner). Errors are "short word\ndetail": the word flashes
   on the panel for 3 s, the detail goes in a tray notification. After a session the panel stays (`idle`) until ✕
   (owner, T1.14): while idle the microphone must be closed, `hook.capture_keys` off and no animation timer running.
+  The bar's size never changes (owner, T1.16): the › row grows the window above the bar (below near the top of the
+  screen) and `saved_pos` is always the bar's corner. Settings and help take focus, so while a session runs they open
+  only after it ends (`window_click_action`); the panel itself never takes focus.
 - **Translation (T1.11):** only through `translator.py`, HTTPS, short timeout, off by default. Any failure types the
   Bangla (never lose speech). Apply Bangla voice commands *before* translating; don't run English commands on the
   translation ("trial period" must not become "trial .").
@@ -306,3 +312,8 @@ Windows-specific code actually executes.
   the panel; proposed settings list), T1.15's wider-panel idea dropped. Donate already built, hidden until the number. No code.
 - 2026-12-11: Owner asked about a ৳100 lifetime Pro (translation paid, refund if Google stops). Advised against (Google's
   terms, public code, per-use cost of the official API). Owner: keep it free for now. ADR-008 update. No code.
+- 2026-12-11: Owner: "নতুন ভার্সনের জন্য তুমি কোড লেখা শুরু করো… টোটালটা কমপ্লিট কর". Built 1.3.0 (T1.16, ADR-012; plan
+  suggestions as defaults): › arrow under ✕ (bar size unchanged), a row above the bar with the বাং/EN switch, ⚙ Settings
+  and ?; new `about.py` and `settings_window.py` (tray options + About with "A&R Solution BD.", website link hidden until
+  the address is set, privacy, help, Donate); ⚙/? while speaking open after the session; row state remembered.
+  147 unit tests, mutation 25/25, smoke test extended.

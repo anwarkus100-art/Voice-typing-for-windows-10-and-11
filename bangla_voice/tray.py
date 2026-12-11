@@ -14,7 +14,15 @@ from .settings import INSERT_MODES, LANGUAGES
 log = logging.getLogger(__name__)
 
 TOOLTIP = f"{APP_NAME} ({APP_NAME_EN}): বাংলা ভয়েস টাইপিং — Ctrl + Alt চাপুন"
+# Shared with the settings window, so both say the same thing.
+LANGUAGE_LABEL = "ভাষা (Language)"
 TRANSLATE_LABEL = "বাংলা বলে ইংরেজি লিখুন (অনুবাদ, পরীক্ষামূলক)"
+INSERT_MODE_LABEL = "লেখার পদ্ধতি"
+DIGITS_LABEL = "সংখ্যা বাংলায় লিখুন (১২৩)"
+AUTOSTART_LABEL = "Windows চালু হলে নিজে চালু হবে"
+RESET_PANEL_LABEL = "প্যানেল আগের জায়গায় ফেরাও (নিচে ডান কোণে)"
+SETTINGS_LABEL = "সেটিংস ও সম্পর্কে (Settings, About)"
+HELP_LABEL = "কিভাবে ব্যবহার করবেন"
 
 
 class Tray:
@@ -47,27 +55,28 @@ class Tray:
         return Menu(
             item("বলা শুরু করুন  (Ctrl + Alt)", lambda icon, it: post(("tray", "start")), default=True),
             Menu.SEPARATOR,
-            item("ভাষা (Language)", Menu(*(language_item(code, label) for code, label in LANGUAGES.items()))),
+            item(LANGUAGE_LABEL, Menu(*(language_item(code, label) for code, label in LANGUAGES.items()))),
             item(
                 TRANSLATE_LABEL,
                 lambda icon, it: post(("tray", "toggle", "translate_en")),
                 checked=lambda it: self.settings["translate_en"],
                 enabled=lambda it: self.settings["language"].startswith("bn"),  # Bangla speech only
             ),
-            item("লেখার পদ্ধতি", Menu(*(mode_item(code, label) for code, label in INSERT_MODES.items()))),
+            item(INSERT_MODE_LABEL, Menu(*(mode_item(code, label) for code, label in INSERT_MODES.items()))),
             item(
-                "সংখ্যা বাংলায় লিখুন (১২৩)",
+                DIGITS_LABEL,
                 lambda icon, it: post(("tray", "toggle", "bangla_digits")),
                 checked=lambda it: self.settings["bangla_digits"],
             ),
             item(
-                "Windows চালু হলে নিজে চালু হবে",
+                AUTOSTART_LABEL,
                 lambda icon, it: post(("tray", "autostart")),
                 checked=lambda it: autostart.is_enabled(),
             ),
-            item("প্যানেল আগের জায়গায় ফেরাও (নিচে ডান কোণে)", lambda icon, it: post(("tray", "reset_panel"))),
+            item(RESET_PANEL_LABEL, lambda icon, it: post(("tray", "reset_panel"))),
             Menu.SEPARATOR,
-            item("কিভাবে ব্যবহার করবেন", lambda icon, it: post(("tray", "help"))),
+            item(SETTINGS_LABEL, lambda icon, it: post(("tray", "settings"))),
+            item(HELP_LABEL, lambda icon, it: post(("tray", "help"))),
             item(
                 support.MENU_LABEL,
                 lambda icon, it: post(("tray", "donate")),

@@ -3,8 +3,9 @@
 Fatal checks: modules import, the panel window works (small, bottom-right, can be
 dragged, comes back to the corner when its saved spot is off-screen, every word fits),
 the donate window opens, the keyboard hook installs and recognises Ctrl+Alt / Enter,
-a session without a usable microphone ends cleanly instead of hanging, and after a
-session the panel stays on screen, waiting, with Enter/Esc released (T1.14).
+a session without a usable microphone ends cleanly instead of hanging, after a
+session the panel stays on screen, waiting, with Enter/Esc released (T1.14), and the
+› row (বাং/EN switch, ⚙, ?) and the settings window with the About section work (T1.16).
 Non-fatal (warning): clipboard and typing Bangla into a real text box, which need
 an interactive desktop that CI runners may not fully provide.
 """
@@ -50,6 +51,7 @@ def _imports():
     import bangla_voice.autostart  # noqa: F401
     import bangla_voice.donate  # noqa: F401
     import bangla_voice.google_speech  # noqa: F401
+    import bangla_voice.settings_window  # noqa: F401
     import bangla_voice.translator  # noqa: F401
     import bangla_voice.tray  # noqa: F401
 
@@ -88,6 +90,10 @@ def _panel():
         on_mic=lambda: calls.append("mic"),
         on_close=lambda: calls.append("close"),
         on_moved=lambda x, y: calls.append(("moved", x, y)),
+        on_translate=lambda on: calls.append(("translate", on)),
+        on_settings=lambda: calls.append("settings"),
+        on_help=lambda: calls.append("help"),
+        on_drawer=lambda expanded: calls.append(("drawer", expanded)),
     )
     assert panel._hwnd, "no native window handle"
     panel.show()
@@ -157,9 +163,49 @@ def _panel():
         root.update()
         time.sleep(0.05)
     assert panel.title.cget("text") == layout.TITLES["listening"], "the error word never went away"
+
+    # T1.16: the › arrow under ✕ opens one row above the bar; the bar itself does not move.
+    calls.clear()
+    drawer = panel._px(layout.DRAWER_HEIGHT)
+    _click(panel, panel.arrow)
+    root.update()
+    assert calls == [("drawer", True)] and panel.expanded, calls
+    opened = winapi.window_rect(panel._hwnd)
+    print(f"      row open: {opened}, bar was {(left, top, right, bottom)}")
+    assert opened == (left, top - drawer, right, bottom), opened
+    needed = sum(w.winfo_reqwidth() for w in (panel.switch, panel.settings_box, panel.help)) + panel._px(16)
+    print(f"      row needs {needed}px of {panel._px(layout.WIDTH)}px")
+    assert needed <= panel._px(layout.WIDTH), "the row's buttons do not fit"
+    for widget in (panel.out_en, panel.out_bn, panel.gear, panel.settings_word, panel.help):
+        _click(panel, widget)
+    assert calls[1:] == [("translate", True), ("translate", False), "settings", "settings", "help"], calls
+    panel.set_translation(True)
+    panel.set_translation(False, available=False)  # English spoken: greyed out
+    root.update()
+    _click(panel, panel.arrow)  # closes again: back to exactly the bar
+    root.update()
+    assert not panel.expanded and winapi.window_rect(panel._hwnd) == (left, top, right, bottom)
+
+    # Near the top of the screen the row opens below the bar instead (never off-screen).
+    area = winapi.work_area()
+    panel.hide()
+    panel.saved_pos = (area[0] + 100, area[1] + 5)
+    panel.set_expanded(True)
+    panel.show()
+    root.update()
+    below = winapi.window_rect(panel._hwnd)
+    print(f"      row open near the top: {below}")
+    assert below[1] == area[1] + 5 and below[3] - below[1] == panel._px(layout.HEIGHT) + drawer, below
+    panel.set_expanded(False)
     panel.hide()
     root.update()
     root.destroy()
+
+
+def _click(panel, widget) -> None:
+    """A press and release without moving: a click, the way the panel sees it."""
+    panel._on_press(_Event(500, 500, widget))
+    panel._on_release(_Event(500, 500, widget))
 
 
 @check("donate window opens with the number and closes")
@@ -281,6 +327,35 @@ def _panel_stays():
         app._dispatch(("ui", "close"))  # ✕ cancels and hides
         print("      step: closed")
         assert app.session is None and not app.panel.visible and not app.hook.capture_keys
+        app.root.update()
+
+        # T1.16: the panel's বাং/EN switch changes the setting in one click (Bangla speech only).
+        app._dispatch(("ui", "translate", True))
+        assert app.settings["translate_en"] and app.panel.translation_on and app.panel.badge_on
+        app._dispatch(("ui", "translate", False))
+        assert not app.settings["translate_en"] and not app.panel.badge_on
+        print("      step: translation switch")
+
+        # ⚙ while waiting: the settings window opens at once, once, with the About section.
+        from bangla_voice import about
+
+        app._dispatch(("ui", "settings"))
+        app.root.update()
+        assert app.settings_window.is_open(), "settings did not open"
+        app._dispatch(("ui", "settings"))  # a second click brings the same window forward
+        texts = app.settings_window.texts()
+        print("      settings shows:", [t for t in texts if "Solution" in t or "ভার্সন" in t])
+        assert any(about.COMPANY in t for t in texts), "About does not name the company"
+        assert sum(1 for w in app.root.winfo_children() if w.winfo_class() == "Toplevel") == 1
+        app.settings_window.close()
+
+        # ⚙ while speaking: finish first (focus stays in the user's app), open when the session ends.
+        app._start_session()
+        app._dispatch(("ui", "settings"))
+        assert not app.settings_window.is_open() and app.pending_window == "settings"
+        _run_app_until(app, lambda: app.session is None and app.settings_window.is_open())
+        print("      step: settings opened after the session")
+        app.settings_window.close()
         app.root.update()
     finally:
         app.quit()

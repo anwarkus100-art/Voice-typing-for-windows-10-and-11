@@ -3,7 +3,21 @@
 Versions follow Semantic Versioning (`MAJOR.MINOR.PATCH`). Newest first.
 Git tag `vX.Y.Z` builds the exe and attaches it to a GitHub Release.
 
-## 1.2.0 — not released yet (waits for the owner's laptop test, `docs/TEST-PLAN.md` §4)
+## 1.3.0 — not released yet (waits for the owner's laptop test, `docs/TEST-PLAN.md` §4, A40–A47)
+### Added / যোগ হয়েছে
+- A small **› arrow** under ✕ on the panel opens one extra row; the panel itself keeps its size. The row has a
+  **বাং / EN** switch (translation off/on in one click, no tray menu needed), **⚙ সেটিংস** and **? help**. The row
+  opens above the panel (below it near the top of the screen) and stays open or closed as you left it (T1.16).
+  প্যানেলের ✕ এর নিচে তীর: ক্লিক করলে একটা সারি খোলে; তাতে এক ক্লিকে বাং/EN (অনুবাদ চালু/বন্ধ), সেটিংস আর সাহায্য।
+- **Settings window** (⚙ on the panel, or the tray menu): all tray options in one place, plus **"সম্পর্কে (About)"**:
+  version, "A&R Solution BD.", the website link (shown once the address is set; https only), a privacy line, help
+  and Donate (once the bKash number is set) (T1.15/T1.16).
+  সেটিংস উইন্ডো: সব অপশন এক জায়গায়, আর "সম্পর্কে" অংশে A&R Solution BD., ওয়েবসাইট, প্রাইভেসি, Donate।
+### Changed / বদলেছে
+- Clicking ⚙ or ? while you speak first finishes the speech (the words go to your app), then opens the window.
+  কথা বলার মাঝে ⚙ চাপলে আগে কথাটা লেখা হয়, তারপর সেটিংস খোলে।
+
+## 1.2.0 — not released (superseded by 1.3.0; the owner used it on the laptop) (waits for the owner's laptop test, `docs/TEST-PLAN.md` §4)
 ### Changed / বদলেছে
 - New name: **বাক্‌লিপি (Baklipi)**; the file is now `Baklipi.exe`. Settings and auto-start carry over (T1.12, ADR-010).
   নতুন নাম বাক্‌লিপি। আগের সেটিংস আর Windows এর সাথে চালু হওয়া আগের মতোই থাকে।

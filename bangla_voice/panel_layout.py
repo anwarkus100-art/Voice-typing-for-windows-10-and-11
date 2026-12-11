@@ -11,6 +11,7 @@ from dataclasses import dataclass
 
 # Size at 100 % display scale (Windows "Scale" 100 %); panel.py multiplies by the DPI scale.
 WIDTH, HEIGHT = 216, 56
+DRAWER_HEIGHT = 40  # the extra row that the › arrow opens (translation, settings, help; T1.16)
 MIC_SIZE = 44  # the round microphone button, including room for the "hearing" ring
 MARGIN = 16  # gap between the panel and the screen corner
 DRAG_THRESHOLD = 4  # a press that moves less than this (pixels) is a click, not a drag
@@ -22,6 +23,9 @@ TITLES = {
     "hearing": "শুনছি…",
     "processing": "লিখছি…",
 }
+# The › row (T1.16): Bangla or English output (translation off/on), settings, help.
+OUTPUT_BANGLA, OUTPUT_ENGLISH = "বাং", "EN"
+SETTINGS_WORD = "সেটিংস"
 
 DEFAULT_ACCENT = "#0067c0"  # Windows 11 default blue, used when the accent colour can't be read
 PROCESSING = "#e37400"  # amber: typing what was said
@@ -90,6 +94,44 @@ def mic_click_action(session_active: bool, capturing: bool) -> str | None:
     if capturing:
         return "finish"
     return None
+
+
+def window_click_action(session_active: bool) -> str:
+    """⚙ Settings or ? Help on the panel (T1.16). Those windows take keyboard focus.
+
+    While the user speaks, focus must stay in their app, or the words would be typed
+    into our window: the session is finished first and the window opens when it ends.
+    """
+    return "after_session" if session_active else "open"
+
+
+# ---------------------------------------------------------------- the › drawer (T1.16)
+# The panel keeps its size (owner: "মেনুটা এতটুকুই থাকবে যতটুকু আছে"). The › arrow under ✕ opens
+# one extra row. ``saved_pos`` is always where the bar itself is; the window grows around it.
+def drawer_opens_above(bar_y: int, drawer_height: int, area_top: int) -> bool:
+    """Above the bar if there is room on the screen (the default bottom-right spot), else below."""
+    return bar_y - drawer_height >= area_top
+
+
+def window_box(
+    bar: tuple[int, int], width: int, bar_height: int, drawer_height: int, expanded: bool, above: bool
+) -> tuple[int, int, int, int]:
+    """The whole window (x, y, width, height) for a bar at ``bar``: the bar never moves on screen."""
+    x, y = bar
+    if not expanded:
+        return x, y, width, bar_height
+    return x, y - drawer_height if above else y, width, bar_height + drawer_height
+
+
+def bar_origin(window: tuple[int, int], drawer_height: int, expanded: bool, above: bool) -> tuple[int, int]:
+    """Where the bar is, from where the window is (after a drag)."""
+    x, y = window
+    return (x, y + drawer_height) if expanded and above else (x, y)
+
+
+def arrow_points_up(expanded: bool, above: bool) -> bool:
+    """The arrow points where the row will open, or back towards the bar when it is open."""
+    return expanded != above
 
 
 def level_step(level: float, steps: int = LEVEL_STEPS) -> int:

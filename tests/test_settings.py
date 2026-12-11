@@ -18,6 +18,24 @@ def test_translation_is_off_until_the_user_turns_it_on():
     assert settings.sanitize({"translate_en": "yes"})["translate_en"] is False
 
 
+def test_panel_switch_turns_translation_on_and_off_for_bangla_only():
+    # T1.16: one click on the panel's বাং/EN instead of the tray menu.
+    current = dict(settings.DEFAULTS)
+    assert settings.set_translation(current, True) and current["translate_en"] is True
+    assert not settings.set_translation(current, True)  # already on: nothing to save
+    assert settings.set_translation(current, False) and current["translate_en"] is False
+    english = dict(settings.DEFAULTS, language="en-US")
+    assert not settings.set_translation(english, True) and english["translate_en"] is False
+
+
+def test_panel_row_starts_closed_and_is_remembered(tmp_path):
+    assert settings.DEFAULTS["panel_expanded"] is False
+    path = tmp_path / "s.json"
+    settings.save(dict(settings.DEFAULTS, panel_expanded=True), path)
+    assert settings.load(path)["panel_expanded"] is True
+    assert settings.sanitize({"panel_expanded": 1})["panel_expanded"] is False
+
+
 def test_default_timing_matches_settings_defaults():
     assert settings.timing_from(settings.DEFAULTS) == settings.Timing()
 

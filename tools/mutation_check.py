@@ -131,6 +131,36 @@ MUTATIONS = [
         'text = _LONE_I.sub("I", english.strip())',
         "text = english.strip()",
     ),
+    (
+        "About link opens a plain http page (T1.16)",
+        "bangla_voice/about.py",
+        'return parts.scheme == "https" and',
+        'return parts.scheme in ("https", "http") and',
+    ),
+    (
+        "panel switch turns on translation for English speech (T1.16)",
+        "bangla_voice/settings.py",
+        'if not settings["language"].startswith("bn") or settings["translate_en"] == on:',
+        'if settings["translate_en"] == on:',
+    ),
+    (
+        "settings window opens while the user speaks: words typed into it (T1.16)",
+        "bangla_voice/panel_layout.py",
+        'return "after_session" if session_active else "open"',
+        'return "open"',
+    ),
+    (
+        "the › row opens above the top of the screen (T1.16)",
+        "bangla_voice/panel_layout.py",
+        "return bar_y - drawer_height >= area_top",
+        "return True",
+    ),
+    (
+        "the bar jumps when the › row opens (T1.16)",
+        "bangla_voice/panel_layout.py",
+        "return (x, y + drawer_height) if expanded and above else (x, y)",
+        "return (x, y)",
+    ),
 ]
 
 
