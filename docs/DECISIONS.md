@@ -60,6 +60,11 @@ Owner decisions and the reasoning behind them. Changing one needs the owner's OK
   donation links.
 - **Update 2026-12-09 (owner):** "অফলাইন ইঞ্জিনের দরকার নাই": no offline engine, not even as plan B. If Google's free engine
   stops (risk R2), the owner decides then. The owner will open a new bKash account for donations and send the number.
+- **Update 2026-12-11 (owner, reconfirmed):** asked about a ৳100 lifetime Pro with translation as the paid feature (refund
+  on claim if Google stops). Advised against: selling access to Google's unofficial free endpoints breaks their terms (a
+  refund does not fix that), a public repo makes a Pro lock easy to remove, and the official paid API costs per use so
+  "lifetime" loses money. A later Pro would need the official API behind the owner's own server and a yearly price, or
+  Pro features that do not depend on Google. Owner: "আচ্ছা তাহলে এখন ফ্রি রাখি": stays fully free for now.
 
 ## ADR-009 — Make this repository public (CI storage)
 - **Date:** 2026-12-10 · **Decided by:** owner ("শুধুমাত্র বাংলা ভয়েস টাইপিং টা পাবলিক করবা")
