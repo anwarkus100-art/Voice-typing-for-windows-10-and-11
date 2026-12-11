@@ -328,3 +328,6 @@ Windows-specific code actually executes.
 - 2026-12-11: Owner decided T1.17 (ADR-013, still plan only): 240 px bar yes, ‹ when open yes; new: the mic orange
   instead of the Windows accent blue. Suggested `#CA5010` (white mic keeps 4.5:1; bright `#F7630C` would turn the mic
   black by the contrast rule), also for the বাং/EN switch; one open question (which orange). No code.
+- 2026-12-11: Owner (plan only, "এখন কোড লেখার কোন দরকার নাই"): T1.18 for 1.3.1 with T1.17, the বাং/EN switch becomes one
+  Gboard-style button "বাংলা ⇄ English"; a click turns translation on, another off (still Bangla → English only).
+  Suggested: orange when on, ⚙ without its word to make room. Plan in PLAN.md ⇄ T1.18. No code.
