@@ -38,11 +38,13 @@
 5. **T1.15 (planned for 1.3.0, no code yet):** a ⚙ settings icon next to ✕ in the panel; a Settings window with an
    About section ("A&R Solution BD." and a clickable website link). Plan in PLAN.md ⚙️ T1.15. Waiting for the
    owner's website address and answers to 4 questions (icon place, settings content, wider panel).
+6. **T1.16 (planned for 1.3.0, no code yet):** a translation on/off button always on the panel ("বাং" grey / "EN"),
+   one click instead of the tray menu. Plan in PLAN.md 🔁 T1.16.
 
 ## How to continue (for Claude)
 - Follow `ENGINEERING_PROTOCOL.md`. For each task: feature note in `docs/features/<ID>.md`, task ID in the commit
   message, CI green, CHANGELOG entry, History line in `CLAUDE.md`.
-- Next task ID: **T1.16**.
+- Next task ID: **T1.17**.
 - Rizo Reader rules also apply (see CLAUDE.md "মালিকের নিয়ম"): plan in PLAN.md before code, code only on the
   owner's word, a fix-log entry for every fix, and CLAUDE.md, PLAN.md and STATUS.md always updated together.
 - After pushing, read the CI logs. CI is the only place the Windows code runs.

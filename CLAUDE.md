@@ -299,3 +299,5 @@ Windows-specific code actually executes.
 - 2026-12-10: Owner (plan only, "পরের ভার্সনে এটা তৈরি করব"): T1.15 for 1.3.0, a ⚙ settings icon next to ✕ in the
   panel and a Settings window with an About section ("A&R Solution BD." plus a clickable https website link, hidden
   until the owner gives the address). Plan and 4 open questions in PLAN.md ⚙️ T1.15. No code.
+- 2026-12-11: Owner could not find the translation option in the tray menu (it was off by default; explained how to
+  turn it on). Owner asked (plan only) for a one-click translation on/off button on the panel: T1.16 for 1.3.0. No code.
