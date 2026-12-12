@@ -43,8 +43,9 @@
    on the right; the mic orange instead of the Windows accent blue. Owner decided (ADR-013): bar 216 → 240 px, ‹ when
    the row is open. Open: which orange (suggested `#CA5010`, white mic). Plan in PLAN.md ↔️ T1.17; code only on the
    owner's word.
-8. **T1.18 (planned for 1.3.1 with T1.17, no code):** the বাং/EN switch becomes one Gboard-style button "বাংলা ⇄ English";
-   a click turns translation on, another click off (still Bangla → English only). Plan in PLAN.md ⇄ T1.18. The owner:
+8. **T1.18 (planned for 1.3.1 with T1.17, no code):** the বাং/EN switch becomes one button "বাং ⇄ EN" (a two-headed arrow
+   instead of the divider; owner's correction 2026-12-12); a click turns it orange and translation on, another click
+   back to plain and off (still Bangla → English only). Plan in PLAN.md ⇄ T1.18. The owner:
    write the code when the next version is built ("লিমিট রিসেট হইলে").
 
 ## How to continue (for Claude)

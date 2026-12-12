@@ -331,3 +331,6 @@ Windows-specific code actually executes.
 - 2026-12-11: Owner (plan only, "এখন কোড লেখার কোন দরকার নাই"): T1.18 for 1.3.1 with T1.17, the বাং/EN switch becomes one
   Gboard-style button "বাংলা ⇄ English"; a click turns translation on, another off (still Bangla → English only).
   Suggested: orange when on, ⚙ without its word to make room. Plan in PLAN.md ⇄ T1.18. No code.
+- 2026-12-12: Owner corrected T1.18 (plan only): keep the short words, replace the divider with a two-headed arrow:
+  "বাং ⇄ EN" (one arrow বাং → EN, one EN → বাং); a click turns it orange and starts translating. The earlier "বাংলা ⇄
+  English" reading and the dropped "সেটিংস" word are withdrawn. Plan in PLAN.md ⇄ T1.18. No code.
