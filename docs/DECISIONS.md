@@ -139,5 +139,5 @@ Owner decisions and the reasoning behind them. Changing one needs the owner's OK
 - **Decision:** keep the name বাক্‌লিপি and add the tagline "বাক্‌লিপি — বাংলা ভয়েস টাইপিং" (Baklipi – Bangla Voice
   Typing for Windows) where people see or search the app; in the same version, fill in the website address (About) and
   the bKash number (Donate). Not in 1.3.1. Exe name and internal ids unchanged.
-- **Needs from the owner:** the website address (https) and the new bKash number.
+- **Needs from the owner:** ~~the website address (https)~~ `https://arsolutionbd.com` (owner, 2026-12-13) and the new bKash number.
 - **Why:** search finds the words in titles and descriptions too; a generic name alone is hard to remember or protect.

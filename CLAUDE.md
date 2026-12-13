@@ -398,3 +398,5 @@ Windows-specific code actually executes.
 - 2026-12-13: Owner: free + Donate for the next 3–4 months, no Microsoft translation API until Pro (agreed; ADR-008 unchanged;
   keep translation labelled experimental, ship T1.22 first). Updates: the Store updates its copies itself; the website shows the
   Store link plus a direct download from GitHub Releases (not Netlify, bandwidth); direct copies learn of updates via T1.22. No code.
+- 2026-12-13: Owner corrected the domain: the website is `https://arsolutionbd.com` (bought, free hosting), not arsolution.com.
+  It is the About link for the next version (ADR-015) and holds `update.json` (T1.22). Docs updated. No code.

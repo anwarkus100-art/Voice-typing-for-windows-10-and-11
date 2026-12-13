@@ -40,8 +40,8 @@
    blocks the release (risk R1).
 2. **Next version (ADR-015, owner: "এইবার থাক"):** tagline "বাক্‌লিপি — বাংলা ভয়েস টাইপিং" (T1.20, PLAN.md 🔎), the
    website link in About (`WEBSITE_URL` in `bangla_voice/about.py`, https only) and the bKash number for Donate
-   (`BKASH_NUMBER` in `bangla_voice/support.py`; Donate is built and appears by itself). Waits for the owner's website
-   address and bKash number; code only on the owner's word.
+   (`BKASH_NUMBER` in `bangla_voice/support.py`; Donate is built and appears by itself). Website received: `https://arsolutionbd.com`
+   (2026-12-13); waits for the bKash number; code only on the owner's word.
 3. Release: `docs/RELEASE-AUDIT-v1.3.1.md` (or the next version's), PR to `main`, tag (puts `Baklipi.exe` on GitHub
    Releases). Then phase 4 (Microsoft Store + promotion, ADR-007). No Pro, no offline engine (ADR-008).
 4. Watch only: PLAN.md 🐞 খ-4 (hold 0.4 s for Bijoy users) if the owner sees the problem; "ক্লিক করে বলুন" with "EN" uses
@@ -53,8 +53,8 @@
    microphone tuning; defaults chosen where the owner did not answer: that orange, the whole pill orange, typing blue.
 7. **T1.22 (plan only, owner: "প্লানটা তুলে রাখ"):** the app checks a small `update.json` every 4 days and tells the user
    once about a new version or Pro (never downloads by itself). Must ship before the public release, or early users never
-   hear. Owner: the file lives on the owner's own domain arsolution.com (free Netlify hosting), proposed
-   `https://arsolution.com/baklipi/update.json`. Open: 4 days, 5 days or 2 weeks; is the About link `https://arsolution.com`?
+   hear. Owner: the file lives on the owner's own domain arsolutionbd.com (free Netlify hosting; the owner first wrote arsolution.com by mistake),
+   proposed `https://arsolutionbd.com/baklipi/update.json`. Open: 4 days, 5 days or 2 weeks.
    Owner: free + Donate for the next 3–4 months, the Microsoft translation API only when Pro starts (ADR-008 unchanged).
    Updates: Store copies update themselves; the website shows the Store link plus a direct download from GitHub Releases
    (not Netlify: 22 MB per download would use the free credits). Plan in PLAN.md 🔔 T1.22, risk R27.
