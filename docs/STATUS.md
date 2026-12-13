@@ -1,6 +1,6 @@
 # Project status and how to continue (handoff)
 
-**Last updated:** 2026-12-13 (1.3.1: T1.17 one-line bar + orange mic, T1.18 "বাং ⇄ EN" button, T1.19 microphone tuning, built on the owner's "কোড লেখা শুরু করো… ডাউনলোড লিংক দাও"; CI: see the last History line in `CLAUDE.md`). Before: 2026-12-11 (1.3.0, CI green `6dc2195`). When a new session starts, read this file first, then `CLAUDE.md` and `PLAN.md`.
+**Last updated:** 2026-12-13 (1.3.1: T1.17 one-line bar + orange mic, T1.18 "বাং ⇄ EN" button, T1.19 microphone tuning, built on the owner's "কোড লেখা শুরু করো… ডাউনলোড লিংক দাও"; CI green `ad03141`, run 49071519150). Before: 2026-12-11 (1.3.0, CI green `6dc2195`). When a new session starts, read this file first, then `CLAUDE.md` and `PLAN.md`.
 
 ## মালিকের জন্য সংক্ষেপ (বাংলা)
 - নতুন নাম **বাক্‌লিপি (Baklipi)**, ভার্সন **1.3.1** (1.3.0 এর সব কিছু + এক লাইনের প্যানেল, কমলা মাইক, "বাং ⇄ EN" বোতাম, মাইক টিউনিং)। কোড লেখা শেষ, GitHub Actions Windows এ নিজে টেস্ট করে `Baklipi.exe` বানায়।
@@ -32,7 +32,7 @@
 | Formatted clipboard → type mode (T1.13) | `winapi.clipboard_state`, `inserter.must_type` | 2 unit tests; mutation #10; smoke test |
 | Text insertion | `inserter.py`, `winapi.py` | Bangla pasted and typed into a real text box in CI, clipboard restored |
 | Tray, settings, auto-start | `tray.py`, `settings.py`, `autostart.py` | unit tests; exe runs in CI without errors |
-| CI and quality gates | `.github/workflows/build.yml` | lint, format, pip-audit, 172 unit tests, mutation 35/35, smoke, self-tests, start-up/memory budget, FLAC scan, weekly run. Last green before 1.3.1: `6dc2195` (1.3.0), cold start 1.48 s, 58 MB |
+| CI and quality gates | `.github/workflows/build.yml` | lint, format, pip-audit, 172 unit tests, mutation 35/35, smoke, self-tests, start-up/memory budget, FLAC scan, weekly run. Last green: `ad03141` (1.3.1), cold start 1.84 s, 58 MB |
 | Process docs | `ENGINEERING_PROTOCOL.md`, `docs/` | risk table, test plan, ADRs, CHANGELOG, release audit, feature notes |
 
 ## Not done / waiting for the owner

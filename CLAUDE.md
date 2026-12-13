@@ -362,3 +362,7 @@ Windows-specific code actually executes.
 - 2026-12-13: Owner asked (opinion only) whether the app should be named "বাংলা ভয়েস টাইপিং" so people searching for it
   find it. Suggested: keep বাক্‌লিপি and add the words as a subtitle (window titles, README, release, Store listing);
   plan in PLAN.md 🔎 T1.20, no code until the owner decides.
+- 2026-12-13: CI green for 1.3.1 (`ad03141`, run 49071519150): 171 unit + 1 skip, mutation 35/35, every smoke check (one
+  line mic < word < › < ✕, drawn mic `#CA5010`, ‹ when open, ⇄ toggles, "আবার বলুন" in the real `App`), real Google on the
+  filtered audio (source and exe), "I eat rice.", cold start 1.84 s, 58 MB, exe 22 MB. The run before stopped in the
+  mutation check (a Bangla mutation name on the cp1252 console); the tool now prints UTF-8. App code unchanged.
