@@ -391,3 +391,7 @@ Windows-specific code actually executes.
 - 2026-12-13: Owner (plan only, "প্লানটা তুলে রাখ"): how will people who download now learn about Pro later? T1.22 in PLAN.md
   🔔: the app reads a small `update.json` every 4 days and shows a new version/Pro once (opens the page, never downloads by
   itself, no personal data); must ship before the public release. Open: own domain or GitHub file, interval. Risk R27. No code.
+- 2026-12-13: Owner: the T1.22 file goes on the owner's own domain arsolution.com (free Netlify hosting), no new domain or
+  hosting; proposed `https://arsolution.com/baklipi/update.json`. Owner asked how to open a Microsoft Store account: individual
+  account free since 2025-09 (ID + selfie, no card; company $99 once); package as MSIX (Store signs it free; EXE/MSI needs a paid
+  certificate). Notes in PLAN.md 🔔 T1.22 and phase 4. Open: interval, About link. No code.
