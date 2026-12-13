@@ -395,3 +395,6 @@ Windows-specific code actually executes.
   hosting; proposed `https://arsolution.com/baklipi/update.json`. Owner asked how to open a Microsoft Store account: individual
   account free since 2025-09 (ID + selfie, no card; company $99 once); package as MSIX (Store signs it free; EXE/MSI needs a paid
   certificate). Notes in PLAN.md 🔔 T1.22 and phase 4. Open: interval, About link. No code.
+- 2026-12-13: Owner: free + Donate for the next 3–4 months, no Microsoft translation API until Pro (agreed; ADR-008 unchanged;
+  keep translation labelled experimental, ship T1.22 first). Updates: the Store updates its copies itself; the website shows the
+  Store link plus a direct download from GitHub Releases (not Netlify, bandwidth); direct copies learn of updates via T1.22. No code.

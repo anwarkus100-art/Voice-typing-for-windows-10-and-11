@@ -54,7 +54,10 @@
 7. **T1.22 (plan only, owner: "প্লানটা তুলে রাখ"):** the app checks a small `update.json` every 4 days and tells the user
    once about a new version or Pro (never downloads by itself). Must ship before the public release, or early users never
    hear. Owner: the file lives on the owner's own domain arsolution.com (free Netlify hosting), proposed
-   `https://arsolution.com/baklipi/update.json`. Open: 4 days, 5 days or 2 weeks; is the About link `https://arsolution.com`? Plan in PLAN.md 🔔 T1.22, risk R27.
+   `https://arsolution.com/baklipi/update.json`. Open: 4 days, 5 days or 2 weeks; is the About link `https://arsolution.com`?
+   Owner: free + Donate for the next 3–4 months, the Microsoft translation API only when Pro starts (ADR-008 unchanged).
+   Updates: Store copies update themselves; the website shows the Store link plus a direct download from GitHub Releases
+   (not Netlify: 22 MB per download would use the free credits). Plan in PLAN.md 🔔 T1.22, risk R27.
 
 ## How to continue (for Claude)
 - Follow `ENGINEERING_PROTOCOL.md`. For each task: feature note in `docs/features/<ID>.md`, task ID in the commit
