@@ -57,12 +57,14 @@
    proposed `https://arsolutionbd.com/baklipi/update.json`. Open: 4 days, 5 days or 2 weeks.
    Owner: free + Donate for the next 3–4 months, the Microsoft translation API only when Pro starts (ADR-008 unchanged).
    Updates: Store copies update themselves; the website shows the Store link plus a direct download from GitHub Releases
-   (not Netlify: 22 MB per download would use the free credits). Plan in PLAN.md 🔔 T1.22, risk R27.
+   (not Netlify: 22 MB per download would use the free credits).
+8. **T1.23 (plan only):** a bKash QR under the number in the Donate window, from a screenshot of the owner's own QR in
+   the bKash app (we never generate one). Waits for the number and the QR image. Plan in PLAN.md 💳 T1.23. Plan in PLAN.md 🔔 T1.22, risk R27.
 
 ## How to continue (for Claude)
 - Follow `ENGINEERING_PROTOCOL.md`. For each task: feature note in `docs/features/<ID>.md`, task ID in the commit
   message, CI green, CHANGELOG entry, History line in `CLAUDE.md`.
-- Next task ID: **T1.23**.
+- Next task ID: **T1.24**.
 - Rizo Reader rules also apply (see CLAUDE.md "মালিকের নিয়ম"): plan in PLAN.md before code, code only on the
   owner's word, a fix-log entry for every fix, and CLAUDE.md, PLAN.md and STATUS.md always updated together.
 - After pushing, read the CI logs. CI is the only place the Windows code runs.

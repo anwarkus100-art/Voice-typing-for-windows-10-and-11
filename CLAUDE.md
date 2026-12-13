@@ -400,3 +400,6 @@ Windows-specific code actually executes.
   Store link plus a direct download from GitHub Releases (not Netlify, bandwidth); direct copies learn of updates via T1.22. No code.
 - 2026-12-13: Owner corrected the domain: the website is `https://arsolutionbd.com` (bought, free hosting), not arsolution.com.
   It is the About link for the next version (ADR-015) and holds `update.json` (T1.22). Docs updated. No code.
+- 2026-12-13: Owner asked what Donate shows and whether a bKash QR can go under the number. T1.23 (plan only): show a
+  screenshot of the owner's own QR from the bKash app (bKash's Scan QR does Send Money; never generate our own QR), hidden
+  without the image. Waits for the number and the image. No code.
