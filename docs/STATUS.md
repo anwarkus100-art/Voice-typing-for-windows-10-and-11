@@ -48,7 +48,7 @@
    97 of 98 px (falls back to a smaller font by itself; check at 125/150 %, A27); R26 if the mic tuning feels worse.
 5. **T1.21 (next version, plan only, owner: "এই ভার্সনে না"):** rounded corners on "বাং ⇄ EN", "A&R Solution BD." bold with
    the website link, ✕ at the top-right corner while the row is open and closer to the right edge on the small bar.
-   Plan and two questions in PLAN.md 🎨 T1.21.
+   Plan in PLAN.md 🎨 T1.21; owner answered: 6 px corners, ✕ only at the top while the row is open.
 6. Done in 1.3.1 (ADR-013, ADR-014): one-line bar and orange `#CA5010` mic, "বাং ⇄ EN" (whole pill orange when on),
    microphone tuning; defaults chosen where the owner did not answer: that orange, the whole pill orange, typing blue.
 

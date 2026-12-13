@@ -373,3 +373,7 @@ Windows-specific code actually executes.
   bold with the website next to it, ✕ to the top-right corner while the row is open and further right on the small bar
   (the gap looks odd). Suggested 6 px corners drawn with Pillow, 3 px gap (Windows 11 clips round corners). Plan and two
   questions in PLAN.md 🎨 T1.21. No code.
+- 2026-12-13: Owner answered T1.21 (6 px corners; while the row is open ✕ is only at the top, not on the bar). Owner
+  asked again about a paid Pro for translation only (৳200 via bKash, first month free). Advice: possible only on an
+  official paid translation API (key on our own small server, never in the public app), as a monthly plan with a word
+  limit, not lifetime; never sell the free Google endpoint. Waiting for the owner's decision; ADR-008 unchanged. No code.
