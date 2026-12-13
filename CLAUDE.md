@@ -388,3 +388,6 @@ Windows-specific code actually executes.
   paid hosting is needed. `docs/MARKET-ANALYSIS.md` §14: Microsoft supports Bangla, $10 per million characters (100 words ≈ ৳0.72);
   suggested 1 free email (150 words) a day, plans ৳49/৳99/৳199/৳499 a month with word limits; Cloudflare Workers' free plan is
   enough for the key-holding server; a domain is optional. No code.
+- 2026-12-13: Owner (plan only, "প্লানটা তুলে রাখ"): how will people who download now learn about Pro later? T1.22 in PLAN.md
+  🔔: the app reads a small `update.json` every 4 days and shows a new version/Pro once (opens the page, never downloads by
+  itself, no personal data); must ship before the public release. Open: own domain or GitHub file, interval. Risk R27. No code.

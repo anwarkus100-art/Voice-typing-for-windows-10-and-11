@@ -51,11 +51,14 @@
    Plan in PLAN.md 🎨 T1.21; owner answered: 6 px corners, ✕ only at the top while the row is open.
 6. Done in 1.3.1 (ADR-013, ADR-014): one-line bar and orange `#CA5010` mic, "বাং ⇄ EN" (whole pill orange when on),
    microphone tuning; defaults chosen where the owner did not answer: that orange, the whole pill orange, typing blue.
+7. **T1.22 (plan only, owner: "প্লানটা তুলে রাখ"):** the app checks a small `update.json` every 4 days and tells the user
+   once about a new version or Pro (never downloads by itself). Must ship before the public release, or early users never
+   hear. Open questions: own domain or a GitHub file; 4 days, 5 days or 2 weeks. Plan in PLAN.md 🔔 T1.22, risk R27.
 
 ## How to continue (for Claude)
 - Follow `ENGINEERING_PROTOCOL.md`. For each task: feature note in `docs/features/<ID>.md`, task ID in the commit
   message, CI green, CHANGELOG entry, History line in `CLAUDE.md`.
-- Next task ID: **T1.22**.
+- Next task ID: **T1.23**.
 - Rizo Reader rules also apply (see CLAUDE.md "মালিকের নিয়ম"): plan in PLAN.md before code, code only on the
   owner's word, a fix-log entry for every fix, and CLAUDE.md, PLAN.md and STATUS.md always updated together.
 - After pushing, read the CI logs. CI is the only place the Windows code runs.
