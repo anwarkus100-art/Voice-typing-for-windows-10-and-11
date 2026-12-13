@@ -384,3 +384,7 @@ Windows-specific code actually executes.
 - 2026-12-13: Owner: translation will mostly serve office emails (10–20 a day). `docs/MARKET-ANALYSIS.md` §13: 100 words ≈
   ৳1.44; a typical employee ~৳190/month, export staff ~৳475, maximum ~৳950; suggested capped plans (৳1,000/year 5,000
   words/month, ৳200/month 12,000, ৳500/month 30,000, top-up ৳100 = 5,000) and other user groups. No code.
+- 2026-12-13: Owner asked about Microsoft's translation, cheaper Pro/Max-style tiers, a daily free amount and whether a domain or
+  paid hosting is needed. `docs/MARKET-ANALYSIS.md` §14: Microsoft supports Bangla, $10 per million characters (100 words ≈ ৳0.72);
+  suggested 1 free email (150 words) a day, plans ৳49/৳99/৳199/৳499 a month with word limits; Cloudflare Workers' free plan is
+  enough for the key-holding server; a domain is optional. No code.
