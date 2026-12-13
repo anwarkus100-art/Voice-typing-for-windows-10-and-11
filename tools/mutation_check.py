@@ -9,6 +9,8 @@ import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+# Some names hold Bangla; the Windows CI console (cp1252) cannot print it and would stop the check.
+sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace")
 
 MUTATIONS = [
     (
@@ -239,7 +241,6 @@ def main() -> int:
                 [sys.executable, "-m", "pytest", "-q", "-x", "-p", "no:cacheprovider"],
                 cwd=ROOT,
                 capture_output=True,
-                text=True,
             )
         finally:
             path.write_text(original, encoding="utf-8")
