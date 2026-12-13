@@ -377,3 +377,7 @@ Windows-specific code actually executes.
   asked again about a paid Pro for translation only (৳200 via bKash, first month free). Advice: possible only on an
   official paid translation API (key on our own small server, never in the public app), as a monthly plan with a word
   limit, not lifetime; never sell the free Google endpoint. Waiting for the owner's decision; ADR-008 unchanged. No code.
+- 2026-12-13: Owner: use Google's official translation in the future, see growth over 6 months; asked for a cost/customer
+  estimate (৳200/6 months, ৳700 or ৳1,000/year) and whether the free endpoint is forbidden. `docs/MARKET-ANALYSIS.md` §12:
+  $20 per million characters after 500k free; ~৳43/month for 3,000 words; plans need word limits; ৳1,000/year suggested;
+  no explicit "no commercial use" line found, but no permission either, so never sell it. No code.
