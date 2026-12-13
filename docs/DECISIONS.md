@@ -141,3 +141,13 @@ Owner decisions and the reasoning behind them. Changing one needs the owner's OK
   the bKash number (Donate). Not in 1.3.1. Exe name and internal ids unchanged.
 - **Needs from the owner:** ~~the website address (https)~~ `https://arsolutionbd.com` (owner, 2026-12-13) and the new bKash number.
 - **Why:** search finds the words in titles and descriptions too; a generic name alone is hard to remember or protect.
+
+## ADR-016 — Next version: teach Ctrl + Alt on the first launch and at the top of Settings (T1.24)
+- **Date:** 2026-12-13 · **Decided by:** owner ("তোমার এক নাম্বারে দুই নাম্বার দুইটা পরামর্শই গ্রহণ করলাম")
+- **Decision:** on a new user's first launch, a small welcome window with big orange [Ctrl] + [Alt] keys replaces the tray
+  notification, shown **only once** (`first_run_done`; users updating from 1.3.1 don't see it). Ctrl + Alt while it is open
+  closes it first, then listening starts. Settings gets a "শর্টকাট: Ctrl + Alt" box at the very top, bold, in the mic's
+  orange `#CA5010` (white bold text, 4.5:1). Ships with T1.20–T1.23.
+- **Why:** the notification is easy to miss (Do not disturb, gone in seconds) and the panel is hidden at start-up (ADR-011),
+  so new users did not learn the shortcut. Once only, because a repeated window annoys and the shortcut stays in Settings
+  and the tray menu. Orange because it is the app's own colour (mic, বাং ⇄ EN).

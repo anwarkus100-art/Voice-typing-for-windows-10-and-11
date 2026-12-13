@@ -412,3 +412,5 @@ Windows-specific code actually executes.
   "Ctrl + Alt" bold and in colour at the very top. T1.24 (plan only, PLAN.md ⌨️): a first-launch welcome window with big
   orange [Ctrl] + [Alt] keys instead of the easy-to-miss tray notification (Ctrl + Alt while it is open closes it first,
   risk R28), and a "শর্টকাট: Ctrl + Alt" box at the top of Settings in the mic's orange. Two questions open. No code.
+- 2026-12-13: Owner accepted both T1.24 suggestions (ADR-016): the welcome window only on the first launch, the keys in the
+  mic's orange `#CA5010`. Plan complete; code with the next version on "বানাও".

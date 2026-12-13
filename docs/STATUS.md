@@ -63,8 +63,8 @@
    চলবে।" (owner). Waits for the number and the QR image. Plan in PLAN.md 💳 T1.23. Full next-version list: PLAN.md 📋. Plan in PLAN.md 🔔 T1.22, risk R27.
 9. **T1.24 (plan only, next version):** teach the shortcut at once: on first launch a small welcome window with big orange
    [Ctrl] + [Alt] keys instead of the easy-to-miss tray notification (Ctrl + Alt while it is open closes it first), and a
-   bold orange "শর্টকাট: Ctrl + Alt" box at the very top of Settings. Plan in PLAN.md ⌨️ T1.24, risk R28. Two questions
-   for the owner: welcome only on the first launch (suggested) or until Ctrl + Alt is used once; orange like the mic (suggested).
+   bold orange "শর্টকাট: Ctrl + Alt" box at the very top of Settings. Plan in PLAN.md ⌨️ T1.24, risk R28. Owner accepted
+   both suggestions (ADR-016): the welcome window only on the first launch, keys in the mic's orange `#CA5010`. Code on "বানাও".
 
 ## How to continue (for Claude)
 - Follow `ENGINEERING_PROTOCOL.md`. For each task: feature note in `docs/features/<ID>.md`, task ID in the commit
