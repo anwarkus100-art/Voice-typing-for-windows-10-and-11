@@ -369,3 +369,7 @@ Windows-specific code actually executes.
 - 2026-12-13: Owner: tagline, website link and bKash number go into the next version together, not 1.3.1 ("এইবার থাক";
   ADR-015, T1.20 accepted). Waiting for the website address and the bKash number; no code. Asked what is left: laptop
   test A1–A56, the two values, release (audit, PR, tag), then Microsoft Store.
+- 2026-12-13: Owner (plan only, next version, "এই ভার্সনে না"): T1.21: round the corners of "বাং ⇄ EN", "A&R Solution BD."
+  bold with the website next to it, ✕ to the top-right corner while the row is open and further right on the small bar
+  (the gap looks odd). Suggested 6 px corners drawn with Pillow, 3 px gap (Windows 11 clips round corners). Plan and two
+  questions in PLAN.md 🎨 T1.21. No code.

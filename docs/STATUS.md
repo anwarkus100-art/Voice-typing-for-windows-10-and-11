@@ -46,13 +46,16 @@
    Releases). Then phase 4 (Microsoft Store + promotion, ADR-007). No Pro, no offline engine (ADR-008).
 4. Watch only: PLAN.md 🐞 খ-4 (hold 0.4 s for Bijoy users) if the owner sees the problem; "ক্লিক করে বলুন" with "EN" uses
    97 of 98 px (falls back to a smaller font by itself; check at 125/150 %, A27); R26 if the mic tuning feels worse.
-5. Done in 1.3.1 (ADR-013, ADR-014): one-line bar and orange `#CA5010` mic, "বাং ⇄ EN" (whole pill orange when on),
+5. **T1.21 (next version, plan only, owner: "এই ভার্সনে না"):** rounded corners on "বাং ⇄ EN", "A&R Solution BD." bold with
+   the website link, ✕ at the top-right corner while the row is open and closer to the right edge on the small bar.
+   Plan and two questions in PLAN.md 🎨 T1.21.
+6. Done in 1.3.1 (ADR-013, ADR-014): one-line bar and orange `#CA5010` mic, "বাং ⇄ EN" (whole pill orange when on),
    microphone tuning; defaults chosen where the owner did not answer: that orange, the whole pill orange, typing blue.
 
 ## How to continue (for Claude)
 - Follow `ENGINEERING_PROTOCOL.md`. For each task: feature note in `docs/features/<ID>.md`, task ID in the commit
   message, CI green, CHANGELOG entry, History line in `CLAUDE.md`.
-- Next task ID: **T1.21**.
+- Next task ID: **T1.22**.
 - Rizo Reader rules also apply (see CLAUDE.md "মালিকের নিয়ম"): plan in PLAN.md before code, code only on the
   owner's word, a fix-log entry for every fix, and CLAUDE.md, PLAN.md and STATUS.md always updated together.
 - After pushing, read the CI logs. CI is the only place the Windows code runs.
