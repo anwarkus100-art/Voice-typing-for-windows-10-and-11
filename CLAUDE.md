@@ -23,7 +23,7 @@ where helpful.
 
 ## Start here in a new session
 Read `docs/STATUS.md` (done / not done / next task ID), then this file and `PLAN.md`.
-The agreed list for the next version (T1.20–T1.23, website `https://arsolutionbd.com`, update check every 7 days, bKash
+The agreed list for the next version (T1.20–T1.24, website `https://arsolutionbd.com`, update check every 7 days, bKash
 QR, "ডোনেট না করলেও…" text) is at the top of `PLAN.md` (📋); business numbers are in `docs/MARKET-ANALYSIS.md` §12–14.
 
 ## Engineering protocol (owner's standard, same as RxHisab, D20)
@@ -408,3 +408,7 @@ Windows-specific code actually executes.
 - 2026-12-13: Owner: Donate text "ডোনেট না করলেও অ্যাপের সব কিছু আগের মতোই চলবে।" (was "দান…"), update check every 7 days
   ("এত তাড়াহুড়া নাই"). Owner will clear the chat, so the full next-version list (T1.20–T1.23) is now at the top of
   PLAN.md (📋) and pointed to from "Start here". All saved; no code.
+- 2026-12-13: Owner (next version): new users must learn at once that Ctrl + Alt starts listening, and Settings must show
+  "Ctrl + Alt" bold and in colour at the very top. T1.24 (plan only, PLAN.md ⌨️): a first-launch welcome window with big
+  orange [Ctrl] + [Alt] keys instead of the easy-to-miss tray notification (Ctrl + Alt while it is open closes it first,
+  risk R28), and a "শর্টকাট: Ctrl + Alt" box at the top of Settings in the mic's orange. Two questions open. No code.

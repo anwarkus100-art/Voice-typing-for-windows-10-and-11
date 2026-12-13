@@ -61,11 +61,15 @@
 8. **T1.23 (plan only):** a bKash QR under the number in the Donate window, from a screenshot of the owner's own QR in
    the bKash app (we never generate one). Text changes to "ডোনেট না করলেও অ্যাপের সব কিছু আগের মতোই
    চলবে।" (owner). Waits for the number and the QR image. Plan in PLAN.md 💳 T1.23. Full next-version list: PLAN.md 📋. Plan in PLAN.md 🔔 T1.22, risk R27.
+9. **T1.24 (plan only, next version):** teach the shortcut at once: on first launch a small welcome window with big orange
+   [Ctrl] + [Alt] keys instead of the easy-to-miss tray notification (Ctrl + Alt while it is open closes it first), and a
+   bold orange "শর্টকাট: Ctrl + Alt" box at the very top of Settings. Plan in PLAN.md ⌨️ T1.24, risk R28. Two questions
+   for the owner: welcome only on the first launch (suggested) or until Ctrl + Alt is used once; orange like the mic (suggested).
 
 ## How to continue (for Claude)
 - Follow `ENGINEERING_PROTOCOL.md`. For each task: feature note in `docs/features/<ID>.md`, task ID in the commit
   message, CI green, CHANGELOG entry, History line in `CLAUDE.md`.
-- Next task ID: **T1.24**.
+- Next task ID: **T1.25**.
 - Rizo Reader rules also apply (see CLAUDE.md "মালিকের নিয়ম"): plan in PLAN.md before code, code only on the
   owner's word, a fix-log entry for every fix, and CLAUDE.md, PLAN.md and STATUS.md always updated together.
 - After pushing, read the CI logs. CI is the only place the Windows code runs.
