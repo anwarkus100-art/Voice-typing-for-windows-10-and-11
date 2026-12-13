@@ -366,3 +366,6 @@ Windows-specific code actually executes.
   line mic < word < › < ✕, drawn mic `#CA5010`, ‹ when open, ⇄ toggles, "আবার বলুন" in the real `App`), real Google on the
   filtered audio (source and exe), "I eat rice.", cold start 1.84 s, 58 MB, exe 22 MB. The run before stopped in the
   mutation check (a Bangla mutation name on the cp1252 console); the tool now prints UTF-8. App code unchanged.
+- 2026-12-13: Owner: tagline, website link and bKash number go into the next version together, not 1.3.1 ("এইবার থাক";
+  ADR-015, T1.20 accepted). Waiting for the website address and the bKash number; no code. Asked what is left: laptop
+  test A1–A56, the two values, release (audit, PR, tag), then Microsoft Store.

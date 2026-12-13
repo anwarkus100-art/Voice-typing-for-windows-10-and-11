@@ -133,3 +133,11 @@ Owner decisions and the reasoning behind them. Changing one needs the owner's OK
   the microphone audio (owner: "ব্যবহারকারীর কথার দিকে যেন ফোকাস করে মাইক্রোফোন") so fan/AC hum, knocks and DC offset
   neither trigger nor hide speech and do not reach Google. The owner's timings (1 s, 4 s,
   8 s) stay. No new package. Google's own Bangla mistakes are outside the app's control.
+
+## ADR-015 — Next version: tagline, website link and bKash number together (T1.20)
+- **Date:** 2026-12-13 · **Decided by:** owner ("তাহলে পরের ভার্সনে পরিচয়ের লাইন, ওয়েবসাইট এবং বিকাশ নাম্বার এগুলা যোগ করা যাবে, এইবার থাক")
+- **Decision:** keep the name বাক্‌লিপি and add the tagline "বাক্‌লিপি — বাংলা ভয়েস টাইপিং" (Baklipi – Bangla Voice
+  Typing for Windows) where people see or search the app; in the same version, fill in the website address (About) and
+  the bKash number (Donate). Not in 1.3.1. Exe name and internal ids unchanged.
+- **Needs from the owner:** the website address (https) and the new bKash number.
+- **Why:** search finds the words in titles and descriptions too; a generic name alone is hard to remember or protect.

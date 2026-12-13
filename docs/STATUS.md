@@ -36,19 +36,18 @@
 | Process docs | `ENGINEERING_PROTOCOL.md`, `docs/` | risk table, test plan, ADRs, CHANGELOG, release audit, feature notes |
 
 ## Not done / waiting for the owner
-1. **Acceptance test of 1.3.1 on the owner's laptop** (`docs/TEST-PLAN.md` §4, A1–A56). It blocks the release (risk R1).
-2. The bKash number for Donate: put it in `bangla_voice/support.py` `BKASH_NUMBER` (the menu item appears by itself).
-3. PLAN.md 🐞 খ-4 (hold 0.4 s for Bijoy users): later, only if the owner sees the problem.
-4. Release: `docs/RELEASE-AUDIT-v1.3.1.md`, PR to `main`, tag `v1.3.1` (puts `Baklipi.exe` on GitHub Releases).
-   Then phase 4 (Microsoft Store + promotion, ADR-007). No Pro, no offline engine (ADR-008).
-5. **The owner's website address** for Settings → About: one line, `WEBSITE_URL` in `bangla_voice/about.py` (https only;
-   the line stays hidden until then).
-6. Donate is already built (hidden); it appears when the bKash number is set.
-7. **T1.17 + T1.18 + T1.19 built in 1.3.1** (ADR-013, ADR-014): one-line bar and orange `#CA5010` mic, "বাং ⇄ EN"
-   (whole pill orange when on), microphone tuning. Defaults chosen where the owner did not answer: that orange, the whole
-   pill orange, typing state blue. Laptop tests A48–A56.
-8. **T1.20 (owner's idea, 2026-12-13, opinion only):** add "বাংলা ভয়েস টাইপিং" to the name so people searching for it find
-   the app. Suggestion in PLAN.md 🔎 T1.20 (keep বাক্‌লিপি, add the words as a subtitle everywhere); waits for the owner.
+1. **Acceptance test of 1.3.1 on the owner's laptop** (`docs/TEST-PLAN.md` §4, A1–A56; new in 1.3.1: A48–A56). It
+   blocks the release (risk R1).
+2. **Next version (ADR-015, owner: "এইবার থাক"):** tagline "বাক্‌লিপি — বাংলা ভয়েস টাইপিং" (T1.20, PLAN.md 🔎), the
+   website link in About (`WEBSITE_URL` in `bangla_voice/about.py`, https only) and the bKash number for Donate
+   (`BKASH_NUMBER` in `bangla_voice/support.py`; Donate is built and appears by itself). Waits for the owner's website
+   address and bKash number; code only on the owner's word.
+3. Release: `docs/RELEASE-AUDIT-v1.3.1.md` (or the next version's), PR to `main`, tag (puts `Baklipi.exe` on GitHub
+   Releases). Then phase 4 (Microsoft Store + promotion, ADR-007). No Pro, no offline engine (ADR-008).
+4. Watch only: PLAN.md 🐞 খ-4 (hold 0.4 s for Bijoy users) if the owner sees the problem; "ক্লিক করে বলুন" with "EN" uses
+   97 of 98 px (falls back to a smaller font by itself; check at 125/150 %, A27); R26 if the mic tuning feels worse.
+5. Done in 1.3.1 (ADR-013, ADR-014): one-line bar and orange `#CA5010` mic, "বাং ⇄ EN" (whole pill orange when on),
+   microphone tuning; defaults chosen where the owner did not answer: that orange, the whole pill orange, typing blue.
 
 ## How to continue (for Claude)
 - Follow `ENGINEERING_PROTOCOL.md`. For each task: feature note in `docs/features/<ID>.md`, task ID in the commit
