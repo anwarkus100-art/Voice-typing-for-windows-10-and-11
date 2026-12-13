@@ -23,6 +23,8 @@ where helpful.
 
 ## Start here in a new session
 Read `docs/STATUS.md` (done / not done / next task ID), then this file and `PLAN.md`.
+The agreed list for the next version (T1.20–T1.23, website `https://arsolutionbd.com`, update check every 7 days, bKash
+QR, "ডোনেট না করলেও…" text) is at the top of `PLAN.md` (📋); business numbers are in `docs/MARKET-ANALYSIS.md` §12–14.
 
 ## Engineering protocol (owner's standard, same as RxHisab, D20)
 `ENGINEERING_PROTOCOL.md` is the owner's company-wide standard. Follow it for every task:
@@ -403,3 +405,6 @@ Windows-specific code actually executes.
 - 2026-12-13: Owner asked what Donate shows and whether a bKash QR can go under the number. T1.23 (plan only): show a
   screenshot of the owner's own QR from the bKash app (bKash's Scan QR does Send Money; never generate our own QR), hidden
   without the image. Waits for the number and the image. No code.
+- 2026-12-13: Owner: Donate text "ডোনেট না করলেও অ্যাপের সব কিছু আগের মতোই চলবে।" (was "দান…"), update check every 7 days
+  ("এত তাড়াহুড়া নাই"). Owner will clear the chat, so the full next-version list (T1.20–T1.23) is now at the top of
+  PLAN.md (📋) and pointed to from "Start here". All saved; no code.

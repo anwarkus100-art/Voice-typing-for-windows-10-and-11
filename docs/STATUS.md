@@ -51,15 +51,16 @@
    Plan in PLAN.md 🎨 T1.21; owner answered: 6 px corners, ✕ only at the top while the row is open.
 6. Done in 1.3.1 (ADR-013, ADR-014): one-line bar and orange `#CA5010` mic, "বাং ⇄ EN" (whole pill orange when on),
    microphone tuning; defaults chosen where the owner did not answer: that orange, the whole pill orange, typing blue.
-7. **T1.22 (plan only, owner: "প্লানটা তুলে রাখ"):** the app checks a small `update.json` every 4 days and tells the user
+7. **T1.22 (plan only, owner: "প্লানটা তুলে রাখ"):** the app checks a small `update.json` every 7 days (owner) and tells the user
    once about a new version or Pro (never downloads by itself). Must ship before the public release, or early users never
    hear. Owner: the file lives on the owner's own domain arsolutionbd.com (free Netlify hosting; the owner first wrote arsolution.com by mistake),
-   proposed `https://arsolutionbd.com/baklipi/update.json`. Open: 4 days, 5 days or 2 weeks.
+   proposed `https://arsolutionbd.com/baklipi/update.json`. All questions answered.
    Owner: free + Donate for the next 3–4 months, the Microsoft translation API only when Pro starts (ADR-008 unchanged).
    Updates: Store copies update themselves; the website shows the Store link plus a direct download from GitHub Releases
    (not Netlify: 22 MB per download would use the free credits).
 8. **T1.23 (plan only):** a bKash QR under the number in the Donate window, from a screenshot of the owner's own QR in
-   the bKash app (we never generate one). Waits for the number and the QR image. Plan in PLAN.md 💳 T1.23. Plan in PLAN.md 🔔 T1.22, risk R27.
+   the bKash app (we never generate one). Text changes to "ডোনেট না করলেও অ্যাপের সব কিছু আগের মতোই
+   চলবে।" (owner). Waits for the number and the QR image. Plan in PLAN.md 💳 T1.23. Full next-version list: PLAN.md 📋. Plan in PLAN.md 🔔 T1.22, risk R27.
 
 ## How to continue (for Claude)
 - Follow `ENGINEERING_PROTOCOL.md`. For each task: feature note in `docs/features/<ID>.md`, task ID in the commit
