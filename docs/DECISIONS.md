@@ -120,3 +120,16 @@ Owner decisions and the reasoning behind them. Changing one needs the owner's OK
   The mic is a fixed orange instead of the Windows accent colour.
 - **Open:** which orange. Suggested `#CA5010` (Windows' own orange; the white mic keeps 4.5:1 contrast), also for the
   chosen side of the বাং/EN switch. Code only on the owner's word.
+
+## ADR-014 — Build 1.3.1: T1.17 + T1.18 + mic tuning (T1.19)
+- **Date:** 2026-12-13 · **Decided by:** owner ("আমার জন্য কোড লেখা শুরু করো এবং কমপ্লিট করে আমাকে একটা ডাউনলোড লিংক দাও…
+  মাইকে আরো টিউনিং করো… সিঙ্গেল শব্দ… আসতে চায় না, এগুলো ঠিক করা যায় কিনা দেখো")
+- **Defaults used (open questions not answered):** orange `#CA5010` (white mic, 4.5:1); the whole "বাং ⇄ EN" pill turns orange when
+  translation is on. Because the mic is now orange, the "লিখছি…" (typing) colour changes from amber to the former blue
+  `#0067c0`, so the two states stay distinguishable.
+- **T1.19 scope:** speech in the first 0.2 s is no longer lost (bug, fix log #9); more audio kept around each phrase (0.5 s
+  before, 0.4 s after); quiet phrases boosted (≤ 4×, never clipped) and short ones padded to 1.2 s before they go to Google;
+  a 2 s "আবার বলুন" on the panel when Google understood nothing in at least 0.3 s of speech; a 100 Hz high-pass filter on
+  the microphone audio (owner: "ব্যবহারকারীর কথার দিকে যেন ফোকাস করে মাইক্রোফোন") so fan/AC hum, knocks and DC offset
+  neither trigger nor hide speech and do not reach Google. The owner's timings (1 s, 4 s,
+  8 s) stay. No new package. Google's own Bangla mistakes are outside the app's control.
