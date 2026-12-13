@@ -49,16 +49,21 @@ def test_level_steps():
     assert pl.level_step(-1.0) == 0
 
 
-def test_windows_accent_colour_is_abgr():
-    assert pl.accent_from_dword(0xFFD47800) == "#0078d4"
-    assert pl.accent_from_dword(None) is None
-
-
 def test_state_colours():
-    assert pl.state_color("listening", "#123456") == "#123456"
-    assert pl.state_color("hearing", "#123456") == "#123456"
-    assert pl.state_color("processing", "#123456") == pl.PROCESSING
-    assert pl.state_color("idle", "#123456") == pl.IDLE
+    # Owner (T1.17): the mic is orange, not the Windows accent blue.
+    assert pl.MIC_COLOR == "#ca5010"
+    assert pl.state_color("listening") == pl.state_color("hearing") == pl.MIC_COLOR
+    assert pl.state_color("processing") == pl.PROCESSING
+    assert pl.state_color("idle") == pl.IDLE
+    # Typing (blue) and waiting (grey) must look different from listening (orange).
+    assert len({pl.MIC_COLOR, pl.PROCESSING, pl.IDLE}) == 3
+
+
+def test_orange_mic_keeps_a_white_readable_glyph():
+    assert pl.glyph_color(pl.MIC_COLOR) == "#ffffff"
+    assert pl.contrast("#ffffff", pl.MIC_COLOR) >= 4.5
+    assert pl.contrast("#ffffff", pl.PROCESSING) >= 4.5
+    assert pl.contrast("#000000", "#ffffff") == pytest.approx(21)
 
 
 def test_waiting_panel_has_a_word_and_does_not_animate():
@@ -99,20 +104,44 @@ def test_bar_stays_put_when_the_drawer_opens_and_closes():
             assert pl.bar_origin((x, y), 40, expanded, above) == (500, 600)
 
 
-def test_arrow_points_where_the_row_goes():
-    assert pl.arrow_points_up(expanded=False, above=True)  # closed, opens upwards
-    assert not pl.arrow_points_up(expanded=True, above=True)  # open above: points back down
-    assert not pl.arrow_points_up(expanded=False, above=False)
-    assert pl.arrow_points_up(expanded=True, above=False)
+def test_arrow_points_sideways():
+    # Owner (T1.17): › next to ✕ while the row is closed, ‹ while it is open.
+    assert pl.arrow_points_right(expanded=False)
+    assert not pl.arrow_points_right(expanded=True)
+
+
+def test_bar_is_wider_for_arrow_and_close_side_by_side():
+    assert (pl.WIDTH, pl.HEIGHT) == (240, 56)  # owner: 216 → 240, height unchanged
+
+
+def test_translate_button_turns_on_and_off_with_one_click():
+    # Owner (T1.18): "বাং ⇄ EN"; a click turns it orange and starts translating, another click stops.
+    assert pl.translate_click(on=False, available=True) is True
+    assert pl.translate_click(on=True, available=True) is False
+    # English is the spoken language: there is nothing to translate, the click does nothing.
+    assert pl.translate_click(on=False, available=False) is None
+    assert pl.translate_click(on=True, available=False) is None
 
 
 def test_drawer_words():
-    assert (pl.OUTPUT_BANGLA, pl.OUTPUT_ENGLISH) == ("বাং", "EN")
+    assert (pl.OUTPUT_BANGLA, pl.SWAP, pl.OUTPUT_ENGLISH) == ("বাং", "⇄", "EN")
     assert pl.SETTINGS_WORD == "সেটিংস"
 
 
+def test_say_it_again_is_short_and_brief():
+    assert pl.UNCLEAR_WORD == "আবার বলুন"
+    assert pl.UNCLEAR_MS == 2000
+
+
 @pytest.mark.parametrize(
-    ("fill", "glyph"), [("#0067c0", "#ffffff"), ("#000000", "#ffffff"), ("#ffff00", "#1b1b1b"), ("#ffffff", "#1b1b1b")]
+    ("fill", "glyph"),
+    [
+        ("#0067c0", "#ffffff"),
+        ("#ca5010", "#ffffff"),
+        ("#f7630c", "#1b1b1b"),
+        ("#000000", "#ffffff"),
+        ("#ffff00", "#1b1b1b"),
+    ],
 )
 def test_microphone_stays_readable_on_any_accent(fill, glyph):
     assert pl.glyph_color(fill) == glyph

@@ -65,8 +65,8 @@ def test_phrase_includes_pre_roll_and_trims_silence():
     run = Run().feed(1, QUIET).feed(1, LOUD).feed(2, QUIET)
     phrase = [ev for _, ev in run.events if ev[0] == PHRASE][0][1]
     seconds = len(phrase) / 2 / RATE
-    # 0.3 s pre-roll + 1 s speech + ~0.25 s kept silence
-    assert seconds == pytest.approx(1.55, abs=0.07)
+    # 0.5 s pre-roll + 1 s speech + ~0.4 s kept silence (T1.19)
+    assert seconds == pytest.approx(1.9, abs=0.07)
 
 
 def test_short_pause_keeps_one_phrase_long_pause_splits():
@@ -121,3 +121,41 @@ def test_bump_threshold_is_capped():
     for _ in range(100):
         seg.bump_threshold()
     assert seg.threshold == Segmenter.MAX_THRESHOLD
+
+
+# ---------- T1.19: single words (fix log #9) ----------
+def test_a_quick_word_spoken_during_calibration_is_not_lost():
+    # The user starts at once and says one short word that ends inside the first
+    # 0.2 s noise measurement. It used to be measured as "noise" and dropped.
+    run = Run().feed(CHUNK_S * 5, LOUD).feed(10, QUIET)
+    assert run.kinds() == [SPEECH, PHRASE, TIMEOUT]
+    phrase = [ev for _, ev in run.events if ev[0] == PHRASE][0]
+    assert len(phrase[1]) >= 5 * CHUNK * 2  # the word's audio is in the phrase
+    # A quiet moment in the measurement sets the threshold, not the word.
+    assert run.seg.threshold < 1000
+
+
+def test_a_soft_quick_word_does_not_become_the_noise_level():
+    # A normal-volume word filling most of the 0.2 s measurement must not be taken as the room's noise:
+    # the threshold comes from the quiet moment, so the word itself counts as speech.
+    soft = _chunk(900)
+    run = Run().feed(CHUNK_S * 4, soft).feed(CHUNK_S * 2, QUIET)
+    assert run.seg.threshold == Segmenter.ENERGY_FLOOR
+    assert run.kinds() == [SPEECH]
+    run.feed(10, QUIET)
+    assert run.kinds() == [SPEECH, PHRASE, TIMEOUT]
+
+
+def test_phrase_reports_its_voiced_seconds():
+    run = Run().feed(1, QUIET).feed(0.64, LOUD).feed(2, QUIET)
+    phrase = [ev for _, ev in run.events if ev[0] == PHRASE][0]
+    assert phrase[2] == pytest.approx(0.64, abs=0.04)
+
+
+def test_one_short_word_mid_session_keeps_room_around_it():
+    # One word to correct a mistake: ~0.3 s of speech. Google needs some silence
+    # around it, so the phrase keeps 0.5 s before and 0.4 s after.
+    run = Run().feed(1, QUIET).feed(0.3, LOUD).feed(6, QUIET)
+    assert run.kinds() == [SPEECH, PHRASE, TIMEOUT]
+    phrase = [ev for _, ev in run.events if ev[0] == PHRASE][0][1]
+    assert len(phrase) / 2 / RATE == pytest.approx(0.5 + 0.3 + 0.4, abs=0.07)

@@ -3,7 +3,30 @@
 Versions follow Semantic Versioning (`MAJOR.MINOR.PATCH`). Newest first.
 Git tag `vX.Y.Z` builds the exe and attaches it to a GitHub Release.
 
-## 1.3.0 — not released yet (waits for the owner's laptop test, `docs/TEST-PLAN.md` §4, A40–A47)
+## 1.3.1 — not released yet (waits for the owner's laptop test, `docs/TEST-PLAN.md` §4, A48–A56)
+### Changed / বদলেছে
+- The small bar is **one line**: mic on the left, then the word, then a sideways **›** and **✕** at the right. The arrow
+  shows **‹** while the extra row is open. The bar is 240 px wide (was 216) so every word still fits (T1.17, ADR-013).
+  ছোট প্যানেল এক লাইনে: বাঁয়ে মাইক, ডানে পাশের দিকের তীর (›) আর তার পাশে ✕। সারি খোলা থাকলে তীর ‹।
+- The microphone is **orange** (`#CA5010`) instead of the Windows accent blue. "লিখছি…" (typing) is now blue so it
+  still looks different (T1.17, ADR-014).
+  মাইক এখন কমলা। "লিখছি…" এর সময় নীল।
+- Translation button **বাং ⇄ EN**: one click anywhere on it turns translation on and the button turns orange; another
+  click turns it off. Still Bangla → English only (T1.18).
+  অনুবাদের বোতাম "বাং ⇄ EN": এক ক্লিকে চালু (কমলা), আবার ক্লিকে বন্ধ।
+- **Microphone tuning (T1.19):** sound below the voice (fan and AC hum, knocks on the desk) is filtered out before the
+  app listens or sends anything to Google, so the app follows your voice, not the room. More audio is kept around each
+  phrase (0.5 s before, 0.4 s after), quiet phrases are raised, and a single word gets some silence around it, which
+  helps Google with one-word corrections. If Google understood nothing in clear speech, the panel says **"আবার বলুন"**
+  for 2 s, and the microphone does not become less sensitive.
+  মাইক টিউনিং: ফ্যান বা AC এর গুমগুম শব্দ ছেঁকে ফেলা হয়, যাতে মাইক আপনার কণ্ঠের দিকে মনোযোগ দেয়। একটা শব্দ বলে ভুল
+  ঠিক করা সহজ হয়েছে। Google না বুঝলে প্যানেলে "আবার বলুন"।
+### Fixed / ঠিক করা হয়েছে
+- A word said right after Ctrl + Alt (within the first 0.2 s) was taken as background noise and lost, and it made the
+  microphone less sensitive for the rest of the session (fix log #9).
+  Ctrl + Alt চাপার সাথে সাথে বলা শব্দ হারিয়ে যেত; ঠিক করা হয়েছে।
+
+## 1.3.0 — not released (superseded by 1.3.1) (waits for the owner's laptop test, `docs/TEST-PLAN.md` §4, A40–A47)
 ### Added / যোগ হয়েছে
 - A small **› arrow** under ✕ on the panel opens one extra row; the panel itself keeps its size. The row has a
   **বাং / EN** switch (translation off/on in one click, no tray menu needed), **⚙ সেটিংস** and **? help**. The row

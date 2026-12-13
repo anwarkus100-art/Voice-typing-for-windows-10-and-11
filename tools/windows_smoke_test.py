@@ -4,8 +4,9 @@ Fatal checks: modules import, the panel window works (small, bottom-right, can b
 dragged, comes back to the corner when its saved spot is off-screen, every word fits),
 the donate window opens, the keyboard hook installs and recognises Ctrl+Alt / Enter,
 a session without a usable microphone ends cleanly instead of hanging, after a
-session the panel stays on screen, waiting, with Enter/Esc released (T1.14), and the
-› row (বাং/EN switch, ⚙, ?) and the settings window with the About section work (T1.16).
+session the panel stays on screen, waiting, with Enter/Esc released (T1.14), the
+› row (বাং ⇄ EN, ⚙, ?) and the settings window with the About section work (T1.16, T1.18),
+and the bar is one line with an orange mic, › and ✕ side by side (T1.17).
 Non-fatal (warning): clipboard and typing Bangla into a real text box, which need
 an interactive desktop that CI runners may not fully provide.
 """
@@ -83,17 +84,25 @@ def _click(panel, widget) -> None:
     panel._on_release(_Event(500, 500, widget))
 
 
+def _hex_near(rgb, color: str, tolerance: int = 10) -> bool:
+    """Tk's ``image get`` gives "r g b" or (r, g, b); is it close to ``#rrggbb``?"""
+    have = [int(v) for v in (rgb.split() if isinstance(rgb, str) else rgb)][:3]
+    want = [int(color[i : i + 2], 16) for i in (1, 3, 5)]
+    return all(abs(a - b) <= tolerance for a, b in zip(have, want, strict=True))
+
+
 @check("floating panel: small, bottom-right, draggable, all states draw, words fit")
 def _panel():
     import tkinter as tk
     import tkinter.font as tkfont
 
+    from bangla_voice import panel as panel_mod
     from bangla_voice import panel_art, winapi
     from bangla_voice import panel_layout as layout
     from bangla_voice.panel import Panel
 
     winapi.set_dpi_aware()
-    print(f"      light theme: {winapi.apps_use_light_theme()}, accent: {winapi.accent_color_dword()}")
+    print(f"      light theme: {winapi.apps_use_light_theme()}")
     print(f"      icon font: {panel_art.icon_font_path(__import__('os').environ.get('WINDIR'))}")
     root = tk.Tk()
     calls = []
@@ -123,6 +132,7 @@ def _panel():
     errors = [
         layout.split_error(m)[0] for m in (engine.MIC_ERROR, engine.NET_ERROR, engine.MIC_BUSY, engine.TRANSLATE_ERROR)
     ]
+    errors.append(layout.UNCLEAR_WORD)  # T1.19
     for badge in (False, True):
         panel.set_badge(badge)
         root.update()
@@ -135,6 +145,25 @@ def _panel():
     panel._end_flash()
     panel.set_badge(False)
     panel.set_state("listening")
+    root.update()
+
+    # T1.17: one line. › and ✕ side by side at the same height, ✕ on the far right, a gap between them.
+    arrow_x, close_x = panel.arrow.winfo_rootx(), panel.close.winfo_rootx()
+    print(
+        f"      mic x={panel.mic.winfo_rootx()}, word x={panel.title.winfo_rootx()}, › x={arrow_x}, ✕ x={close_x}, "
+        f"› y={panel.arrow.winfo_rooty()} h={panel.arrow.winfo_height()}, ✕ y={panel.close.winfo_rooty()}"
+    )
+    assert panel.mic.winfo_rootx() < panel.title.winfo_rootx() < arrow_x < close_x
+    assert panel.arrow.winfo_rooty() == panel.close.winfo_rooty(), "› and ✕ are not on one line"
+    assert panel.arrow.winfo_height() == panel.close.winfo_height()
+    assert close_x - (arrow_x + panel.arrow.winfo_width()) >= panel._px(2), "no gap between › and ✕"
+    assert panel.arrow.cget("text") == panel._glyph(panel_mod.RIGHT_GLYPH)
+    # The mic is orange (owner, T1.17): look at a pixel inside the circle, above the microphone glyph.
+    image, size = panel.mic.cget("image"), panel._px(layout.MIC_SIZE)
+    pixel = root.tk.call(image, "get", size // 2, int(size / 2 - panel_art.CIRCLE * size * 0.8))
+    print(f"      mic pixel {pixel}, want {layout.MIC_COLOR}")
+    assert _hex_near(pixel, layout.MIC_COLOR), pixel
+
     left, top, right, bottom = winapi.window_rect(panel._hwnd)
     print(f"      panel at {left},{top} size {right - left}x{bottom - top}, scale {panel.scale}")
     assert right - left == panel._px(layout.WIDTH) and bottom - top == panel._px(layout.HEIGHT)
@@ -176,7 +205,7 @@ def _panel():
         time.sleep(0.05)
     assert panel.title.cget("text") == layout.TITLES["listening"], "the error word never went away"
 
-    # T1.16: the › arrow under ✕ opens one row above the bar; the bar itself does not move.
+    # T1.16: the › arrow opens one row above the bar; the bar itself does not move; the arrow shows ‹.
     calls.clear()
     drawer = panel._px(layout.DRAWER_HEIGHT)
     _click(panel, panel.arrow)
@@ -185,15 +214,27 @@ def _panel():
     opened = winapi.window_rect(panel._hwnd)
     print(f"      row open: {opened}, bar was {(left, top, right, bottom)}")
     assert opened == (left, top - drawer, right, bottom), opened
+    assert panel.arrow.cget("text") == panel._glyph(panel_mod.LEFT_GLYPH), "the open row should show ‹"
+    print(f"      ⇄ font: {panel.swap.cget('font')}")
     needed = sum(w.winfo_reqwidth() for w in (panel.switch, panel.settings_box, panel.help)) + panel._px(16)
     print(f"      row needs {needed}px of {panel._px(layout.WIDTH)}px")
     assert needed <= panel._px(layout.WIDTH), "the row's buttons do not fit"
-    for widget in (panel.out_en, panel.out_bn, panel.gear, panel.settings_word, panel.help):
-        _click(panel, widget)
-    assert calls[1:] == [("translate", True), ("translate", False), "settings", "settings", "help"], calls
-    panel.set_translation(True)
-    panel.set_translation(False, available=False)  # English spoken: greyed out
+    # T1.18: "বাং ⇄ EN" is one button. Any part of it turns translation on (orange), the next click off.
+    _click(panel, panel.swap)
     root.update()
+    assert panel.translation_on and panel.switch.cget("bg") == layout.MIC_COLOR, panel.switch.cget("bg")
+    assert all(w.cget("bg") == layout.MIC_COLOR for w in (panel.out_bn, panel.swap, panel.out_en))
+    for widget in (panel.out_bn, panel.out_en, panel.switch, panel.gear, panel.settings_word, panel.help):
+        _click(panel, widget)
+    root.update()
+    expected = [("translate", on) for on in (True, False, True, False)] + ["settings", "settings", "help"]
+    assert calls[1:] == expected, calls
+    assert not panel.translation_on and panel.switch.cget("bg") != layout.MIC_COLOR
+    panel.set_translation(False, available=False)  # English spoken: greyed out, a click does nothing
+    calls.clear()
+    _click(panel, panel.swap)
+    root.update()
+    assert calls == [] and not panel.translation_on, calls
     _click(panel, panel.arrow)  # closes again: back to exactly the bar
     root.update()
     assert not panel.expanded and winapi.window_rect(panel._hwnd) == (left, top, right, bottom)
@@ -330,12 +371,18 @@ def _panel_stays():
         app._dispatch(("hotkey", "chord"))  # Ctrl+Alt also speaks again
         print("      step: Ctrl+Alt started a session")
         assert app.session is not None
+        # T1.19: Google understood nothing in clear speech → "আবার বলুন" on the panel, no notification.
+        from bangla_voice import panel_layout
+
+        app._dispatch(("unclear", app.session.id))
+        assert app.panel.title.cget("text") == panel_layout.UNCLEAR_WORD, app.panel.title.cget("text")
+        print("      step: say it again")
         app._dispatch(("ui", "close"))  # ✕ cancels and hides
         print("      step: closed")
         assert app.session is None and not app.panel.visible and not app.hook.capture_keys
         app.root.update()
 
-        # T1.16: the panel's বাং/EN switch changes the setting in one click (Bangla speech only).
+        # T1.16/T1.18: the panel's "বাং ⇄ EN" button changes the setting in one click (Bangla speech only).
         app._dispatch(("ui", "translate", True))
         assert app.settings["translate_en"] and app.panel.translation_on and app.panel.badge_on
         app._dispatch(("ui", "translate", False))

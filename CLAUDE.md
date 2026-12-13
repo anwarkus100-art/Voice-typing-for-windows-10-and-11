@@ -10,8 +10,10 @@ the system tray; **Ctrl + Alt** opens a small Win+H-style panel (bottom-right, d
 speaks, each phrase is typed into the focused app after a ~1 s pause, and the session ends after 4 s of
 silence, or on Enter (finish) or Esc (cancel). The panel then stays on screen, waiting: a click on its mic
 or Ctrl + Alt speaks again; only ✕ hides it (T1.14). Optional, experimental: Bangla speech → English text
-(T1.11). A › arrow under ✕ opens one row: the বাং/EN translation switch, ⚙ Settings (all options + About with
-"A&R Solution BD.") and ? Help (T1.16, 1.3.0). It behaves like Gboard voice typing.
+(T1.11). The bar is one line: orange mic, word, › and ✕ (T1.17). The › opens one row: the "বাং ⇄ EN" translation
+button (one click on/off, orange when on, T1.18), ⚙ Settings (all options + About with "A&R Solution BD.") and ? Help
+(T1.16). The microphone audio is filtered so the app follows the voice, not the room (T1.19, 1.3.1). It behaves like
+Gboard voice typing.
 Engine: Google's free web speech API. The roadmap and the reasoning behind the timings are in
 `PLAN.md`; keep its checkboxes up to date when you finish a phase item.
 
@@ -91,14 +93,15 @@ Read `docs/owner/ABOUT-ME.md` (written for the Android app Rizo Reader; where it
 | `bangla_voice/chord.py` | **Pure.** Ctrl+Alt chord state machine |
 | `bangla_voice/text_processing.py` | **Pure.** Spoken punctuation commands, spacing, Bangla digits |
 | `bangla_voice/settings.py` | **Pure.** `settings.json` load/sanitize/save, `timing_from()` |
-| `bangla_voice/engine.py` | Capture thread (mic → Segmenter) and recognition thread (Google) per session |
+| `bangla_voice/engine.py` | Capture thread (mic → voice filter → Segmenter) and recognition thread (prepared phrase → Google) per session |
+| `bangla_voice/audio_prep.py` | **Pure.** 100 Hz high-pass voice filter (every chunk), quiet-phrase boost, short-phrase padding (T1.19) |
 | `bangla_voice/google_speech.py` | Google free API request: raw PCM `audio/l16` over HTTPS, library's URL builder and parser (no FLAC) |
 | `bangla_voice/translator.py` | Bangla → English via Google Translate's free endpoint (HTTPS, stdlib `urllib`); commands applied in Bangla first |
 | `bangla_voice/winhook.py` | `WH_KEYBOARD_LL` hook: chord detection, swallows Enter/Esc during a session |
 | `bangla_voice/winapi.py` | ctypes Win32 wrappers (SendInput, window styles, mutex…); no-ops off Windows |
 | `bangla_voice/inserter.py` | `Typist` thread: clipboard paste or Unicode typing; `ForegroundTracker` |
-| `bangla_voice/panel.py` | Floating no-focus Tk panel (Win+H style, drag, theme, › row with বাং/EN, ⚙, ?); only the Tk thread calls it |
-| `bangla_voice/panel_layout.py` | **Pure.** Panel position (corner, off-screen fallback), › row geometry, click vs drag, mic/⚙ click rules, palettes, words |
+| `bangla_voice/panel.py` | Floating no-focus Tk panel (one-line bar, orange mic, drag, theme, › row with বাং ⇄ EN, ⚙, ?); only the Tk thread calls it |
+| `bangla_voice/panel_layout.py` | **Pure.** Panel position (corner, off-screen fallback), › row geometry, click vs drag, mic/⚙/⇄ click rules, colours, words |
 | `bangla_voice/about.py` | **Pure.** About texts: "A&R Solution BD.", version, privacy; `WEBSITE_URL` (https only, hidden while empty) |
 | `bangla_voice/settings_window.py` | Settings window (tray options + About + help + Donate); posts the tray's events; takes focus |
 | `bangla_voice/panel_art.py` | **Pure.** Pillow 4× supersampled microphone button (Windows icon font or drawn) |
@@ -157,8 +160,14 @@ Windows-specific code actually executes.
   on the panel for 3 s, the detail goes in a tray notification. After a session the panel stays (`idle`) until ✕
   (owner, T1.14): while idle the microphone must be closed, `hook.capture_keys` off and no animation timer running.
   The bar's size never changes (owner, T1.16): the › row grows the window above the bar (below near the top of the
-  screen) and `saved_pos` is always the bar's corner. Settings and help take focus, so while a session runs they open
+  screen) and `saved_pos` is always the bar's corner. The bar is one line, 240×56: mic · word · (EN) · › · ✕, with a
+  gap between › and ✕; the arrow is ‹ while the row is open (owner, T1.17). The mic is always `MIC_COLOR` orange
+  (not the Windows accent); typing is blue, waiting grey. Settings and help take focus, so while a session runs they open
   only after it ends (`window_click_action`); the panel itself never takes focus.
+- **Microphone audio (T1.19):** every 32 ms chunk goes through `audio_prep.HighPass` before the level and the
+  `Segmenter`; keep it cheap (pure Python, ~0.1 ms per chunk). Phrases go to Google through `engine.prepared`
+  (boost, padding). A clear phrase (≥ 0.3 s speech) that Google can't understand shows "আবার বলুন" and must not raise
+  the threshold; only short bursts count as noise. Don't change the owner's 1 s / 4 s / 8 s timings for tuning.
 - **Translation (T1.11):** only through `translator.py`, HTTPS, short timeout, off by default. Any failure types the
   Bangla (never lose speech). Apply Bangla voice commands *before* translating; don't run English commands on the
   translation ("trial period" must not become "trial .").
@@ -227,6 +236,17 @@ Windows-specific code actually executes.
 - যাচাই: আগে টেস্ট লিখে লাল দেখা (`test_a_new_session_waits_until_the_last_one_closed_the_microphone`: একসাথে ২টা
   মাইক), তারপর ঠিক করে সবুজ। mutation #19। CI smoke test (আসল `App`)। ল্যাপটপে: A39।
 - সম্পর্ক: #5 এর মতোই অগ্রাধিকার ২ (ক্র্যাশ বা ফ্রিজ নয়)। smoke test এ এখন faulthandler আর line buffering থাকে।
+
+### #9 · 2026-12-13 · Ctrl + Alt এর সাথে সাথে বলা শব্দ হারাত, মাইক কম সংবেদনশীল হতো (T1.19)
+- নির্দেশ: "কিছু সিঙ্গেল শব্দ… ওই ভুলটা আমি এডিট করে শুধু একটা সিঙ্গেল শব্দ এডিট করবো, এটা আসতে চায় না, এগুলো ঠিক করা যায় কিনা দেখো"
+- কারণ: কোড পড়ে পাওয়া। প্রথম ০.২ সেকেন্ড (৬ টুকরা) শুধু ঘরের শব্দ মাপার জন্য, কথা আছে কিনা দেখাই হতো না। একটা শব্দ বলে
+  ঠিক করতে গেলে মানুষ Ctrl + Alt চেপেই বলে, তাই শব্দটা ওই সময়ে পড়ে হারাত। মাপটা median ছিল, তাই শব্দটাই "ঘরের শব্দ" হয়ে
+  threshold বাড়িয়ে দিত, পরের কথাও ধরা কঠিন হতো।
+- ঠিক: `segmenter._end_calibration`: শান্ত মুহূর্ত (নিচের চতুর্থাংশ) থেকে মাপা, আর মাপার টুকরায় কথা থাকলে সেখান থেকেই phrase শুরু।
+  সাথে T1.19 এর বাকি টিউনিং (ছাঁকনি, আগে-পরে বেশি অডিও, ছোট শব্দে নীরবতা, "আবার বলুন")।
+- যাচাই: আগে টেস্ট লিখে লাল দেখা (`test_a_quick_word_spoken_during_calibration_is_not_lost`: শুধু "timeout"), তারপর ঠিক করে
+  সবুজ; আস্তে বলা শব্দের টেস্ট (median এর mutation এটা ধরে)। mutation ২টা। ল্যাপটপে: A52, A53।
+- সম্পর্ক: R4 (কথা শুরু/শেষ ভুল বোঝা)। নতুন ঝুঁকি R26।
 
 ## History
 - 2026-11-27: T0.01 first version (Ctrl+Shift+B, settings window). PLAN.md and CLAUDE.md added.
@@ -334,3 +354,11 @@ Windows-specific code actually executes.
 - 2026-12-12: Owner corrected T1.18 (plan only): keep the short words, replace the divider with a two-headed arrow:
   "বাং ⇄ EN" (one arrow বাং → EN, one EN → বাং); a click turns it orange and starts translating. The earlier "বাংলা ⇄
   English" reading and the dropped "সেটিংস" word are withdrawn. Plan in PLAN.md ⇄ T1.18. No code.
+- 2026-12-13: Owner: "আমার জন্য কোড লেখা শুরু করো এবং কমপ্লিট করে আমাকে একটা ডাউনলোড লিংক দাও", plus mic tuning (single-word
+  corrections often missing; "ব্যবহারকারীর কথার দিকে যেন ফোকাস করে মাইক্রোফোন"). Built 1.3.1 (ADR-014): T1.17 one-line bar
+  (240 px, mic · word · › · ✕, ‹ when open, orange `#CA5010` mic, typing blue), T1.18 one "বাং ⇄ EN" button (whole pill orange
+  when on), T1.19 (fix log #9: a word in the first 0.2 s was lost; new `audio_prep.py` with a 100 Hz voice filter, boost
+  and padding; 0.5 s/0.4 s around phrases; "আবার বলুন"). 172 unit tests, mutation 35/35, smoke and self-test extended.
+- 2026-12-13: Owner asked (opinion only) whether the app should be named "বাংলা ভয়েস টাইপিং" so people searching for it
+  find it. Suggested: keep বাক্‌লিপি and add the words as a subtitle (window titles, README, release, Store listing);
+  plan in PLAN.md 🔎 T1.20, no code until the owner decides.

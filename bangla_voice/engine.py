@@ -10,6 +10,7 @@ Events posted (all carry the session id so stale ones can be ignored):
     ("level", sid, 0.0–1.0)            microphone level for the animation
     ("text", sid, raw_text)            one recognised phrase
     ("translated", sid, english)       the same, translated (translation on, T1.11)
+    ("unclear", sid)                   Google understood nothing in clear speech: "say it again" (T1.19)
     ("capture_end", sid, reason)       "timeout" | "finish" | "cancel" | "error"
     ("error", sid, message)            message is Bangla, shown to the user
     ("done", sid)                      all phrases recognised; session over
@@ -25,8 +26,8 @@ from collections.abc import Callable
 
 import speech_recognition as sr
 
-from . import google_speech, translator
-from .segmenter import PHRASE, SPEECH, Segmenter, Timing, rms16
+from . import audio_prep, google_speech, translator
+from .segmenter import DISCARD, PHRASE, SPEECH, Segmenter, Timing, rms16
 
 log = logging.getLogger(__name__)
 
@@ -35,6 +36,9 @@ CHUNK = 512  # 32 ms per read
 REQUEST_TIMEOUT = 10  # seconds for one Google request
 TRANSLATE_TIMEOUT = 5  # seconds for one translation; on failure the Bangla is typed
 MIC_WAIT = 5.0  # seconds a new session waits for the previous one to close the microphone
+# A phrase with at least this much speech that Google could not understand was a real word said
+# unclearly, not noise: ask the user to say it again and don't make the microphone less sensitive.
+UNCLEAR_MIN_VOICED = 0.3
 
 # First line = the short word on the panel; the rest = detail for a Windows notification.
 MIC_ERROR = "মাইক নেই\nমাইক্রোফোন পাওয়া যায়নি। Settings → Privacy → Microphone চালু আছে কিনা দেখুন।"
@@ -49,6 +53,21 @@ _ids = itertools.count(1)
 # the microphone when a click on the waiting panel starts the next session (fix log #8), so only one
 # capture thread may use it at a time.
 _MIC_LOCK = threading.Lock()
+
+
+class Phrase(sr.AudioData):
+    """One phrase of microphone audio, with how many seconds of it were speech."""
+
+    def __init__(self, frame_data: bytes, sample_rate: int, sample_width: int, voiced_seconds: float) -> None:
+        super().__init__(frame_data, sample_rate, sample_width)
+        self.voiced_seconds = voiced_seconds
+
+
+def prepared(audio: sr.AudioData) -> sr.AudioData:
+    """The audio Google gets: a quiet phrase raised, a very short one padded with silence (T1.19)."""
+    if audio.sample_width != 2:
+        return audio
+    return sr.AudioData(audio_prep.prepare(audio.frame_data, audio.sample_rate), audio.sample_rate, 2)
 
 
 class Session:
@@ -121,6 +140,8 @@ class VoiceEngine:
         """Read the microphone until the session ends; return why it ended."""
         rate, width = source.SAMPLE_RATE, source.SAMPLE_WIDTH
         seg = Segmenter(CHUNK / rate, session.timing)
+        # Hum, rumble and DC offset below the voice are removed before anything else (T1.19).
+        voice = audio_prep.HighPass(rate)
         self._post(("state", session.id, "listening"))
         level_tick = 0
         while True:
@@ -129,9 +150,9 @@ class VoiceEngine:
             if session.stop_mode == "finish":
                 tail = seg.flush()
                 if tail:
-                    audio_q.put(sr.AudioData(tail, rate, width))
+                    audio_q.put(Phrase(tail, rate, width, seg.last_voiced_seconds))
                 return "finish"
-            data = source.stream.read(source.CHUNK)
+            data = voice.process(source.stream.read(source.CHUNK))
             level = rms16(data)
             if session.noise_hits:
                 session.noise_hits -= 1
@@ -140,7 +161,9 @@ class VoiceEngine:
                 if event[0] == SPEECH:
                     self._post(("state", session.id, "hearing"))
                 elif event[0] == PHRASE:
-                    audio_q.put(sr.AudioData(event[1], rate, width))
+                    audio_q.put(Phrase(event[1], rate, width, event[2]))
+                    self._post(("state", session.id, "listening"))
+                elif event[0] == DISCARD:  # a click or cough: back from "hearing" to "listening"
                     self._post(("state", session.id, "listening"))
             level_tick += 1
             if level_tick % 3 == 0:
@@ -158,9 +181,13 @@ class VoiceEngine:
                 if session.cancelled.is_set() or failed:
                     continue
                 try:
-                    text = google_speech.recognize(audio, session.language, REQUEST_TIMEOUT)
+                    text = google_speech.recognize(prepared(audio), session.language, REQUEST_TIMEOUT)
                 except sr.UnknownValueError:
-                    session.noise_hits += 1
+                    if getattr(audio, "voiced_seconds", 0.0) >= UNCLEAR_MIN_VOICED:
+                        if not session.cancelled.is_set():
+                            self._post(("unclear", session.id))
+                    else:  # a short burst nobody could understand: probably noise
+                        session.noise_hits += 1
                     continue
                 except Exception as exc:  # RequestError, OSError, IncompleteRead, bad JSON…
                     # Any failure must end the session cleanly; an escaped exception would

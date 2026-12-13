@@ -108,7 +108,7 @@ def translation_active(settings: dict) -> bool:
 
 
 def set_translation(settings: dict, on: bool) -> bool:
-    """The panel's বাং/EN switch (T1.16). Returns True if the setting changed.
+    """The panel's "বাং ⇄ EN" button (T1.16, T1.18). Returns True if the setting changed.
 
     Only for Bangla speech: with English selected there is nothing to translate, so the
     switch does nothing (the panel shows it greyed out).

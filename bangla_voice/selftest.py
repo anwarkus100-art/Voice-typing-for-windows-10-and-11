@@ -1,7 +1,8 @@
 """Diagnostics: ``Baklipi.exe --self-test <in.wav> <out.json> [language]``.
 
-Recognises a WAV file through the same code path as the app (raw PCM over
-HTTPS to Google, no FLAC encoder), translates a fixed Bangla sentence to English
+Recognises a WAV file through the same code path as the app (the voice filter
+and phrase preparation of T1.19, then raw PCM over HTTPS to Google, no FLAC
+encoder), translates a fixed Bangla sentence to English
 (T1.11), and writes the result as JSON. CI runs it on the built .exe; it also
 helps diagnose a user's machine.
 """
@@ -23,10 +24,15 @@ def run(args: list[str]) -> int:
         import speech_recognition as sr
 
         from . import google_speech
-        from .engine import REQUEST_TIMEOUT
+        from .audio_prep import HighPass
+        from .engine import REQUEST_TIMEOUT, prepared
 
         with sr.AudioFile(wav) as source:
             audio = sr.Recognizer().record(source)
+        if audio.sample_width == 2:  # what the capture thread does to every chunk (T1.19)
+            audio = sr.AudioData(HighPass(audio.sample_rate).process(audio.frame_data), audio.sample_rate, 2)
+            result["voice_filter"] = True
+        audio = prepared(audio)
         request = google_speech.build_request(audio, language)
         result["endpoint"] = google_speech.GOOGLE_ENDPOINT
         result["content_type"] = request.get_header("Content-type")

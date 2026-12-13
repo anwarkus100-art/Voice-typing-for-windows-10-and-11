@@ -10,7 +10,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 # Size at 100 % display scale (Windows "Scale" 100 %); panel.py multiplies by the DPI scale.
-WIDTH, HEIGHT = 216, 56
+WIDTH, HEIGHT = 240, 56  # 216 until 1.3.0; › and ✕ side by side need one more button (owner, T1.17)
 DRAWER_HEIGHT = 40  # the extra row that the › arrow opens (translation, settings, help; T1.16)
 MIC_SIZE = 44  # the round microphone button, including room for the "hearing" ring
 MARGIN = 16  # gap between the panel and the screen corner
@@ -23,12 +23,16 @@ TITLES = {
     "hearing": "শুনছি…",
     "processing": "লিখছি…",
 }
-# The › row (T1.16): Bangla or English output (translation off/on), settings, help.
+# The › row (T1.16): the "বাং ⇄ EN" translation button (T1.18), settings, help.
 OUTPUT_BANGLA, OUTPUT_ENGLISH = "বাং", "EN"
+SWAP = "\u21c4"  # ⇄: one arrow বাং → EN on top, one EN → বাং below (owner, T1.18)
 SETTINGS_WORD = "সেটিংস"
+# Google understood nothing in clear speech: ask once more (T1.19); shorter than an error word.
+UNCLEAR_WORD = "আবার বলুন"
+UNCLEAR_MS = 2000
 
-DEFAULT_ACCENT = "#0067c0"  # Windows 11 default blue, used when the accent colour can't be read
-PROCESSING = "#e37400"  # amber: typing what was said
+MIC_COLOR = "#ca5010"  # orange (owner, T1.17); Windows' own orange, a white mic on it keeps 4.5:1 contrast
+PROCESSING = "#0067c0"  # blue: typing what was said (amber until 1.3.0, too close to the orange mic)
 IDLE = "#8a8a8a"  # grey: not listening; click the mic to speak again
 ANIMATED_STATES = ("listening", "hearing")  # only these redraw every 50 ms; idle costs no CPU
 
@@ -129,9 +133,16 @@ def bar_origin(window: tuple[int, int], drawer_height: int, expanded: bool, abov
     return (x, y + drawer_height) if expanded and above else (x, y)
 
 
-def arrow_points_up(expanded: bool, above: bool) -> bool:
-    """The arrow points where the row will open, or back towards the bar when it is open."""
-    return expanded != above
+def arrow_points_right(expanded: bool) -> bool:
+    """The arrow next to ✕ points sideways: › while the row is closed, ‹ while it is open (owner, T1.17)."""
+    return not expanded
+
+
+def translate_click(on: bool, available: bool) -> bool | None:
+    """A click anywhere on "বাং ⇄ EN" (T1.18): translation on ↔ off, or nothing while English is spoken."""
+    if not available:
+        return None
+    return not on
 
 
 def level_step(level: float, steps: int = LEVEL_STEPS) -> int:
@@ -140,20 +151,18 @@ def level_step(level: float, steps: int = LEVEL_STEPS) -> int:
 
 
 # ---------------------------------------------------------------- colours
-def accent_from_dword(value: int | None) -> str | None:
-    """Windows stores the accent colour as 0xAABBGGRR (registry DWM\\AccentColor)."""
-    if value is None:
-        return None
-    red, green, blue = value & 0xFF, (value >> 8) & 0xFF, (value >> 16) & 0xFF
-    return f"#{red:02x}{green:02x}{blue:02x}"
-
-
-def state_color(state: str, accent: str) -> str:
+def state_color(state: str) -> str:
     if state == "processing":
         return PROCESSING
     if state == "idle":
         return IDLE
-    return accent  # listening, hearing
+    return MIC_COLOR  # listening, hearing
+
+
+def contrast(color_a: str, color_b: str) -> float:
+    """WCAG contrast ratio between two colours (1 to 21)."""
+    light, dark = sorted((_luminance(color_a), _luminance(color_b)), reverse=True)
+    return (light + 0.05) / (dark + 0.05)
 
 
 def _luminance(color: str) -> float:

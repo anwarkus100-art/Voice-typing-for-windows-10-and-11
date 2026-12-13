@@ -1,13 +1,15 @@
 """Recognition thread must always finish a session ("done"), whatever Google returns."""
 
 import http.client
+import math
 import queue
 import threading
 import time
+from array import array
 
 import speech_recognition as sr
 
-from bangla_voice import engine
+from bangla_voice import audio_prep, engine
 from bangla_voice.segmenter import Timing
 
 
@@ -175,3 +177,119 @@ def test_a_new_session_waits_until_the_last_one_closed_the_microphone(monkeypatc
             done.add(event[1])
     assert done == {first.id, second.id}, "a session never finished"
     assert _FakeMic.peak == 1, "two sessions had the microphone open at the same time"
+
+
+# ---------- T1.19: single words and voice focus ----------
+def _recognise_phrases(monkeypatch, phrases, outcome, cancel=False):
+    seen = []
+
+    def fake_recognize(audio, language, timeout):
+        seen.append(audio)
+        if isinstance(outcome, BaseException):
+            raise outcome
+        return outcome
+
+    monkeypatch.setattr(engine.google_speech, "recognize", fake_recognize)
+    posted = []
+    session = engine.Session("bn-BD", Timing())
+    if cancel:
+        session.cancelled.set()
+    audio_q = queue.Queue()
+    for phrase in phrases:
+        audio_q.put(phrase)
+    audio_q.put(None)
+    engine.VoiceEngine(posted.append)._recognise(session, audio_q)
+    return posted, session, seen
+
+
+def _phrase(seconds, voiced, amplitude=1000):
+    n = int(16000 * seconds)
+    return engine.Phrase(array("h", [amplitude, -amplitude] * (n // 2)).tobytes(), 16000, 2, voiced)
+
+
+def test_a_clear_word_google_did_not_understand_asks_to_say_it_again(monkeypatch):
+    posted, session, _ = _recognise_phrases(monkeypatch, [_phrase(1.0, voiced=0.5)], sr.UnknownValueError())
+    assert ("unclear", session.id) in posted
+    # It was speech, not noise: the microphone must not get less sensitive.
+    assert session.noise_hits == 0
+
+
+def test_a_short_burst_google_did_not_understand_is_noise(monkeypatch):
+    posted, session, _ = _recognise_phrases(monkeypatch, [_phrase(1.0, voiced=0.15)], sr.UnknownValueError())
+    assert ("unclear", session.id) not in posted
+    assert session.noise_hits == 1
+
+
+def test_no_say_it_again_after_esc(monkeypatch):
+    posted, session, seen = _recognise_phrases(
+        monkeypatch, [_phrase(1.0, voiced=0.5)], sr.UnknownValueError(), cancel=True
+    )
+    assert not seen and ("unclear", session.id) not in posted
+
+
+def test_google_gets_a_short_quiet_word_padded_and_raised(monkeypatch):
+    word = _phrase(0.4, voiced=0.3, amplitude=1000)
+    posted, session, seen = _recognise_phrases(monkeypatch, [word], "ঠিক")
+    assert ("text", session.id, "ঠিক") in posted
+    sent = seen[0]
+    assert len(sent.frame_data) // 2 >= int(16000 * audio_prep.MIN_PHRASE_SECONDS)
+    samples = array("h")
+    samples.frombytes(sent.frame_data)
+    assert max(samples) == 1000 * audio_prep.MAX_GAIN
+
+
+class _ScriptedSource:
+    """A microphone that plays a script of (seconds, amplitude) once, then silence."""
+
+    SAMPLE_RATE, SAMPLE_WIDTH, CHUNK = 16000, 2, 512
+
+    def __init__(self, script):
+        self.chunks = []
+        for seconds, amplitude in script:
+            for _ in range(round(seconds / (512 / 16000))):
+                self.chunks.append(array("h", [amplitude, -amplitude] * 256).tobytes())
+        self.stream = self
+
+    def read(self, size):
+        return self.chunks.pop(0) if self.chunks else bytes(2 * size)
+
+
+def test_a_click_puts_the_panel_back_to_listening(monkeypatch):
+    posted = []
+    eng = engine.VoiceEngine(posted.append)
+    session = engine.Session("bn-BD", Timing(initial_timeout=3.0))
+    source = _ScriptedSource([(1.0, 0), (0.064, 3000)])  # silence, then a 64 ms click
+    audio_q = queue.Queue()
+    assert eng._listen(session, source, audio_q) == "timeout"
+    states = [e[2] for e in posted if e[0] == "state"]
+    assert states == ["listening", "hearing", "listening"]
+    assert audio_q.empty()  # nothing went to Google
+
+
+def test_capture_removes_hum_before_detecting_speech(monkeypatch):
+    # A steady 50 Hz hum (fan, mains) must not count as speech. Without the filter the hum is louder
+    # than the capped threshold and the panel would show "hearing" for ever.
+    posted = []
+    eng = engine.VoiceEngine(posted.append)
+    session = engine.Session("bn-BD", Timing(initial_timeout=2.0))
+
+    class Hum:
+        SAMPLE_RATE, SAMPLE_WIDTH, CHUNK = 16000, 2, 512
+
+        def __init__(self):
+            self.stream = self
+            self.i = 0
+
+        def read(self, size):
+            if self.i > 16000 * 4:  # safety stop: the test must end even if the hum counts as speech
+                session.stop_mode = "cancel"
+            out = array("h")
+            for _ in range(size):
+                out.append(int(1500 * math.sin(2 * math.pi * 50 * self.i / 16000)))
+                self.i += 1
+            return out.tobytes()
+
+    audio_q = queue.Queue()
+    assert eng._listen(session, Hum(), audio_q) == "timeout"
+    assert "hearing" not in [e[2] for e in posted if e[0] == "state"]
+    assert audio_q.empty()

@@ -21,7 +21,7 @@ from dataclasses import dataclass
 
 # Event kinds returned by Segmenter.feed()
 SPEECH = "speech"  # speech started (for the UI)
-PHRASE = "phrase"  # payload: raw PCM bytes of one complete phrase
+PHRASE = "phrase"  # payload: raw PCM bytes of one complete phrase, seconds of speech in it
 DISCARD = "discard"  # a too-short noise burst (click, cough) was dropped
 TIMEOUT = "timeout"  # nobody spoke for long enough: end the session
 
@@ -32,10 +32,10 @@ class Timing:
     silence_timeout: float = 4.0  # silence after the last speech that ends the session
     initial_timeout: float = 8.0  # how long to wait for the first word
     max_phrase_seconds: float = 20.0  # force-cut very long phrases (API limit)
-    pre_roll_seconds: float = 0.3  # audio kept from before speech start
+    pre_roll_seconds: float = 0.5  # audio kept from before speech start (soft first sounds; T1.19)
     min_speech_seconds: float = 0.12  # shorter voiced bursts are noise
     calibration_seconds: float = 0.2  # measure background noise at the start
-    trailing_silence_kept: float = 0.25  # silence kept at the end of a phrase
+    trailing_silence_kept: float = 0.4  # silence kept at the end of a phrase (soft last sounds; T1.19)
 
 
 def rms16(data: bytes) -> float:
@@ -63,6 +63,7 @@ class Segmenter:
         self.elapsed = 0.0
         self.finished = False
         self.heard_speech = False
+        self.last_voiced_seconds = 0.0  # speech in the last phrase that was closed
 
         self._calibration_chunks = max(1, round(timing.calibration_seconds / chunk_seconds))
         self._calibration: list[float] = []
@@ -88,9 +89,7 @@ class Segmenter:
             self._calibration.append(level)
             self._pre_roll.append(chunk)
             if len(self._calibration) == self._calibration_chunks:
-                # Median noise level; capped in case the user already speaks.
-                noise = sorted(self._calibration)[len(self._calibration) // 2]
-                self.threshold = max(self.ENERGY_FLOOR, min(noise * self.RATIO, self.CALIBRATION_CAP))
+                return self._end_calibration()
             return []
 
         speech = level > self.threshold
@@ -135,6 +134,24 @@ class Segmenter:
         self.threshold = min(self.threshold * factor, self.MAX_THRESHOLD)
 
     # ---------- internals ----------
+    def _end_calibration(self) -> list[tuple]:
+        levels = self._calibration
+        # A quiet moment (lower quarter), not the median: a word said at once
+        # must not be measured as background noise (fix log #9). Capped in case
+        # the user talks through the whole measurement.
+        noise = sorted(levels)[len(levels) // 4]
+        self.threshold = max(self.ENERGY_FLOOR, min(noise * self.RATIO, self.CALIBRATION_CAP))
+        voiced = [level > self.threshold for level in levels]
+        if not any(voiced):
+            return []
+        # The user already spoke: the phrase starts with the measured audio.
+        self._phrase = list(self._pre_roll)
+        self._pre_roll.clear()
+        self._phrase_chunks = len(self._phrase)
+        self._voiced = sum(voiced)
+        self._silent_run = len(voiced) - 1 - max(i for i, v in enumerate(voiced) if v)
+        return [(SPEECH,)]
+
     def _adapt(self, level: float) -> None:
         target = level * self.RATIO
         self.threshold = self.threshold * self._damping + target * (1 - self._damping)
@@ -157,6 +174,7 @@ class Segmenter:
         if drop:
             chunks = chunks[: len(chunks) - drop]
         voiced_seconds = self._voiced * self.chunk_seconds
+        self.last_voiced_seconds = voiced_seconds
         silent_seconds = self._silent_run * self.chunk_seconds
         self._phrase = None
         self._phrase_chunks = self._voiced = self._silent_run = 0
@@ -164,4 +182,4 @@ class Segmenter:
             return (DISCARD,)
         self._last_speech_at = self.elapsed - silent_seconds
         self.heard_speech = True
-        return (PHRASE, b"".join(chunks))
+        return (PHRASE, b"".join(chunks), voiced_seconds)

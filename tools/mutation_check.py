@@ -161,6 +161,66 @@ MUTATIONS = [
         "return (x, y + drawer_height) if expanded and above else (x, y)",
         "return (x, y)",
     ),
+    (
+        "a word said at once is lost in the noise measurement (T1.19, fix log #9)",
+        "bangla_voice/segmenter.py",
+        "        if not any(voiced):\n            return []",
+        "        if True:\n            return []",
+    ),
+    (
+        "noise measured from the median again: a quick word raises the threshold (fix log #9)",
+        "bangla_voice/segmenter.py",
+        "noise = sorted(levels)[len(levels) // 4]",
+        "noise = sorted(levels)[len(levels) // 2]",
+    ),
+    (
+        "a lone short word gets no silence around it (T1.19)",
+        "bangla_voice/audio_prep.py",
+        "    if have >= want:\n        return pcm",
+        "    if True:\n        return pcm",
+    ),
+    (
+        "a quiet phrase is amplified without a limit (T1.19)",
+        "bangla_voice/audio_prep.py",
+        "gain = min(MAX_GAIN, TARGET_PEAK / peak)",
+        "gain = TARGET_PEAK / peak",
+    ),
+    (
+        "the voice filter state is lost between chunks: clicks every 32 ms (T1.19)",
+        "bangla_voice/audio_prep.py",
+        "        self._x1, self._x2, self._y1, self._y2 = x1, x2, y1, y2",
+        "        pass",
+    ),
+    (
+        "the microphone hears hum and rumble again: no voice filter (T1.19)",
+        "bangla_voice/engine.py",
+        "data = voice.process(source.stream.read(source.CHUNK))",
+        "data = source.stream.read(source.CHUNK)",
+    ),
+    (
+        "a clear word Google missed makes the mic less sensitive, no 'আবার বলুন' (T1.19)",
+        "bangla_voice/engine.py",
+        'if getattr(audio, "voiced_seconds", 0.0) >= UNCLEAR_MIN_VOICED:',
+        "if False:",
+    ),
+    (
+        "the arrow next to ✕ points the wrong way (T1.17)",
+        "bangla_voice/panel_layout.py",
+        "    return not expanded",
+        "    return expanded",
+    ),
+    (
+        "the mic is the old blue, not orange (T1.17)",
+        "bangla_voice/panel_layout.py",
+        'MIC_COLOR = "#ca5010"',
+        'MIC_COLOR = "#0067c0"',
+    ),
+    (
+        "বাং ⇄ EN turns on translation for English speech (T1.18)",
+        "bangla_voice/panel_layout.py",
+        "    if not available:\n        return None\n    return not on",
+        "    return not on",
+    ),
 ]
 
 

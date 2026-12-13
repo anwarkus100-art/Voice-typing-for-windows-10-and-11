@@ -1,13 +1,14 @@
 """The small floating voice panel, styled like Windows' own voice typing (Win + H).
 
 * A rounded bar (Windows 11) that follows the Windows Light/Dark app theme.
-* A smooth round microphone button in the Windows accent colour (``panel_art``).
-* One short word ("বলুন…", "শুনছি…", "লিখছি…", or an error word) and a ✕.
+* One line (owner, T1.17): a smooth round orange microphone (``panel_art``), one short word
+  ("বলুন…", "শুনছি…", "লিখছি…", or an error word), then a sideways › and ✕ at the right.
 * After a session it stays on screen, waiting ("ক্লিক করে বলুন", grey mic): a click on
   the mic speaks again. Only ✕ hides it (owner, T1.14). Waiting costs no CPU.
 * A small "EN" shows when Bangla → English translation is on (T1.11).
-* A › arrow under ✕ opens one extra row (T1.16): the বাং/EN switch (translation off/on),
-  ⚙ Settings and ? Help. The bar itself keeps its size and never moves when the row opens.
+* The › arrow opens one extra row (T1.16): the "বাং ⇄ EN" button (one click turns
+  translation on, orange; another turns it off; T1.18), ⚙ Settings and ? Help. The arrow
+  then shows ‹. The bar itself keeps its size and never moves when the row opens.
 * Opens at the bottom-right corner; the user can drag it anywhere and it
   opens there next time (``on_moved`` saves the spot).
 * Recognised text is never shown here; it only appears in the user's app.
@@ -32,10 +33,11 @@ from . import panel_layout as layout
 FONT = "Nirmala UI" if sys.platform == "win32" else "TkDefaultFont"
 ICON_FONTS = ("Segoe Fluent Icons", "Segoe MDL2 Assets")
 CLOSE_GLYPH = "\ue711"  # "Cancel" (✕) in the Windows icon fonts
-UP_GLYPH, DOWN_GLYPH = "\ue70e", "\ue70d"  # "ChevronUp", "ChevronDown"
+RIGHT_GLYPH, LEFT_GLYPH = "\ue76c", "\ue76b"  # "ChevronRight", "ChevronLeft"
 GEAR_GLYPH = "\ue713"  # "Setting"
 HELP_GLYPH = "\ue897"  # "Help"
-FALLBACK_GLYPHS = {CLOSE_GLYPH: "✕", UP_GLYPH: "▴", DOWN_GLYPH: "▾", GEAR_GLYPH: "⚙", HELP_GLYPH: "?"}
+FALLBACK_GLYPHS = {CLOSE_GLYPH: "✕", RIGHT_GLYPH: "›", LEFT_GLYPH: "‹", GEAR_GLYPH: "⚙", HELP_GLYPH: "?"}
+SYMBOL_FONTS = ("Segoe UI Symbol", "Segoe UI")  # have the ⇄ arrows; Nirmala UI may not
 ANIMATE_MS = 50
 FLASH_MS = 3000  # an error word stays this long, then the normal word comes back
 TITLE_SIZES = (11, 10, 9)  # largest Bangla font size whose word still fits the panel
@@ -78,9 +80,8 @@ class Panel:
         self._x = self._y = 0
         self._press: tuple[int, int, int, int] | None = None  # pointer x, y and window x, y at press
         self._dragging = False
-        self._theme: tuple[bool, str] | None = None
+        self._light: bool | None = None  # the Windows app theme the panel was last painted for
         self._palette = layout.DARK
-        self._accent = layout.DEFAULT_ACCENT
         self._font_path = panel_art.icon_font_path(os.environ.get("WINDIR")) if winapi.IS_WINDOWS else None
 
         root.title("Baklipi")
@@ -89,35 +90,40 @@ class Panel:
 
         families = set(tkfont.families(root))
         self._icon_family = next((name for name in ICON_FONTS if name in families), None)
+        symbol_family = next((name for name in SYMBOL_FONTS if name in families), FONT)
         width, height = self._size()
         drawer_height = self._px(layout.DRAWER_HEIGHT)
 
-        # The bar: mic · word · (EN) · ✕ over ›. Its size never changes (owner, T1.16).
+        # The bar, one line (owner, T1.17): mic · word · (EN) · › · ✕. Its size never changes (T1.16).
         self.bar = tk.Frame(root, width=width, height=height, bd=0, highlightthickness=0)
         self.bar.grid_propagate(False)
         self.mic = tk.Label(self.bar, bd=0, highlightthickness=0, cursor="hand2")
-        self.mic.grid(row=0, column=0, rowspan=2, padx=(self._px(6), self._px(4)), pady=self._px(6))
+        self.mic.grid(row=0, column=0, padx=(self._px(6), self._px(4)), pady=self._px(6))
         self._title_fonts = [tkfont.Font(root, family=FONT, size=size) for size in TITLE_SIZES]
         self.title = tk.Label(self.bar, text="", font=self._title_fonts[0], anchor="w")
-        self.title.grid(row=0, column=1, rowspan=2, sticky="we")
+        self.title.grid(row=0, column=1, sticky="we")
         self.badge = tk.Label(self.bar, text="EN", font=(FONT, 8, "bold"), bd=0, padx=self._px(3))
+        # › and ✕ side by side, the same height, with a small gap so ✕ is not hit by mistake (R24).
+        button_pad = self._px(12)
+        self.arrow = self._icon_label(self.bar, RIGHT_GLYPH)
+        self.arrow.grid(row=0, column=3, sticky="nsew", padx=(0, self._px(3)), pady=button_pad)
         self.close = self._icon_label(self.bar, CLOSE_GLYPH)
-        self.close.grid(row=0, column=3, sticky="nsew", padx=(0, self._px(8)), pady=(self._px(6), 0))
-        self.arrow = self._icon_label(self.bar, UP_GLYPH)
-        self.arrow.grid(row=1, column=3, sticky="nsew", padx=(0, self._px(8)), pady=(0, self._px(6)))
+        self.close.grid(row=0, column=4, sticky="nsew", padx=(0, self._px(8)), pady=button_pad)
         self.bar.columnconfigure(1, weight=1)
         self.bar.rowconfigure(0, weight=1)
-        self.bar.rowconfigure(1, weight=1)
 
-        # The row the arrow opens: [বাং | EN] · ⚙ সেটিংস · ?
+        # The row the arrow opens: বাং ⇄ EN · ⚙ সেটিংস · ?
         self.drawer = tk.Frame(root, width=width, height=drawer_height, bd=0, highlightthickness=0)
         self.drawer.grid_propagate(False)
         self.drawer_line = tk.Frame(self.drawer, height=1, bd=0, highlightthickness=0)
+        # One button (T1.18): a click anywhere on it turns translation on (orange) or off.
         self.switch = tk.Frame(self.drawer, bd=0, highlightthickness=0, cursor="hand2")
         self.out_bn = tk.Label(self.switch, text=layout.OUTPUT_BANGLA, font=(FONT, 9, "bold"), cursor="hand2")
+        self.swap = tk.Label(self.switch, text=layout.SWAP, font=(symbol_family, 10), cursor="hand2")
         self.out_en = tk.Label(self.switch, text=layout.OUTPUT_ENGLISH, font=(FONT, 9, "bold"), cursor="hand2")
-        for label in (self.out_bn, self.out_en):
-            label.pack(side="left", padx=self._px(2), pady=self._px(2), ipadx=self._px(6))
+        self.out_bn.pack(side="left", padx=(self._px(8), 0), pady=self._px(3))
+        self.swap.pack(side="left", padx=self._px(4), pady=self._px(3))
+        self.out_en.pack(side="left", padx=(0, self._px(8)), pady=self._px(3))
         self.switch.grid(row=0, column=0, padx=(self._px(10), 0))
         self.settings_box = tk.Frame(self.drawer, bd=0, highlightthickness=0, cursor="hand2")
         self.gear = self._icon_label(self.settings_box, GEAR_GLYPH, width=2)
@@ -134,20 +140,19 @@ class Panel:
 
         # A release on one of these widgets is a click (if the press did not turn into a drag).
         settings_parts = (self.settings_box, self.gear, self.settings_word)
+        switch_parts = (self.switch, self.out_bn, self.swap, self.out_en)
         self._clicks: dict[tk.Misc, Callable[[], None]] = {
             self.mic: lambda: self.on_mic(),
             self.close: lambda: self.on_close(),
             self.arrow: self.toggle_drawer,
-            self.out_bn: lambda: self.on_translate(False),
-            self.out_en: lambda: self.on_translate(True),
-            self.switch: lambda: self.on_translate(not self.translation_on),
             self.help: lambda: self.on_help(),
+            **dict.fromkeys(switch_parts, self.toggle_translation),
             **dict.fromkeys(settings_parts, lambda: self.on_settings()),
         }
         hover_groups = {
             "close": (self.close,),
             "arrow": (self.arrow,),
-            "switch": (self.switch, self.out_bn, self.out_en),
+            "switch": switch_parts,
             "settings": settings_parts,
             "help": (self.help,),
         }
@@ -199,13 +204,12 @@ class Panel:
 
     # ------------------------------------------------------------ theme
     def _apply_theme(self) -> None:
-        """Follow Windows' Light/Dark app mode and accent colour (checked each time the panel opens)."""
+        """Follow Windows' Light/Dark app mode (checked each time the panel opens). The mic is always orange."""
         light = winapi.apps_use_light_theme()
-        accent = layout.accent_from_dword(winapi.accent_color_dword()) or layout.DEFAULT_ACCENT
-        if self._theme == (light, accent):
+        if self._light == light:
             return
-        self._theme = (light, accent)
-        self._palette, self._accent = layout.palette(light), accent
+        self._light = light
+        self._palette = layout.palette(light)
         pal = self._palette
         for frame in (self.root, self.bar, self.drawer):
             frame.configure(bg=pal.bg)
@@ -260,7 +264,7 @@ class Panel:
 
     # ------------------------------------------------------------ the › row (T1.16)
     def _layout_rows(self) -> None:
-        """Put the row above or below the bar (or hide it), and point the arrow the right way."""
+        """Put the row above or below the bar (or hide it), and show › or ‹."""
         self.bar.grid_forget()
         self.drawer.grid_forget()
         bar_row = 0
@@ -271,8 +275,8 @@ class Panel:
             line_y, anchor = (1.0, "sw") if self._above else (0.0, "nw")
             self.drawer_line.place(relx=0, rely=line_y, relwidth=1, anchor=anchor)
         self.bar.grid(row=bar_row, column=0)
-        up = layout.arrow_points_up(self.expanded, self._above)
-        self.arrow.config(text=self._glyph(UP_GLYPH if up else DOWN_GLYPH))
+        right = layout.arrow_points_right(self.expanded)
+        self.arrow.config(text=self._glyph(RIGHT_GLYPH if right else LEFT_GLYPH))
 
     def set_expanded(self, expanded: bool) -> None:
         """Open or close the › row (also used at start-up with the saved choice)."""
@@ -297,8 +301,16 @@ class Panel:
         self.set_expanded(not self.expanded)
         self.on_drawer(self.expanded)
 
+    def toggle_translation(self) -> None:
+        """A click on "বাং ⇄ EN": the button turns orange (or back) at once; the app saves the choice."""
+        new = layout.translate_click(self.translation_on, self.translation_available)
+        if new is None:  # English is spoken: nothing to translate
+            return
+        self.set_translation(new, self.translation_available)
+        self.on_translate(new)
+
     def set_translation(self, on: bool, available: bool = True) -> None:
-        """Show which output the বাং/EN switch has chosen (greyed out while English is spoken)."""
+        """Show whether translation is on (orange) or off (greyed out while English is spoken)."""
         self.translation_on, self.translation_available = on, available
         self._paint_buttons()
 
@@ -322,17 +334,18 @@ class Panel:
         self.settings_box.config(bg=back("settings"))
         self.gear.config(bg=back("settings"), fg=front("settings"))
         self.settings_word.config(bg=back("settings"), fg=pal.fg)
-        # The switch is a small pill: the chosen side in the accent colour, the other one plain.
-        track = layout.mix(pal.fg, pal.bg, 0.16 if self._hover == "switch" else 0.08)
-        self.switch.config(bg=track)
-        chosen = self.out_en if self.translation_on else self.out_bn
-        for label in (self.out_bn, self.out_en):
-            if not self.translation_available:
-                label.config(bg=track, fg=pal.sub)
-            elif label is chosen:
-                label.config(bg=self._accent, fg=layout.glyph_color(self._accent))
-            else:
-                label.config(bg=track, fg=pal.fg)
+        # "বাং ⇄ EN" is one pill: orange with white words while translating (owner, T1.18), plain when off,
+        # greyed out while English is the spoken language.
+        hovered = self._hover == "switch"
+        if self.translation_on and self.translation_available:
+            fill = layout.mix("#ffffff", layout.MIC_COLOR, 0.12) if hovered else layout.MIC_COLOR
+            text = layout.glyph_color(layout.MIC_COLOR)
+        else:
+            fill = layout.mix(pal.fg, pal.bg, 0.16 if hovered and self.translation_available else 0.08)
+            text = pal.fg if self.translation_available else pal.sub
+        self.switch.config(bg=fill)
+        for label in (self.out_bn, self.swap, self.out_en):
+            label.config(bg=fill, fg=text)
 
     def _on_press(self, event: tk.Event) -> None:
         self._press = (event.x_root, event.y_root, self._x, self._y)
@@ -404,7 +417,7 @@ class Panel:
             return
         self.badge_on = on
         if on:
-            self.badge.grid(row=0, column=2, rowspan=2, sticky="e", padx=(self._px(2), self._px(2)))
+            self.badge.grid(row=0, column=2, sticky="e", padx=(self._px(2), self._px(2)))
         else:
             self.badge.grid_remove()
         self._show_title()
@@ -430,9 +443,9 @@ class Panel:
         self.title.config(text=text, font=self._title_font(text))
 
     def title_room(self) -> int:
-        """Pixels left for the word between the mic, the "EN" badge and the ✕/› column."""
+        """Pixels left for the word between the mic, the "EN" badge, › and ✕."""
         used = self._px(6) + self.mic.winfo_reqwidth() + self._px(4)
-        used += max(self.close.winfo_reqwidth(), self.arrow.winfo_reqwidth()) + self._px(8)
+        used += self.arrow.winfo_reqwidth() + self._px(3) + self.close.winfo_reqwidth() + self._px(8)
         if self.badge_on:
             used += self.badge.winfo_reqwidth() + self._px(4)
         used += self._px(4)  # the label's own padding, and a little air
@@ -467,7 +480,7 @@ class Panel:
             return
         image = self._images.get(key)
         if image is None:
-            fill = layout.state_color(self.state, self._accent)
+            fill = layout.state_color(self.state)
             ring = None if step is None else step / layout.LEVEL_STEPS
             art = panel_art.mic_button(
                 self._px(layout.MIC_SIZE),

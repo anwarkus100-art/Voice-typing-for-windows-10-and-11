@@ -21,7 +21,7 @@ from .donate import DonateWindow
 from .engine import VoiceEngine
 from .inserter import ForegroundTracker, Typist
 from .panel import Panel
-from .panel_layout import mic_click_action, split_error, window_click_action
+from .panel_layout import UNCLEAR_MS, UNCLEAR_WORD, mic_click_action, split_error, window_click_action
 from .settings_window import SettingsWindow
 from .text_processing import process_transcript, starts_with_closing_punctuation, tidy_spacing
 from .tray import Tray
@@ -47,9 +47,13 @@ HELP_TEXT = f"""{APP_NAME} ({APP_NAME_EN}): কিভাবে ব্যবহ�
 দাঁড়ি → ।   কমা → ,   প্রশ্নবোধক → ?   বিস্ময়সূচক → !
 নতুন লাইন, নতুন অনুচ্ছেদ
 
-প্যানেলের ✕ এর নিচের তীরে (›) ক্লিক করলে আরেকটা সারি খোলে:
-   বাং / EN: বাংলা বলে বাংলা লেখা, নাকি ইংরেজি লেখা (অনুবাদ, পরীক্ষামূলক)।
-   এক ক্লিকেই বদলায়; চালু থাকলে প্যানেলে "EN" দেখায়। পাঠানোর আগে অনুবাদটা পড়ে নিন।
+একটা শব্দ ঠিক করতে: ভুল শব্দটা মুছে Ctrl + Alt চাপুন, তারপর শব্দটা স্পষ্ট করে বলুন।
+প্যানেলে "আবার বলুন" দেখালে Google কথাটা বুঝতে পারেনি; আরেকবার একটু ধীরে বলুন।
+
+প্যানেলের ✕ এর পাশের তীরে (›) ক্লিক করলে আরেকটা সারি খোলে (খোলা থাকলে তীর ‹):
+   বাং ⇄ EN: এক ক্লিকে অনুবাদ চালু, বোতাম কমলা হয়: বাংলায় বললে ইংরেজি লেখা হয় (পরীক্ষামূলক)।
+   আবার ক্লিক করলে বন্ধ, বাংলাই লেখা হয়। শুধু বাংলা থেকে ইংরেজি, উল্টোটা নয়।
+   চালু থাকলে প্যানেলে "EN" দেখায়। পাঠানোর আগে অনুবাদটা পড়ে নিন।
    ⚙ সেটিংস: ভাষা, লেখার পদ্ধতি ইত্যাদি, আর "সম্পর্কে"।
 
 সেটিংস টাস্কবারের ডান কোণের মাইক আইকনে ডান-ক্লিক করেও পাওয়া যায়।
@@ -173,6 +177,8 @@ class App:
             self._type(event[2], self.session)
         elif kind == "translated":
             self._type(event[2], self.session, translated=True)
+        elif kind == "unclear":  # clear speech Google could not understand: ask once more (T1.19)
+            self.panel.flash(UNCLEAR_WORD, ms=UNCLEAR_MS)
         elif kind == "capture_end":
             if event[2] in ("timeout", "finish"):
                 self.panel.set_state("processing")
@@ -200,7 +206,7 @@ class App:
         self.panel.show("listening")
 
     def _on_panel(self, action: str, *args) -> None:
-        """Clicks on the panel: mic, ✕, and the › row's বাং/EN, ⚙ and ? (T1.16)."""
+        """Clicks on the panel: mic, ✕, and the › row's বাং ⇄ EN, ⚙ and ? (T1.16, T1.18)."""
         if action == "mic":
             self._on_mic()
         elif action == "close":
@@ -211,7 +217,7 @@ class App:
             self._open_window(action)
 
     def _set_translation(self, on: bool) -> None:
-        """The panel's বাং/EN switch: one click instead of the tray menu (owner, T1.16)."""
+        """The panel's "বাং ⇄ EN" button: one click instead of the tray menu (owner, T1.16, T1.18)."""
         if settings_mod.set_translation(self.settings, on):
             settings_mod.save(self.settings)
             self.tray.refresh()

@@ -356,11 +356,6 @@ def apps_use_light_theme() -> bool:
     return value != 0
 
 
-def accent_color_dword() -> int | None:
-    """The user's Windows accent colour as 0xAABBGGRR, or None."""
-    return _read_dword(r"Software\Microsoft\Windows\DWM", "AccentColor")
-
-
 # ---------------------------------------------------------------- misc
 CF_BITMAP = 2
 CF_DIB = 8

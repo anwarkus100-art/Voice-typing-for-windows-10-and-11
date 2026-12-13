@@ -19,6 +19,8 @@ strict = os.environ.get("STRICT_GOOGLE") == "1"
 
 if not result.get("ok") or not result.get("audio_bytes"):
     sys.exit("self-test failed: audio could not be prepared")
+if not result.get("voice_filter"):
+    sys.exit("self-test failed: the audio did not go through the app's voice filter (T1.19)")
 if not str(result.get("endpoint", "")).startswith("https://"):
     sys.exit("self-test failed: voice would be sent without HTTPS")
 if not str(result.get("content_type", "")).startswith("audio/l16"):
