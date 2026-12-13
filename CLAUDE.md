@@ -381,3 +381,6 @@ Windows-specific code actually executes.
   estimate (৳200/6 months, ৳700 or ৳1,000/year) and whether the free endpoint is forbidden. `docs/MARKET-ANALYSIS.md` §12:
   $20 per million characters after 500k free; ~৳43/month for 3,000 words; plans need word limits; ৳1,000/year suggested;
   no explicit "no commercial use" line found, but no permission either, so never sell it. No code.
+- 2026-12-13: Owner: translation will mostly serve office emails (10–20 a day). `docs/MARKET-ANALYSIS.md` §13: 100 words ≈
+  ৳1.44; a typical employee ~৳190/month, export staff ~৳475, maximum ~৳950; suggested capped plans (৳1,000/year 5,000
+  words/month, ৳200/month 12,000, ৳500/month 30,000, top-up ৳100 = 5,000) and other user groups. No code.
