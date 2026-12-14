@@ -151,3 +151,13 @@ Owner decisions and the reasoning behind them. Changing one needs the owner's OK
 - **Why:** the notification is easy to miss (Do not disturb, gone in seconds) and the panel is hidden at start-up (ADR-011),
   so new users did not learn the shortcut. Once only, because a repeated window annoys and the shortcut stays in Settings
   and the tray menu. Orange because it is the app's own colour (mic, বাং ⇄ EN).
+
+## ADR-017 — Next version: "শুনছি…" only once the microphone is really open (T1.25)
+- **Date:** 2026-12-14 · **Decided by:** owner ("১.৩.১ চলছে ল্যাপটপের নিজের মাইক চালু হচ্ছে")
+- **Facts from the owner:** the laptop runs 1.3.1 (so the calibration loss, fix log #9, is already fixed) with the built-in
+  microphone (not Bluetooth), so the lost first word comes from the time `PyAudio()` and the mic need to open each session.
+- **Decision:** after Ctrl + Alt the panel shows a grey mic and **"চালু হচ্ছে…"** until the first audio arrives, then the
+  orange mic and "শুনছি…" (the word "বলুন…" goes). One `PyAudio()` is kept from start-up and re-created on failure; the
+  microphone itself stays closed while idle. Each session logs "mic open in N ms". Ships with T1.20–T1.24.
+- **Why:** the panel must never invite speech before the app can hear it; keeping the mic always open was rejected
+  (privacy light always on, battery).

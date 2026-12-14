@@ -419,3 +419,5 @@ Windows-specific code actually executes.
   opens the mic in another thread (~0.1–0.5 s, 1–3 s on Bluetooth). T1.25 (plan only, PLAN.md 🎙️): grey "একটু দাঁড়ান…"
   until the first audio, then orange "শুনছি…"; keep one `PyAudio()` from start-up (mic still closed when idle, re-create
   on failure, risk R29); log "mic open in N ms". Three questions open. No code.
+- 2026-12-14: Owner answered T1.25 (ADR-017): 1.3.1 on the laptop, its built-in mic, and the waiting word "চালু হচ্ছে…"
+  (grey mic until the first audio, then orange "শুনছি…"). Plan complete; code with the next version on "বানাও".

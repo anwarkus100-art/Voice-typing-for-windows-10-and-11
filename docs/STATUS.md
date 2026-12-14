@@ -69,8 +69,9 @@
    Cause (from the code): the panel says "বলুন…" before the microphone is open; each session runs `PyAudio()` (device
    scan) and opens the mic in another thread (~0.1–0.5 s, 1–3 s on Bluetooth). Plan: grey "একটু দাঁড়ান…" until the first
    audio arrives, then orange "শুনছি…"; one `PyAudio()` kept from start-up (mic still closed when idle) with a re-create
-   on failure; "mic open in N ms" in `app.log`. Plan in PLAN.md 🎙️ T1.25, risk R29. Questions: version on the laptop,
-   built-in mic or headset, the word "একটু দাঁড়ান…".
+   on failure; "mic open in N ms" in `app.log`. Plan in PLAN.md 🎙️ T1.25, risk R29. Owner answered (ADR-017): 1.3.1, the
+   laptop's built-in mic (so the delay is mostly `PyAudio()` + opening the mic), and the waiting word is "চালু হচ্ছে…"
+   (not "একটু দাঁড়ান…"). Code on "বানাও".
 
 ## How to continue (for Claude)
 - Follow `ENGINEERING_PROTOCOL.md`. For each task: feature note in `docs/features/<ID>.md`, task ID in the commit
