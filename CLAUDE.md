@@ -23,7 +23,7 @@ where helpful.
 
 ## Start here in a new session
 Read `docs/STATUS.md` (done / not done / next task ID), then this file and `PLAN.md`.
-The agreed list for the next version (T1.20–T1.24, website `https://arsolutionbd.com`, update check every 7 days, bKash
+The agreed list for the next version (T1.20–T1.25, website `https://arsolutionbd.com`, update check every 7 days, bKash
 QR, "ডোনেট না করলেও…" text) is at the top of `PLAN.md` (📋); business numbers are in `docs/MARKET-ANALYSIS.md` §12–14.
 
 ## Engineering protocol (owner's standard, same as RxHisab, D20)
@@ -414,3 +414,8 @@ Windows-specific code actually executes.
   risk R28), and a "শর্টকাট: Ctrl + Alt" box at the top of Settings in the mic's orange. Two questions open. No code.
 - 2026-12-13: Owner accepted both T1.24 suggestions (ADR-016): the welcome window only on the first launch, the keys in the
   mic's orange `#CA5010`. Plan complete; code with the next version on "বানাও".
+- 2026-12-14: Owner: speaking right after Ctrl + Alt sometimes loses the first word; show "শুনছি" only once listening
+  really starts. Cause from the code: "বলুন…" appears before the microphone is open, and each session runs `PyAudio()` and
+  opens the mic in another thread (~0.1–0.5 s, 1–3 s on Bluetooth). T1.25 (plan only, PLAN.md 🎙️): grey "একটু দাঁড়ান…"
+  until the first audio, then orange "শুনছি…"; keep one `PyAudio()` from start-up (mic still closed when idle, re-create
+  on failure, risk R29); log "mic open in N ms". Three questions open. No code.

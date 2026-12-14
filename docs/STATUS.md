@@ -65,11 +65,17 @@
    [Ctrl] + [Alt] keys instead of the easy-to-miss tray notification (Ctrl + Alt while it is open closes it first), and a
    bold orange "শর্টকাট: Ctrl + Alt" box at the very top of Settings. Plan in PLAN.md ⌨️ T1.24, risk R28. Owner accepted
    both suggestions (ADR-016): the welcome window only on the first launch, keys in the mic's orange `#CA5010`. Code on "বানাও".
+10. **T1.25 (plan only, next version):** the first word is sometimes lost when the owner speaks right after Ctrl + Alt.
+   Cause (from the code): the panel says "বলুন…" before the microphone is open; each session runs `PyAudio()` (device
+   scan) and opens the mic in another thread (~0.1–0.5 s, 1–3 s on Bluetooth). Plan: grey "একটু দাঁড়ান…" until the first
+   audio arrives, then orange "শুনছি…"; one `PyAudio()` kept from start-up (mic still closed when idle) with a re-create
+   on failure; "mic open in N ms" in `app.log`. Plan in PLAN.md 🎙️ T1.25, risk R29. Questions: version on the laptop,
+   built-in mic or headset, the word "একটু দাঁড়ান…".
 
 ## How to continue (for Claude)
 - Follow `ENGINEERING_PROTOCOL.md`. For each task: feature note in `docs/features/<ID>.md`, task ID in the commit
   message, CI green, CHANGELOG entry, History line in `CLAUDE.md`.
-- Next task ID: **T1.25**.
+- Next task ID: **T1.26**.
 - Rizo Reader rules also apply (see CLAUDE.md "মালিকের নিয়ম"): plan in PLAN.md before code, code only on the
   owner's word, a fix-log entry for every fix, and CLAUDE.md, PLAN.md and STATUS.md always updated together.
 - After pushing, read the CI logs. CI is the only place the Windows code runs.
