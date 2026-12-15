@@ -28,7 +28,8 @@ where helpful.
 Read `docs/STATUS.md` (done / not done / next task ID), then this file and `PLAN.md`.
 Version 1.4.0 (T1.20–T1.25, ADR-018) is built; its list is at the top of `PLAN.md` (📋). Still open: the bKash number +
 QR (after the owner's trade licence), uploading `docs/website/baklipi/update.json`, the laptop test A1–A71. Planned for
-the next version (plan only): T1.26 (PLAN.md 🪟). Business numbers are in `docs/MARKET-ANALYSIS.md` §12–14.
+the next version (1.5.0, after the bKash number; plan decided, ADR-019): T1.26 (PLAN.md 🪟, mockup
+`docs/mockups/T1.26-modern-look.png`) + T1.23. Business numbers are in `docs/MARKET-ANALYSIS.md` §12–14.
 
 ## Engineering protocol (owner's standard, same as RxHisab, D20)
 `ENGINEERING_PROTOCOL.md` is the owner's company-wide standard. Follow it for every task:
@@ -453,3 +454,8 @@ Windows-specific code actually executes.
   BD." at the very bottom of Settings with the website inside the link (no separate address). Tk cannot blur, so suggested
   ~92% opacity + a light gradient/bright edge (Windows 10 and 11), real acrylic only as a Windows 11 trial, solid when
   Windows' Transparency effects are off; the company name itself as the link. Risk R30, 3 questions. No code. Next ID T1.27.
+- 2026-12-15: Owner asked for a picture of a modern look ("ছবি তৈরি করে আমাকে দেখাও… পছন্দ হলে দিলাম"). Sent a mockup (panel now vs
+  light glass vs blurred glass vs dark; modern Settings window with cards, orange switches and a "Developed by" footer), saved
+  in `docs/mockups/`. Owner decided (ADR-019): glass no. 2 (light see-through, both Windows), a "সেটিংস" tooltip on ⚙, the
+  company name as the link, the Settings window exactly as mockup no. 5. Built in the next version after the bKash number
+  ("এখন শুধু সেভ করে রাখো"). No code.

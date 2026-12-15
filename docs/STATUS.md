@@ -52,7 +52,9 @@
 5. **T1.26 (plan only, next version, owner: "এখন কোড লেখ না"):** only the ⚙ icon in the › row (no "সেটিংস" word); the panel
    glass-like and see-through (suggested: ~92% opacity + a light gradient and bright edge, both Windows; real acrylic blur only
    as a Windows 11 trial; solid when Windows' Transparency effects are off); "Developed by A&R Solution BD." at the very bottom
-   of Settings, the name itself linking to the website (no separate address). Plan and 3 questions in PLAN.md 🪟 T1.26, risk R30.
+   of Settings, the name itself linking to the website (no separate address). Plan in PLAN.md 🪟 T1.26, risk R30. **Owner decided (ADR-019):**
+   option 2 glass, a "সেটিংস" tooltip on ⚙, the name as the link, and the modern Settings window exactly as mockup no. 5
+   (`docs/mockups/T1.26-modern-look.png`). Built in 1.5.0 **after the bKash number arrives** (with T1.23); no code now.
 6. Watch only: PLAN.md 🐞 খ-4 (hold 0.4 s for Bijoy users) if the owner sees the problem; "ক্লিক করে বলুন" with "EN" uses
    97 of 98 px (falls back to a smaller font by itself; check at 125/150 %, A27); R26 if the mic tuning feels worse;
    R29 if a headset is not picked up.

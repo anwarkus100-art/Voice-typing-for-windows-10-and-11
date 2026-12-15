@@ -172,3 +172,16 @@ Owner decisions and the reasoning behind them. Changing one needs the owner's OK
   `https://arsolutionbd.com/baklipi/update.json`; until then the app's check fails silently.
 - **Why:** nothing in 1.4.0 depends on the number, and T1.22 must reach users before the public release (only versions
   with the check can hear about later ones). The repo is public (ADR-009), so the CI build costs no Actions minutes.
+
+## ADR-019 — Next version look: light glass panel, gear-only, modern Settings, "Developed by" link (T1.26)
+- **Date:** 2026-12-15 · **Decided by:** owner ("কাঁচ কোনটা: ২ নম্বর… ⚙ এর উপর মাউস রাখলে ছোট করে "সেটিংস" লেখা দেখাবে… নামটাই
+  লিংক… ৫ নম্বর… সবগুলো রাখবে… বিকাশ নাম্বারটা পেলে পরের ভার্সন তারপরে তৈরি করব… এখন শুধু সেভ করে রাখো")
+- **Decision:** the panel becomes lightly see-through (~92% opacity) with a glass-like gradient and bright edge, the same
+  on Windows 10 and 11 (no real blur); solid when Windows' Transparency effects are off. The › row shows only ⚙, with a
+  small "সেটিংস" tooltip on hover. The Settings window follows mockup no. 5 (`docs/mockups/T1.26-modern-look.png`):
+  orange Ctrl + Alt card, white rounded cards ("ভাষা ও লেখা", "অ্যাপ", "সম্পর্কে"), orange toggle switches, side-by-side
+  choice buttons, orange "বন্ধ করুন", and "Developed by A&R Solution BD." at the very bottom where the name itself links
+  to `https://arsolutionbd.com` (no separate address). Built in the next version (1.5.0) after the bKash number arrives,
+  together with T1.23.
+- **Why:** a modern look the owner chose from the mockup; option 2 works on both Windows versions with almost no CPU,
+  and keeps clicks on the panel (no colour-key transparency).

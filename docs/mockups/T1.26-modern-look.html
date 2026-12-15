@@ -1,0 +1,123 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:B;src:url(fonts/NotoSansBengali-Regular.ttf);font-weight:400}
+@font-face{font-family:B;src:url(fonts/NotoSansBengali-Bold.ttf);font-weight:700}
+*{box-sizing:border-box}
+body{margin:0;font-family:B,"DejaVu Sans",sans-serif;background:#eef0f4;color:#1b1b1b;width:1240px}
+h1{font-size:22px;margin:22px 28px 2px}
+.sub{margin:0 28px 14px;color:#555;font-size:14px}
+.wrap{display:flex;gap:26px;padding:0 28px 28px;align-items:flex-start}
+.col{display:flex;flex-direction:column;gap:14px}
+.tag{font-weight:700;font-size:15px;margin:4px 0 6px}
+.tag small{font-weight:400;color:#666;font-size:12.5px}
+/* desktop behind the panel */
+.desk{width:560px;height:205px;border-radius:12px;position:relative;overflow:hidden;
+ background:linear-gradient(135deg,#2f6fd6 0%,#7a4fd3 45%,#e0603a 100%)}
+.desk .doc{position:absolute;left:24px;top:22px;width:330px;background:#fff;border-radius:6px;padding:10px 14px;font-size:13px;line-height:1.55;color:#333;box-shadow:0 2px 10px #0003}
+.desk .blob{position:absolute;border-radius:50%;filter:blur(1px)}
+.panel{position:absolute;right:22px;bottom:22px;width:240px;border-radius:9px;overflow:hidden}
+.bar{height:56px;display:flex;align-items:center;padding:0 3px 0 6px}
+.row{height:44px;display:flex;align-items:center;padding:0 3px 0 10px;gap:6px;border-bottom:1px solid #0000001f}
+.mic{width:44px;height:44px;border-radius:50%;background:#CA5010;display:flex;align-items:center;justify-content:center;flex:none}
+.word{flex:1;font-size:15px;padding-left:10px}
+.ic{width:28px;height:32px;display:flex;align-items:center;justify-content:center;font-family:"DejaVu Sans";font-size:15px;color:#555;border-radius:5px}
+.pill{height:26px;border-radius:6px;padding:0 9px;display:flex;align-items:center;gap:5px;font-size:12.5px;font-weight:700;background:#0000000f}
+.pill.on{background:#CA5010;color:#fff}
+.gear{font-size:19px}
+.old{background:#f9f9f9;border:1px solid #d0d0d0}
+.glass1{background:rgba(249,249,249,.80);border:1px solid rgba(255,255,255,.75);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 8px 24px #0004;
+ background-image:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,.05))}
+.glass2{background:rgba(250,250,250,.55);backdrop-filter:blur(18px) saturate(1.5);border:1px solid rgba(255,255,255,.6);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 8px 24px #0004}
+.dark .glass1{background:rgba(32,32,32,.80);border-color:rgba(255,255,255,.18);background-image:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,0));color:#fff}
+.dark .ic{color:#ccc}.dark .pill{background:#ffffff1a;color:#fff}
+/* settings window */
+.win{width:520px;background:#f3f3f3;border-radius:10px;box-shadow:0 10px 40px #0003;border:1px solid #d6d6d6;overflow:hidden}
+.tb{height:36px;display:flex;align-items:center;padding:0 0 0 14px;font-size:12.5px;color:#333;background:#f3f3f3}
+.tb .x{margin-left:auto;width:46px;text-align:center;font-family:"DejaVu Sans";color:#444}
+.body{padding:4px 18px 10px}
+.hero{background:linear-gradient(120deg,#fff4ec,#ffffff);border:1px solid #f0d7c6;border-radius:10px;padding:14px 16px;display:flex;align-items:center;gap:12px}
+.hero b{font-size:15px}
+.key{display:inline-block;background:#CA5010;color:#fff;font-weight:700;border-radius:6px;padding:3px 11px;font-family:"DejaVu Sans";font-size:15px;box-shadow:0 2px 0 #8f380b}
+.plus{font-weight:700;margin:0 6px}
+.hint{font-size:12.5px;color:#666;margin-top:3px}
+.sec{font-size:13px;font-weight:700;color:#444;margin:16px 2px 6px}
+.card{background:#fff;border:1px solid #e3e3e3;border-radius:10px;overflow:hidden}
+.it{display:flex;align-items:center;padding:11px 14px;font-size:14px;gap:10px;border-top:1px solid #eee}
+.it:first-child{border-top:none}
+.it .t{flex:1}.it .t small{display:block;color:#777;font-size:12px}
+.seg{display:flex;background:#f0f0f0;border-radius:7px;padding:3px}
+.seg span{padding:3px 10px;font-size:12.5px;border-radius:5px;color:#444}
+.seg span.on{background:#fff;color:#CA5010;font-weight:700;box-shadow:0 1px 3px #0002}
+.sw{width:40px;height:20px;border-radius:10px;background:#d4d4d4;position:relative;flex:none}
+.sw:after{content:"";position:absolute;width:14px;height:14px;border-radius:50%;background:#fff;top:3px;left:3px}
+.sw.on{background:#CA5010}.sw.on:after{left:23px}
+.link{color:#CA5010;font-size:13px;font-weight:700}
+.about{display:flex;gap:12px;align-items:center}
+.logo{width:40px;height:40px;border-radius:10px;background:#CA5010;display:flex;align-items:center;justify-content:center}
+.btn{border:1px solid #d0d0d0;background:#fff;border-radius:6px;padding:5px 14px;font-size:13px}
+.btn.pri{background:#CA5010;color:#fff;border-color:#CA5010;font-weight:700}
+.foot{text-align:center;padding:12px 0 14px;font-size:12px;color:#777}
+.foot a{color:#CA5010;font-weight:700;text-decoration:none;border-bottom:1px dotted #CA5010}
+.note{font-size:12.5px;color:#555;max-width:560px;line-height:1.55}
+</style></head><body>
+<h1>বাক্‌লিপি: নতুন চেহারার নমুনা (শুধু ছবি, এখনো কোড নয়)</h1>
+<p class="sub">বাঁয়ে প্যানেল (এখন বনাম কাঁচের মতো), ডানে সেটিংস জানালার আধুনিক রূপ। পছন্দ হলে পরের ভার্সনে এভাবে বানাব।</p>
+<div class="wrap">
+<div class="col">
+ <div class="tag">১. এখনকার প্যানেল <small>(শক্ত রং, ⚙ এর পাশে "সেটিংস")</small></div>
+ <div class="desk"><div class="doc">আমি আজকে অফিসে একটু দেরি করে আসব। মিটিংটা বিকেলে রাখা যায়?<br>ধন্যবাদ।</div>
+  <div class="panel old"><div class="row"><div class="pill">বাং <span style="font-family:DejaVu Sans">⇄</span> EN</div><div class="ic gear">⚙</div><span style="font-size:12.5px">সেটিংস</span><div class="ic" style="margin-left:auto">?</div><div class="ic">✕</div></div>
+  <div class="bar"><div class="mic">MIC</div><div class="word">শুনছি…</div><div class="ic">‹</div><div class="ic"></div></div></div></div>
+
+ <div class="tag">২. নতুন: হালকা স্বচ্ছ কাঁচ <small>(প্রস্তাব খ + গ · Windows 10 আর 11 দুটোতেই)</small></div>
+ <div class="desk"><div class="doc">আমি আজকে অফিসে একটু দেরি করে আসব। মিটিংটা বিকেলে রাখা যায়?<br>ধন্যবাদ।</div>
+  <div class="blob" style="width:120px;height:120px;background:#ffd34d;right:120px;bottom:-30px"></div>
+  <div class="panel glass1"><div class="row"><div class="pill on">বাং <span style="font-family:DejaVu Sans">⇄</span> EN</div><div class="ic gear">⚙</div><div class="ic" style="margin-left:auto">?</div><div class="ic">✕</div></div>
+  <div class="bar"><div class="mic">MIC</div><div class="word">শুনছি…</div><div class="ic">‹</div><div class="ic"></div></div></div></div>
+
+ <div class="tag">৩. নতুন: ঝাপসা কাঁচ <small>(প্রস্তাব ক · শুধু Windows 11, পরীক্ষামূলক)</small></div>
+ <div class="desk"><div class="doc">আমি আজকে অফিসে একটু দেরি করে আসব। মিটিংটা বিকেলে রাখা যায়?<br>ধন্যবাদ।</div>
+  <div class="blob" style="width:120px;height:120px;background:#ffd34d;right:120px;bottom:-30px"></div>
+  <div class="panel glass2"><div class="bar"><div class="mic">MIC</div><div class="word">শুনছি…</div><div class="ic">›</div><div class="ic">✕</div></div></div></div>
+
+ <div class="tag">৪. ডার্ক থিমে (হালকা স্বচ্ছ কাঁচ)</div>
+ <div class="desk dark" style="height:120px"><div class="blob" style="width:160px;height:160px;background:#ffd34d;right:90px;bottom:-60px"></div>
+  <div class="panel glass1"><div class="bar"><div class="mic">MIC</div><div class="word">ক্লিক করে বলুন</div><div class="ic">›</div><div class="ic">✕</div></div></div></div>
+</div>
+
+<div class="col">
+ <div class="tag">৫. সেটিংস জানালা: আধুনিক রূপ</div>
+ <div class="win">
+  <div class="tb">বাক্‌লিপি — বাংলা ভয়েস টাইপিং: সেটিংস<span class="x">✕</span></div>
+  <div class="body">
+   <div class="hero"><div style="flex:1"><b>শর্টকাট:</b> &nbsp;<span class="key">Ctrl</span><span class="plus">+</span><span class="key">Alt</span>
+    <div class="hint">যেকোনো জায়গায় চাপুন, তারপর বাংলায় বলুন।</div></div></div>
+
+   <div class="sec">ভাষা ও লেখা</div>
+   <div class="card">
+    <div class="it"><div class="t">ভাষা (Language)</div><div class="seg"><span class="on">বাংলা (বাংলাদেশ)</span><span>ভারত</span><span>English</span></div></div>
+    <div class="it"><div class="t">বাংলা বলে ইংরেজি লিখুন<small>অনুবাদ, পরীক্ষামূলক</small></div><div class="sw"></div></div>
+    <div class="it"><div class="t">সংখ্যা বাংলায় লিখুন (১২৩)</div><div class="sw on"></div></div>
+    <div class="it"><div class="t">লেখার পদ্ধতি</div><div class="seg"><span class="on">পেস্ট (প্রস্তাবিত)</span><span>টাইপ</span></div></div>
+   </div>
+
+   <div class="sec">অ্যাপ</div>
+   <div class="card">
+    <div class="it"><div class="t">Windows চালু হলে নিজে চালু হবে</div><div class="sw on"></div></div>
+    <div class="it"><div class="t">নতুন ভার্সনের খবর নিন<small>৭ দিনে একবার</small></div><div class="sw on"></div></div>
+    <div class="it"><div class="t">প্যানেল আগের জায়গায় ফেরাও</div><span class="link">ফেরাও</span></div>
+   </div>
+
+   <div class="sec">সম্পর্কে</div>
+   <div class="card"><div class="it about"><div class="logo">MIC</div><div class="t"><b>বাক্‌লিপি</b> · ভার্সন 1.5.0<small>Windows 10 আর 11 এর জন্য বাংলা ভয়েস টাইপিং। পুরো ফ্রি।</small></div><span class="btn">কিভাবে ব্যবহার করবেন</span></div>
+    <div class="it" style="font-size:12px;color:#666;line-height:1.5">প্রাইভেসি: আপনার কণ্ঠ শুধু লেখায় রূপান্তরের জন্য এনক্রিপ্ট করে (HTTPS) Google এ যায়। বাক্‌লিপি আপনার কথা বা লেখা কোথাও জমা রাখে না।</div></div>
+   <div style="text-align:right;margin-top:14px"><span class="btn pri">বন্ধ করুন</span></div>
+  </div>
+  <div class="foot">Developed by <a>A&amp;R Solution BD.</a></div>
+ </div>
+ <div class="note">• "A&amp;R Solution BD." নামটাই লিংক: ক্লিক করলে arsolutionbd.com খোলে, ঠিকানা আলাদা লেখা নেই।<br>
+ • টিকবক্সের বদলে মোবাইলের মতো সুইচ (চালু হলে কমলা), ভাষার জন্য পাশাপাশি বোতাম, সাদা কার্ডে ভাগ করা অংশ।</div>
+</div>
+</div>
+</body></html>
