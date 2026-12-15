@@ -1,6 +1,6 @@
 # Project status and how to continue (handoff)
 
-**Last updated:** 2026-12-15 (1.4.0: T1.20 tagline + website, T1.21 rounded বাং ⇄ EN + ✕ place, T1.22 update news every 7 days, T1.23 Donate text, T1.24 welcome window + shortcut in Settings, T1.25 "চালু হচ্ছে…" → "শুনছি…" with one PyAudio; built on the owner's "বিকাশ নাম্বার ছাড়া… তৈরি করো", ADR-018; CI: see the History line in `CLAUDE.md`). Before: 2026-12-13 (1.3.1, CI green `ad03141`). When a new session starts, read this file first, then `CLAUDE.md` and `PLAN.md`.
+**Last updated:** 2026-12-15 (1.4.0: T1.20 tagline + website, T1.21 rounded বাং ⇄ EN + ✕ place, T1.22 update news every 7 days, T1.23 Donate text, T1.24 welcome window + shortcut in Settings, T1.25 "চালু হচ্ছে…" → "শুনছি…" with one PyAudio; built on the owner's "বিকাশ নাম্বার ছাড়া… তৈরি করো", ADR-018; CI green `ebb5461`, run 49485248722). Before: 2026-12-13 (1.3.1, CI green `ad03141`). When a new session starts, read this file first, then `CLAUDE.md` and `PLAN.md`.
 
 ## মালিকের জন্য সংক্ষেপ (বাংলা)
 - **বাক্‌লিপি (Baklipi)** ভার্সন **1.4.0** (1.3.1 এর সব কিছু + নিচের নতুন অংশ)। GitHub Actions Windows এ নিজে টেস্ট করে `Baklipi.exe` বানায়।
@@ -10,6 +10,7 @@
   ৭ দিনে একবার নতুন ভার্সনের খবর।
 - **আপনার কাজ:** (১) `docs/website/baklipi/update.json` ফাইলটা ওয়েবসাইটে `baklipi` ফোল্ডারে তুলুন, যাতে
   `https://arsolutionbd.com/baklipi/update.json` খোলে। (২) ল্যাপটপে পরীক্ষা (`docs/TEST-PLAN.md` §৪, A1–A71; নতুন A57–A71)। এটা না হলে রিলিজ হবে না।
+- ডাউনলোড: GitHub → Actions → run 49485248722 → Artifacts → `Baklipi-windows` (২০২৬-১২-২৯ পর্যন্ত থাকবে)।
 - বিকাশ নম্বর আর QR (ট্রেড লাইসেন্সের পরে) দিলে Donate অপশন চালু হবে (এখন লুকানো)।
 - নতুন সেশনে Claude কে শুধু বলবেন: "`docs/STATUS.md` পড়ে কাজ শুরু করো।"
 
@@ -35,7 +36,7 @@
 | Formatted clipboard → type mode (T1.13) | `winapi.clipboard_state`, `inserter.must_type` | 2 unit tests; mutation #10; smoke test |
 | Text insertion | `inserter.py`, `winapi.py` | Bangla pasted and typed into a real text box in CI, clipboard restored |
 | Tray, settings, auto-start | `tray.py`, `settings.py`, `autostart.py` | unit tests; exe runs in CI without errors |
-| CI and quality gates | `.github/workflows/build.yml` | lint, format, pip-audit, 214 unit tests, mutation 47/47, smoke, self-tests, start-up/memory budget, FLAC scan, weekly run. Last green before 1.4.0: `ad03141` (1.3.1), cold start 1.84 s, 58 MB |
+| CI and quality gates | `.github/workflows/build.yml` | lint, format, pip-audit, 214 unit tests, mutation 47/47, smoke, self-tests, start-up/memory budget, FLAC scan, weekly run. Last green: `ebb5461` (1.4.0, run 49485248722), cold start 1.83 s, 61 MB, exe 22.1 MB |
 | Process docs | `ENGINEERING_PROTOCOL.md`, `docs/` | risk table, test plan, ADRs, CHANGELOG, release audit, feature notes |
 
 ## Not done / waiting for the owner

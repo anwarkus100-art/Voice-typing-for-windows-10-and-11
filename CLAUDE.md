@@ -444,3 +444,7 @@ Windows-specific code actually executes.
   shortcut at the top of Settings, T1.25 grey "চালু হচ্ছে…" until the first audio, one PyAudio (`engine._AUDIO`, warmed
   1.5 s after start, re-created once on failure, R29). 214 unit tests, mutation 47/47, smoke test extended; TEST-PLAN
   A57–A71.
+- 2026-12-15: CI green for 1.4.0 (`ebb5461`, run 49485248722) on the first try: 213 unit + 1 skip, mutation 47/47, every smoke
+  check (welcome window closed by Ctrl + Alt, "চালু হচ্ছে…", Settings starts with the shortcut, website next to the company,
+  ✕ 3 px from the edge and at the top-right while open, pill corner = panel colour and middle orange, update news once),
+  Google on source and exe, "I eat rice.", cold start 1.83 s, 61.4 MB (+3 MB for the kept PyAudio), exe 22.1 MB.
