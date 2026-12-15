@@ -7,13 +7,13 @@ from collections.abc import Callable
 
 import pystray
 
-from . import APP_NAME, APP_NAME_EN, autostart, support
+from . import APP_NAME, APP_NAME_EN, APP_TAGLINE, autostart, support
 from .icon import make_icon
 from .settings import INSERT_MODES, LANGUAGES
 
 log = logging.getLogger(__name__)
 
-TOOLTIP = f"{APP_NAME} ({APP_NAME_EN}): বাংলা ভয়েস টাইপিং — Ctrl + Alt চাপুন"
+TOOLTIP = f"{APP_NAME} ({APP_NAME_EN}) — {APP_TAGLINE}: Ctrl + Alt চাপুন"
 # Shared with the settings window, so both say the same thing.
 LANGUAGE_LABEL = "ভাষা (Language)"
 TRANSLATE_LABEL = "বাংলা বলে ইংরেজি লিখুন (অনুবাদ, পরীক্ষামূলক)"

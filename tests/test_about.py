@@ -53,3 +53,34 @@ def test_link_text_is_short():
 
 def test_privacy_line_names_both_google_services():
     assert "HTTPS" in about.PRIVACY and "Google Translate" in about.PRIVACY
+
+
+def test_the_words_people_search_for_stand_next_to_the_name():
+    # T1.20 (owner, ADR-015): the name stays বাক্‌লিপি; "বাংলা ভয়েস টাইপিং" is added where it is seen.
+    from bangla_voice import APP_NAME, APP_TAGLINE, APP_TITLE
+
+    assert APP_NAME == "বাক্‌লিপি"
+    assert APP_TAGLINE == "বাংলা ভয়েস টাইপিং"
+    assert APP_TITLE.startswith(APP_NAME) and APP_TAGLINE in APP_TITLE
+    assert APP_TAGLINE in about.TITLE
+
+
+def test_the_about_link_is_the_owners_website():
+    # Owner (2026-12-13): "https://arsolutionbd.com/ … এটা ডোমেইন আমার কেনা আছে"
+    assert about.WEBSITE_URL == "https://arsolutionbd.com"
+    assert about.website_enabled()
+    assert about.website_label(about.WEBSITE_URL) == "arsolutionbd.com"
+
+
+def test_the_shortcut_is_taught_with_the_real_keys():
+    # T1.24 (owner): users must learn at once that Ctrl + Alt starts listening.
+    assert about.SHORTCUT_KEYS == ("Ctrl", "Alt")
+    assert about.SHORTCUT_LABEL == "শর্টকাট:"
+    welcome = " ".join(about.WELCOME_LINES)
+    assert "Ctrl + Alt" in welcome
+    assert "শুনছি…" in welcome  # speak when the panel says it hears (T1.25)
+    assert "Esc" in welcome and "Enter" in welcome
+
+
+def test_privacy_line_mentions_the_update_check():
+    assert "arsolutionbd.com" in about.PRIVACY and "৭ দিনে একবার" in about.PRIVACY

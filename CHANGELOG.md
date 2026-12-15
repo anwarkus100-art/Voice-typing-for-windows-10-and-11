@@ -3,7 +3,38 @@
 Versions follow Semantic Versioning (`MAJOR.MINOR.PATCH`). Newest first.
 Git tag `vX.Y.Z` builds the exe and attaches it to a GitHub Release.
 
-## 1.3.1 — not released yet (waits for the owner's laptop test, `docs/TEST-PLAN.md` §4, A48–A56)
+## 1.4.0 — not released yet (waits for the owner's laptop test, `docs/TEST-PLAN.md` §4, A57–A71)
+### Added / যোগ হয়েছে
+- **Welcome window on the first launch** with big orange **[Ctrl] + [Alt]** keys and four short lines on how to speak.
+  It replaces the tray notification that Windows often hides. Pressing Ctrl + Alt closes it and starts listening
+  (T1.24, ADR-016).
+  প্রথমবার চালু হলে একটা স্বাগত জানালা: বড় কমলা [Ctrl] + [Alt]। Ctrl + Alt চাপলে জানালা বন্ধ হয়ে শোনা শুরু হয়।
+- **Settings starts with "শর্টকাট: Ctrl + Alt"**, bold, the keys in the mic's orange (T1.24).
+  সেটিংস খুললেই সবার উপরে বোল্ড আর কমলা রঙে "শর্টকাট: Ctrl + Alt"।
+- **New-version news (T1.22):** once every 7 days the app reads a tiny file on the owner's website
+  (`https://arsolutionbd.com/baklipi/update.json`). A newer version is told once (tray notification, never while you
+  speak) and shown in Settings → About with a download link. Nothing is downloaded by itself and nothing about you is
+  sent. It can be turned off in Settings.
+  ৭ দিনে একবার নতুন ভার্সনের খবর দেখে; নতুন থাকলে একবার জানায়। নিজে কিছু ডাউনলোড করে না, আপনার কোনো তথ্য যায় না।
+- The tagline **"বাংলা ভয়েস টাইপিং"** next to the name in window titles, the tray tooltip and the release, so people
+  who search for it find it (T1.20). The website **arsolutionbd.com** is in About, right after
+  **A&R Solution BD.** (now bold) (T1.20, T1.21, ADR-015).
+  নামের পাশে "বাংলা ভয়েস টাইপিং"। সম্পর্কে অংশে বোল্ড "A&R Solution BD." আর তার পাশে ওয়েবসাইট।
+### Changed / বদলেছে
+- **"চালু হচ্ছে…" → "শুনছি…" (T1.25, ADR-017):** after Ctrl + Alt the panel says "চালু হচ্ছে…" with a grey mic
+  until the microphone really delivers sound, then "শুনছি…" with the orange mic. Before, "বলুন…" appeared before the
+  microphone was open, so a word said at once could be lost. The sound system now starts once, shortly after the
+  app starts, instead of twice on every Ctrl + Alt, so listening starts sooner. The microphone itself is still closed
+  while you are not speaking.
+  Ctrl + Alt এর পরে মাইক সত্যি চালু না হওয়া পর্যন্ত "চালু হচ্ছে…", তারপর "শুনছি…"। মাইক আগের চেয়ে তাড়াতাড়ি চালু হয়।
+- **"বাং ⇄ EN" has rounded corners** (6 px, drawn smooth). **✕ sits at the very right** of the bar; while the › row
+  is open above the bar, ✕ is at the row's top-right corner instead (T1.21).
+  "বাং ⇄ EN" এর কোণা গোল। ✕ একদম ডানে; সারি খোলা থাকলে ✕ উপরের ডান কোণে।
+- Donate text: "ডোনেট না করলেও অ্যাপের সব কিছু আগের মতোই চলবে।" Donate stays hidden until the bKash number is set
+  (T1.23; the QR picture comes with the number).
+  Donate এর লেখা বদলেছে। বিকাশ নাম্বার দেওয়ার পরে Donate দেখা যাবে।
+
+## 1.3.1 — not released (superseded by 1.4.0) (waits for the owner's laptop test, `docs/TEST-PLAN.md` §4, A48–A56)
 ### Changed / বদলেছে
 - The small bar is **one line**: mic on the left, then the word, then a sideways **›** and **✕** at the right. The arrow
   shows **‹** while the extra row is open. The bar is 240 px wide (was 216) so every word still fits (T1.17, ADR-013).

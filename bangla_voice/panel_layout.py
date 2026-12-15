@@ -16,10 +16,18 @@ MIC_SIZE = 44  # the round microphone button, including room for the "hearing" r
 MARGIN = 16  # gap between the panel and the screen corner
 DRAG_THRESHOLD = 4  # a press that moves less than this (pixels) is a click, not a drag
 LEVEL_STEPS = 6  # the "hearing" ring has this many sizes (cached images, low CPU)
+PILL_RADIUS = 6  # rounded corners of "বাং ⇄ EN", like Windows 11 buttons (owner, T1.21)
+PILL_HEIGHT = 26
+# ✕ sits close to the right edge (owner, T1.21: the gap looked odd). Not 0: Windows 11 rounds the
+# window's corners and would clip a ✕ that touches the edge.
+CLOSE_RIGHT_GAP = 3  # 8 until 1.3.1
 
 TITLES = {
     "idle": "ক্লিক করে বলুন",  # session over; the panel waits until ✕ (T1.14)
-    "listening": "বলুন…",
+    # T1.25 (owner, ADR-017): after Ctrl + Alt the microphone needs a moment. Never invite speech
+    # before the app can hear it: grey "চালু হচ্ছে…" first, "শুনছি…" once the first sound arrives.
+    "opening": "চালু হচ্ছে…",
+    "listening": "শুনছি…",
     "hearing": "শুনছি…",
     "processing": "লিখছি…",
 }
@@ -138,6 +146,16 @@ def arrow_points_right(expanded: bool) -> bool:
     return not expanded
 
 
+def close_in_row(expanded: bool, above: bool) -> bool:
+    """While the › row is open above the bar, ✕ moves to the top-right corner, into the row.
+
+    Owner (T1.21): "ক্রস চিহ্ন যেন উপরের ডান কর্নারে চলে যায়", and then no ✕ on the bar. When
+    the row opens below the bar (panel near the top of the screen) the bar is on top, so ✕
+    stays on the bar: that already is the top-right corner.
+    """
+    return expanded and above
+
+
 def translate_click(on: bool, available: bool) -> bool | None:
     """A click anywhere on "বাং ⇄ EN" (T1.18): translation on ↔ off, or nothing while English is spoken."""
     if not available:
@@ -154,8 +172,8 @@ def level_step(level: float, steps: int = LEVEL_STEPS) -> int:
 def state_color(state: str) -> str:
     if state == "processing":
         return PROCESSING
-    if state == "idle":
-        return IDLE
+    if state in ("idle", "opening"):
+        return IDLE  # grey: not hearing yet (T1.25) or not listening at all
     return MIC_COLOR  # listening, hearing
 
 

@@ -24,3 +24,5 @@ def test_configured_number_is_valid_or_empty():
 def test_donating_is_described_as_optional():
     assert "ফ্রি" in support.MESSAGE
     assert "আগের মতোই" in support.OPTIONAL
+    # Owner (T1.23): "দান পরিবর্তন করে ডোনেট বসাও"
+    assert support.OPTIONAL == "ডোনেট না করলেও অ্যাপের সব কিছু আগের মতোই চলবে।"

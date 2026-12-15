@@ -161,3 +161,14 @@ Owner decisions and the reasoning behind them. Changing one needs the owner's OK
   microphone itself stays closed while idle. Each session logs "mic open in N ms". Ships with T1.20–T1.24.
 - **Why:** the panel must never invite speech before the app can hear it; keeping the mic always open was rejected
   (privacy light always on, battery).
+
+## ADR-018 — Build 1.4.0 now, without the bKash number (T1.20–T1.25)
+- **Date:** 2026-12-14 · **Decided by:** owner ("বিকাশ নাম্বারটা আমি ট্রেড লাইসেন্স করে নিই তারপরে দিব… যদি নতুন ভার্সন এখন
+  তৈরি করা যায় বিকাশ নাম্বার ছাড়া তাহলে তৈরি করো")
+- **Decision:** version 1.4.0 carries T1.20 (tagline, website), T1.21 (rounded বাং ⇄ EN, ✕ place, bold company), T1.22
+  (update news every 7 days), T1.23 (only the Donate text), T1.24 (welcome window, shortcut in Settings) and T1.25
+  ("চালু হচ্ছে…" → "শুনছি…", one PyAudio). Donate stays hidden; the bKash number and its QR come in a later version
+  after the owner's trade licence. The owner uploads `docs/website/baklipi/update.json` to
+  `https://arsolutionbd.com/baklipi/update.json`; until then the app's check fails silently.
+- **Why:** nothing in 1.4.0 depends on the number, and T1.22 must reach users before the public release (only versions
+  with the check can hear about later ones). The repo is public (ADR-009), so the CI build costs no Actions minutes.

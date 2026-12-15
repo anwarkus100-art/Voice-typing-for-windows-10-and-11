@@ -17,7 +17,7 @@ MENU_LABEL = "❤ সাপোর্ট করুন (Donate)"
 TITLE = "সাপোর্ট করুন"
 MESSAGE = f"{APP_NAME} পুরো ফ্রি। ভালো লাগলে bKash এ Send Money করে সাপোর্ট করতে পারেন।"
 STEPS = f'bKash অ্যাপ → Send Money → এই নম্বর → টাকার পরিমাণ → Reference এ লিখুন "{APP_NAME_EN}"'
-OPTIONAL = "দান না করলেও অ্যাপের সব কিছু আগের মতোই চলবে।"
+OPTIONAL = "ডোনেট না করলেও অ্যাপের সব কিছু আগের মতোই চলবে।"  # owner's words (T1.23)
 
 _BD_MOBILE = re.compile(r"01[3-9][0-9]{8}")  # ASCII digits only (\d would also match ০-৯)
 

@@ -43,7 +43,7 @@ jobs:
       - name: Unit tests
         run: python -m pytest -q tests
 
-      - name: Mutation check (tests must catch 35 deliberate bugs)
+      - name: Mutation check (tests must catch 47 deliberate bugs)
         run: python tools/mutation_check.py
 
       - name: Smoke test Windows APIs (hook, panel, donate window, clipboard, inserter, engine)
@@ -134,6 +134,8 @@ jobs:
           name: Baklipi-windows
       - uses: softprops/action-gh-release@v2
         with:
+          # The release name carries the words people search for (T1.20).
+          name: "Baklipi ${{ github.ref_name }} — বাক্‌লিপি: Bangla Voice Typing for Windows"
           files: |
             dist/Baklipi.exe
             docs/THIRD-PARTY-LICENSES.md

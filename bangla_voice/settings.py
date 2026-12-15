@@ -35,6 +35,13 @@ DEFAULTS: dict = {
     "panel_y": None,
     # The panel's extra row (› arrow: translation, settings, help) stays open or closed (T1.16).
     "panel_expanded": False,
+    # New version / Pro news from the owner's website every 7 days (T1.22). The user can turn it off.
+    "update_check": True,
+    "update_last_check": 0,  # Unix time of the last successful check; 0 = never
+    "update_notified": "",  # the version the user was already told about (told once per version)
+    "update_version": "",  # the newest version the website named, with its download page
+    "update_page": "",
+    "update_url": "",  # a new address for the file, if the file itself said so ("check_url")
 }
 
 # (min, max) accepted for numeric settings; out-of-range values are clamped.
@@ -72,6 +79,9 @@ def sanitize(raw: dict) -> dict:
         elif isinstance(default, str):
             if isinstance(value, str):
                 result[key] = value
+        elif isinstance(default, int):  # a whole number that is never negative (a time)
+            if isinstance(value, int) and not isinstance(value, bool) and value >= 0:
+                result[key] = value
         elif default is None:  # panel position: a whole number of pixels, or None
             if isinstance(value, int) and not isinstance(value, bool) and abs(value) <= _POSITION_LIMIT:
                 result[key] = value
@@ -100,6 +110,14 @@ def save(settings: dict, path: Path | None = None) -> None:
         path.write_text(json.dumps(settings, ensure_ascii=False, indent=2), encoding="utf-8")
     except OSError:
         pass
+
+
+def welcome_due(settings: dict) -> bool:
+    """The welcome window with Ctrl + Alt shows on a new user's first launch only (owner, T1.24, ADR-016).
+
+    Users updating from an earlier version already have ``first_run_done`` and know the shortcut.
+    """
+    return not settings["first_run_done"]
 
 
 def translation_active(settings: dict) -> bool:

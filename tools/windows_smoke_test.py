@@ -6,7 +6,11 @@ the donate window opens, the keyboard hook installs and recognises Ctrl+Alt / En
 a session without a usable microphone ends cleanly instead of hanging, after a
 session the panel stays on screen, waiting, with Enter/Esc released (T1.14), the
 › row (বাং ⇄ EN, ⚙, ?) and the settings window with the About section work (T1.16, T1.18),
-and the bar is one line with an orange mic, › and ✕ side by side (T1.17).
+the bar is one line with an orange mic, › and ✕ side by side (T1.17), "বাং ⇄ EN" is a rounded pill
+and ✕ sits at the very right (at the top-right corner while the row is open) (T1.21), the
+settings window starts with the Ctrl + Alt shortcut and names the company with the website
+(T1.20, T1.24), the welcome window shows the keys and Ctrl + Alt closes it (T1.24), and a new
+session shows "চালু হচ্ছে…" until the microphone delivers sound (T1.25).
 Non-fatal (warning): clipboard and typing Bangla into a real text box, which need
 an interactive desktop that CI runners may not fully provide.
 """
@@ -118,7 +122,7 @@ def _panel():
     )
     assert panel._hwnd, "no native window handle"
     panel.show()
-    for state in ("listening", "hearing", "processing", "idle"):
+    for state in ("opening", "listening", "hearing", "processing", "idle"):
         panel.set_state(state)
         panel.set_level(0.6)
         for _ in range(5):
@@ -157,6 +161,11 @@ def _panel():
     assert panel.arrow.winfo_rooty() == panel.close.winfo_rooty(), "› and ✕ are not on one line"
     assert panel.arrow.winfo_height() == panel.close.winfo_height()
     assert close_x - (arrow_x + panel.arrow.winfo_width()) >= panel._px(2), "no gap between › and ✕"
+    # T1.21: ✕ is close to the bar's right edge (it was 8 px in from it, which looked odd to the owner).
+    bar_right = panel.bar.winfo_rootx() + panel.bar.winfo_width()
+    close_gap = bar_right - (close_x + panel.close.winfo_width())
+    print(f"      ✕ is {close_gap}px from the right edge")
+    assert 0 <= close_gap <= panel._px(layout.CLOSE_RIGHT_GAP) + 1, close_gap
     assert panel.arrow.cget("text") == panel._glyph(panel_mod.RIGHT_GLYPH)
     # The mic is orange (owner, T1.17): look at a pixel inside the circle, above the microphone glyph.
     image, size = panel.mic.cget("image"), panel._px(layout.MIC_SIZE)
@@ -215,29 +224,46 @@ def _panel():
     print(f"      row open: {opened}, bar was {(left, top, right, bottom)}")
     assert opened == (left, top - drawer, right, bottom), opened
     assert panel.arrow.cget("text") == panel._glyph(panel_mod.LEFT_GLYPH), "the open row should show ‹"
-    print(f"      ⇄ font: {panel.swap.cget('font')}")
-    needed = sum(w.winfo_reqwidth() for w in (panel.switch, panel.settings_box, panel.help)) + panel._px(16)
+    row_parts = (panel.switch, panel.settings_box, panel.help, panel.close_top)
+    needed = sum(w.winfo_reqwidth() for w in row_parts) + panel._px(16)
     print(f"      row needs {needed}px of {panel._px(layout.WIDTH)}px")
     assert needed <= panel._px(layout.WIDTH), "the row's buttons do not fit"
-    # T1.18: "বাং ⇄ EN" is one button. Any part of it turns translation on (orange), the next click off.
-    _click(panel, panel.swap)
+    # T1.21: while the row is open above, ✕ is only at its top-right corner; the bar keeps an empty place.
+    assert panel.close_top.winfo_ismapped(), "✕ is not in the open row"
+    assert panel.close.cget("text") == "", "✕ is still on the bar while the row is open"
+    assert panel.close_top.winfo_rooty() < panel.arrow.winfo_rooty(), "✕ is not above the bar"
+    top_right = opened[2] - (panel.close_top.winfo_rootx() + panel.close_top.winfo_width())
+    print(f"      ✕ at the top: {top_right}px from the right edge")
+    assert 0 <= top_right <= panel._px(layout.CLOSE_RIGHT_GAP) + 1, top_right
+    _click(panel, panel.close)  # the empty place on the bar does nothing
+    assert calls == [("drawer", True)], calls
+    # T1.18: "বাং ⇄ EN" is one button. A click turns translation on (orange), the next click off.
+    _click(panel, panel.switch)
     root.update()
-    assert panel.translation_on and panel.switch.cget("bg") == layout.MIC_COLOR, panel.switch.cget("bg")
-    assert all(w.cget("bg") == layout.MIC_COLOR for w in (panel.out_bn, panel.swap, panel.out_en))
-    for widget in (panel.out_bn, panel.out_en, panel.switch, panel.gear, panel.settings_word, panel.help):
+    assert panel.translation_on and panel.switch_fill == layout.MIC_COLOR, panel.switch_fill
+    # T1.21: it is a rounded pill: the corner pixel shows the panel, the middle of the top edge is orange.
+    pill, pill_w = panel.switch_image(), panel.switch.winfo_reqwidth()
+    corner, middle = root.tk.call(pill, "get", 0, 0), root.tk.call(pill, "get", pill_w // 2, 1)
+    print(f"      pill corner {corner}, middle {middle}, panel {panel._palette.bg}")
+    assert _hex_near(middle, layout.MIC_COLOR, 16), f"the pill is not orange: {middle}"
+    assert _hex_near(corner, panel._palette.bg, 16), f"the pill has square corners: {corner}"
+    for widget in (panel.switch, panel.switch, panel.switch, panel.gear, panel.settings_word, panel.help):
         _click(panel, widget)
     root.update()
     expected = [("translate", on) for on in (True, False, True, False)] + ["settings", "settings", "help"]
     assert calls[1:] == expected, calls
-    assert not panel.translation_on and panel.switch.cget("bg") != layout.MIC_COLOR
+    assert not panel.translation_on and panel.switch_fill != layout.MIC_COLOR
+    _click(panel, panel.close_top)  # ✕ at the top works like ✕ on the bar
+    assert calls[-1] == "close", calls
     panel.set_translation(False, available=False)  # English spoken: greyed out, a click does nothing
     calls.clear()
-    _click(panel, panel.swap)
+    _click(panel, panel.switch)
     root.update()
     assert calls == [] and not panel.translation_on, calls
     _click(panel, panel.arrow)  # closes again: back to exactly the bar
     root.update()
     assert not panel.expanded and winapi.window_rect(panel._hwnd) == (left, top, right, bottom)
+    assert not panel.close_top.winfo_ismapped() and panel.close.cget("text"), "✕ did not come back to the bar"
 
     # Near the top of the screen the row opens below the bar instead (never off-screen).
     area = winapi.work_area()
@@ -249,6 +275,8 @@ def _panel():
     below = winapi.window_rect(panel._hwnd)
     print(f"      row open near the top: {below}")
     assert below[1] == area[1] + 5 and below[3] - below[1] == panel._px(layout.HEIGHT) + drawer, below
+    # Opened below, the row's top-right corner is the bar's, so ✕ stays on the bar (owner, T1.21).
+    assert not panel.close_top.winfo_ismapped() and panel.close.cget("text"), "✕ moved although the row is below"
     panel.set_expanded(False)
     panel.hide()
     root.update()
@@ -353,9 +381,22 @@ def _panel_stays():
 
     app = App()  # no tray icon or hook thread started; no microphone on CI
     try:
-        app._start_session()
-        assert app.panel.visible and app.hook.capture_keys
-        print("      step: first session started")
+        from bangla_voice import panel_layout
+
+        # T1.24: a new user's first launch shows the welcome window; trying Ctrl + Alt closes it and starts speaking.
+        app.welcome.show()
+        app.root.update()
+        shown = app.welcome.texts()
+        print("      welcome shows:", shown[:4])
+        assert app.welcome.is_open() and "Ctrl" in shown and "Alt" in shown and "বুঝেছি" in shown, shown
+        app._dispatch(("hotkey", "chord"))
+        app.root.update()
+        assert not app.welcome.is_open(), "Ctrl + Alt did not close the welcome window"
+        assert app.session is not None and app.panel.visible and app.hook.capture_keys
+        # T1.25: "চালু হচ্ছে…" (grey) until the microphone delivers sound; this CI runner has none.
+        assert app.panel.state == "opening", app.panel.state
+        assert app.panel.title.cget("text") == panel_layout.TITLES["opening"], app.panel.title.cget("text")
+        print("      step: first session started (welcome closed, 'opening')")
         _run_app_until(app, lambda: app.session is None)  # no mic → error word → session over
         assert app.panel.visible, "the panel left the screen when the session ended"
         assert app.panel.state == "idle", app.panel.state
@@ -372,8 +413,6 @@ def _panel_stays():
         print("      step: Ctrl+Alt started a session")
         assert app.session is not None
         # T1.19: Google understood nothing in clear speech → "আবার বলুন" on the panel, no notification.
-        from bangla_voice import panel_layout
-
         app._dispatch(("unclear", app.session.id))
         assert app.panel.title.cget("text") == panel_layout.UNCLEAR_WORD, app.panel.title.cget("text")
         print("      step: say it again")
@@ -397,10 +436,36 @@ def _panel_stays():
         assert app.settings_window.is_open(), "settings did not open"
         app._dispatch(("ui", "settings"))  # a second click brings the same window forward
         texts = app.settings_window.texts()
-        print("      settings shows:", [t for t in texts if "Solution" in t or "ভার্সন" in t])
+        print("      settings shows:", texts[:4], [t for t in texts if "Solution" in t or "ভার্সন" in t])
         assert any(about.COMPANY in t for t in texts), "About does not name the company"
+        # T1.24: the shortcut is the very first thing in Settings, the keys in orange.
+        assert texts[0] == about.SHORTCUT_LABEL and texts[1:4] == ["Ctrl", "+", "Alt"], texts[:4]
+        # T1.20/T1.21: the website link sits right next to the company's name.
+        link = app.settings_window.website_link
+        assert link is not None and link.cget("text") == about.website_label(about.WEBSITE_URL), "no website link"
+        company = next(w for w in link.master.winfo_children() if w.cget("text") == about.COMPANY)
+        assert abs(link.winfo_rooty() - company.winfo_rooty()) <= 3 and link.winfo_rootx() > company.winfo_rootx()
         assert sum(1 for w in app.root.winfo_children() if w.winfo_class() == "Toplevel") == 1
         app.settings_window.close()
+
+        # T1.22: news of a newer version (from the owner's website): told once in the tray, a link in Settings.
+        from bangla_voice import updates
+
+        told = []
+        app.tray.notify = lambda message, title=None: told.append(message)
+        news = updates.Update("99.0.0", "https://arsolutionbd.com/baklipi/", "", None)
+        app._dispatch(("update", "ok", news))
+        app._dispatch(("update", "ok", news))  # the next weekly check finds the same version: no second note
+        assert len(told) == 1 and "99.0.0" in told[0], told
+        app._dispatch(("ui", "settings"))
+        app.root.update()
+        line = updates.SETTINGS_LINE.format(version="99.0.0")
+        assert any(line in t for t in app.settings_window.texts()), "Settings does not show the new version"
+        app.settings_window.close()
+        for key in ("update_version", "update_page", "update_notified"):  # leave this runner's settings clean
+            app.settings[key] = ""
+        __import__("bangla_voice.settings").settings.save(app.settings)
+        print("      step: update news told once, shown in Settings")
 
         # ⚙ while speaking: finish first (focus stays in the user's app), open when the session ends.
         app._start_session()

@@ -168,3 +168,30 @@ def test_error_short_word_and_detail():
         short, detail = pl.split_error(message)
         assert len(short) <= 10 and len(detail) > len(short)  # short on the panel, detail in a notification
     assert pl.split_error("শুধু শিরোনাম") == ("শুধু শিরোনাম", "শুধু শিরোনাম")
+
+
+# ---------- T1.25: never invite speech before the microphone hears (owner, ADR-017) ----------
+def test_opening_word_and_grey_mic_until_the_microphone_hears():
+    assert pl.TITLES["opening"] == "চালু হচ্ছে…"
+    assert pl.TITLES["listening"] == pl.TITLES["hearing"] == "শুনছি…"
+    assert "বলুন…" not in pl.TITLES.values()  # the old word invited speech too early
+    assert pl.state_color("opening") == pl.IDLE  # grey: not hearing yet
+    assert pl.state_color("listening") == pl.MIC_COLOR  # orange: speak now
+    assert "opening" not in pl.ANIMATED_STATES  # waiting for the microphone costs no CPU
+
+
+def test_a_click_while_the_microphone_starts_finishes_like_enter():
+    assert pl.mic_click_action(session_active=True, capturing=True) == "finish"
+
+
+# ---------- T1.21: ✕ at the top-right corner while the row is open; closer to the edge ----------
+def test_close_moves_into_the_open_row_only_when_the_row_is_above():
+    assert pl.close_in_row(expanded=True, above=True)  # the row's right end is the top-right corner
+    assert not pl.close_in_row(expanded=False, above=True)  # small bar: ✕ on the bar
+    assert not pl.close_in_row(expanded=True, above=False)  # row below: the bar is on top already
+
+
+def test_close_sits_near_the_right_edge_but_is_not_clipped():
+    # Owner: the gap right of ✕ looked odd (8 px). Windows 11 rounds the window corner, so not 0.
+    assert 1 <= pl.CLOSE_RIGHT_GAP <= 3
+    assert pl.PILL_RADIUS == 6  # owner's answer: slightly round, like Windows 11 buttons

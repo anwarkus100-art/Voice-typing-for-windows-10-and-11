@@ -74,3 +74,29 @@ def test_real_font_renders_without_error():
         pytest.skip("no TrueType font on this machine")
     img = panel_art.mic_button(44, BG, FILL, GLYPH, font_path=fonts[0])
     assert img.size == (44, 44)
+
+
+# ---------- T1.21: "বাং ⇄ EN" with rounded corners (owner: "কণাগুলো রাউন্ড করে দিও", 6 px) ----------
+@pytest.mark.parametrize("scale", [1.0, 1.5])
+def test_pill_has_rounded_corners_in_the_panel_background(scale):
+    width, height, radius = round(80 * scale), round(26 * scale), round(6 * scale)
+    img = panel_art.pill(width, height, radius, BG, "#ca5010")
+    assert img.size == (width, height) and img.mode == "RGB"
+    for corner in ((0, 0), (width - 1, 0), (0, height - 1), (width - 1, height - 1)):
+        assert _close(img.getpixel(corner), BG), corner  # outside the rounded corner: panel colour
+    assert _close(img.getpixel((width // 2, height // 2)), "#ca5010")  # the button itself
+    assert _close(img.getpixel((width // 2, 0)), "#ca5010", tol=40)  # straight top edge: filled
+    assert _close(img.getpixel((0, height // 2)), "#ca5010", tol=40)  # straight left edge: filled
+
+
+def test_pill_corner_is_smooth_and_only_slightly_round():
+    img = panel_art.pill(80, 26, 6, BG, FILL)
+    # 6 px, like Windows 11 buttons: a few pixels in from the corner it is already the button.
+    assert _close(img.getpixel((6, 6)), FILL)
+    corner_colours = {img.getpixel((x, y)) for x in range(6) for y in range(6)}
+    assert any(not (_close(c, BG, 2) or _close(c, FILL, 2)) for c in corner_colours)  # anti-aliased
+
+
+def test_square_pill_when_radius_is_zero():
+    img = panel_art.pill(40, 20, 0, BG, FILL)
+    assert _close(img.getpixel((0, 0)), FILL)

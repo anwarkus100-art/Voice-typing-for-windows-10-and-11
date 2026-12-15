@@ -12,8 +12,11 @@ silence, or on Enter (finish) or Esc (cancel). The panel then stays on screen, w
 or Ctrl + Alt speaks again; only ✕ hides it (T1.14). Optional, experimental: Bangla speech → English text
 (T1.11). The bar is one line: orange mic, word, › and ✕ (T1.17). The › opens one row: the "বাং ⇄ EN" translation
 button (one click on/off, orange when on, T1.18), ⚙ Settings (all options + About with "A&R Solution BD.") and ? Help
-(T1.16). The microphone audio is filtered so the app follows the voice, not the room (T1.19, 1.3.1). It behaves like
-Gboard voice typing.
+(T1.16). The microphone audio is filtered so the app follows the voice, not the room (T1.19, 1.3.1). After Ctrl + Alt
+the panel says "চালু হচ্ছে…" (grey mic) until the microphone delivers sound, then "শুনছি…" (T1.25). A new user's first
+launch shows a welcome window with the orange Ctrl + Alt keys; Settings starts with the same shortcut (T1.24). Every
+7 days the app reads `https://arsolutionbd.com/baklipi/update.json` and tells about a new version once (T1.22).
+Tagline: "বাক্‌লিপি — বাংলা ভয়েস টাইপিং" (T1.20). It behaves like Gboard voice typing.
 Engine: Google's free web speech API. The roadmap and the reasoning behind the timings are in
 `PLAN.md`; keep its checkboxes up to date when you finish a phase item.
 
@@ -23,8 +26,9 @@ where helpful.
 
 ## Start here in a new session
 Read `docs/STATUS.md` (done / not done / next task ID), then this file and `PLAN.md`.
-The agreed list for the next version (T1.20–T1.25, website `https://arsolutionbd.com`, update check every 7 days, bKash
-QR, "ডোনেট না করলেও…" text) is at the top of `PLAN.md` (📋); business numbers are in `docs/MARKET-ANALYSIS.md` §12–14.
+Version 1.4.0 (T1.20–T1.25, ADR-018) is built; its list is at the top of `PLAN.md` (📋). Still open: the bKash number +
+QR (after the owner's trade licence), uploading `docs/website/baklipi/update.json`, the laptop test A1–A71. Business
+numbers are in `docs/MARKET-ANALYSIS.md` §12–14.
 
 ## Engineering protocol (owner's standard, same as RxHisab, D20)
 `ENGINEERING_PROTOCOL.md` is the owner's company-wide standard. Follow it for every task:
@@ -95,7 +99,7 @@ Read `docs/owner/ABOUT-ME.md` (written for the Android app Rizo Reader; where it
 | `bangla_voice/chord.py` | **Pure.** Ctrl+Alt chord state machine |
 | `bangla_voice/text_processing.py` | **Pure.** Spoken punctuation commands, spacing, Bangla digits |
 | `bangla_voice/settings.py` | **Pure.** `settings.json` load/sanitize/save, `timing_from()` |
-| `bangla_voice/engine.py` | Capture thread (mic → voice filter → Segmenter) and recognition thread (prepared phrase → Google) per session |
+| `bangla_voice/engine.py` | `_AUDIO`: one PyAudio for the app's life; capture thread (mic → voice filter → Segmenter) and recognition thread (prepared phrase → Google) per session |
 | `bangla_voice/audio_prep.py` | **Pure.** 100 Hz high-pass voice filter (every chunk), quiet-phrase boost, short-phrase padding (T1.19) |
 | `bangla_voice/google_speech.py` | Google free API request: raw PCM `audio/l16` over HTTPS, library's URL builder and parser (no FLAC) |
 | `bangla_voice/translator.py` | Bangla → English via Google Translate's free endpoint (HTTPS, stdlib `urllib`); commands applied in Bangla first |
@@ -104,16 +108,18 @@ Read `docs/owner/ABOUT-ME.md` (written for the Android app Rizo Reader; where it
 | `bangla_voice/inserter.py` | `Typist` thread: clipboard paste or Unicode typing; `ForegroundTracker` |
 | `bangla_voice/panel.py` | Floating no-focus Tk panel (one-line bar, orange mic, drag, theme, › row with বাং ⇄ EN, ⚙, ?); only the Tk thread calls it |
 | `bangla_voice/panel_layout.py` | **Pure.** Panel position (corner, off-screen fallback), › row geometry, click vs drag, mic/⚙/⇄ click rules, colours, words |
-| `bangla_voice/about.py` | **Pure.** About texts: "A&R Solution BD.", version, privacy; `WEBSITE_URL` (https only, hidden while empty) |
+| `bangla_voice/about.py` | **Pure.** About texts: "A&R Solution BD.", version, privacy, shortcut and welcome texts; `WEBSITE_URL` (https only) |
+| `bangla_voice/updates.py` | Update news (T1.22): pure parsing/limits/once-per-version rules + `fetch()` (stdlib `urllib`, allowed https hosts only) |
+| `bangla_voice/welcome_window.py` | First-launch welcome window and the orange [Ctrl] + [Alt] keys (`shortcut_keys`, also in Settings) (T1.24) |
 | `bangla_voice/settings_window.py` | Settings window (tray options + About + help + Donate); posts the tray's events; takes focus |
-| `bangla_voice/panel_art.py` | **Pure.** Pillow 4× supersampled microphone button (Windows icon font or drawn) |
+| `bangla_voice/panel_art.py` | **Pure.** Pillow 4× supersampled microphone button (Windows icon font or drawn) and the rounded "বাং ⇄ EN" pill |
 | `bangla_voice/support.py`, `donate.py` | bKash Donate: number + texts (pure), and the Tk window; hidden until `BKASH_NUMBER` set |
 | `bangla_voice/tray.py`, `icon.py`, `autostart.py` | pystray menu, Pillow icon, HKCU Run key |
 | `bangla_voice/selftest.py` | `--self-test in.wav out.json`: raw PCM + HTTPS Google path check used by CI |
 | `hooks/hook-speech_recognition.py` | PyInstaller hook: bundle only `version.txt` (no pocketsphinx, no GPL FLAC) |
 | `tools/windows_smoke_test.py` | Windows-only smoke test run in CI |
 | `.github/workflows/build.yml` | Windows CI: lint, audit, tests, smoke test, self-test of source and exe, start-up/memory budget, artifact, release on `v*` tags, weekly run |
-| `docs/` | `STATUS.md`, `RISKS.md`, `TEST-PLAN.md`, `DECISIONS.md`, `RELEASE-AUDIT-*.md`, `features/`, `owner/` |
+| `docs/` | `STATUS.md`, `RISKS.md`, `TEST-PLAN.md`, `DECISIONS.md`, `RELEASE-AUDIT-*.md`, `features/`, `owner/`, `website/` (files for arsolutionbd.com) |
 
 ## Commands
 
@@ -164,8 +170,17 @@ Windows-specific code actually executes.
   The bar's size never changes (owner, T1.16): the › row grows the window above the bar (below near the top of the
   screen) and `saved_pos` is always the bar's corner. The bar is one line, 240×56: mic · word · (EN) · › · ✕, with a
   gap between › and ✕; the arrow is ‹ while the row is open (owner, T1.17). The mic is always `MIC_COLOR` orange
-  (not the Windows accent); typing is blue, waiting grey. Settings and help take focus, so while a session runs they open
-  only after it ends (`window_click_action`); the panel itself never takes focus.
+  (not the Windows accent); typing is blue, waiting and "opening" grey. Settings and help take focus, so while a session
+  runs they open only after it ends (`window_click_action`); the panel itself never takes focus. "শুনছি…" only after the
+  microphone's first chunk (`engine._listen` posts "listening"); never invite speech before the app can hear (T1.25).
+  ✕ is 3 px from the bar's right edge; while the row is open above, ✕ is only at the row's top-right (`close_top`) and
+  the bar's ✕ place stays empty so ‹ does not move (T1.21, R24).
+- **Microphone device (T1.25):** only `engine._AUDIO` touches PyAudio, always under `_MIC_LOCK` (fix log #8). It is
+  created once (warmed 1.5 s after start), each session opens and closes one stream; the mic stays closed while idle.
+  A failed open re-creates PyAudio once (R29). Never go back to `sr.Microphone` (it started PortAudio twice per session).
+- **Update news (T1.22):** only `updates.fetch()` goes to the network, from a background thread, at most every 7 days;
+  https and `ALLOWED_HOSTS` only, no personal data, never downloads or runs anything, told once per version, never
+  while the user speaks. The file's source is `docs/website/baklipi/update.json` (the owner uploads it).
 - **Microphone audio (T1.19):** every 32 ms chunk goes through `audio_prep.HighPass` before the level and the
   `Segmenter`; keep it cheap (pure Python, ~0.1 ms per chunk). Phrases go to Google through `engine.prepared`
   (boost, padding). A clear phrase (≥ 0.3 s speech) that Google can't understand shows "আবার বলুন" and must not raise
@@ -421,3 +436,11 @@ Windows-specific code actually executes.
   on failure, risk R29); log "mic open in N ms". Three questions open. No code.
 - 2026-12-14: Owner answered T1.25 (ADR-017): 1.3.1 on the laptop, its built-in mic, and the waiting word "চালু হচ্ছে…"
   (grey mic until the first audio, then orange "শুনছি…"). Plan complete; code with the next version on "বানাও".
+- 2026-12-14: Owner: "github লিমিট মনে হয় শেষ… বিকাশ নাম্বার ছাড়া… নতুন ভার্সন এখন তৈরি করা যায়… তাহলে তৈরি করো". Checked: the
+  repo is public, so Actions is free, and the weekly run of 2026-12-14 was green. Built 1.4.0 (ADR-018): T1.20 tagline +
+  website, T1.21 rounded বাং ⇄ EN (Pillow pill), ✕ 3 px from the edge and at the row's top-right while open, bold company +
+  link, T1.22 `updates.py` (every 7 days, allowed https hosts, once per version, Settings link and toggle; file for the
+  owner in `docs/website/baklipi/update.json`), T1.23 text only (Donate hidden until the number), T1.24 welcome window +
+  shortcut at the top of Settings, T1.25 grey "চালু হচ্ছে…" until the first audio, one PyAudio (`engine._AUDIO`, warmed
+  1.5 s after start, re-created once on failure, R29). 214 unit tests, mutation 47/47, smoke test extended; TEST-PLAN
+  A57–A71.

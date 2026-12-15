@@ -5,8 +5,13 @@ and uses Segmenter to cut phrases. Each phrase goes to a recognition thread,
 which calls Google's free web speech API (``google_speech``: raw PCM over HTTPS)
 in order and posts the text. The user keeps talking meanwhile.
 
+The microphone (T1.25): one PortAudio instance (``_AUDIO``) lives as long as the app, so a
+session only opens the microphone stream instead of scanning every sound device first. The
+stream itself is open only while the user speaks. "listening" is posted when the first audio
+really arrives; until then the panel says "চালু হচ্ছে…" and nobody is invited to speak.
+
 Events posted (all carry the session id so stale ones can be ignored):
-    ("state", sid, "listening" | "hearing")
+    ("state", sid, "listening" | "hearing")   "listening" first comes with the first audio
     ("level", sid, 0.0–1.0)            microphone level for the animation
     ("text", sid, raw_text)            one recognised phrase
     ("translated", sid, english)       the same, translated (translation on, T1.11)
@@ -22,6 +27,7 @@ import itertools
 import logging
 import queue
 import threading
+import time
 from collections.abc import Callable
 
 import speech_recognition as sr
@@ -55,6 +61,98 @@ _ids = itertools.count(1)
 _MIC_LOCK = threading.Lock()
 
 
+class _MicStream:
+    """An open microphone stream with the attributes ``_listen`` reads (like speech_recognition's source)."""
+
+    SAMPLE_RATE, SAMPLE_WIDTH, CHUNK = SAMPLE_RATE, 2, CHUNK
+
+    def __init__(self, pyaudio_stream) -> None:
+        self._stream = pyaudio_stream
+        self.stream = self
+
+    def read(self, size: int) -> bytes:
+        return self._stream.read(size, exception_on_overflow=False)
+
+    def close(self) -> None:
+        try:
+            if not self._stream.is_stopped():
+                self._stream.stop_stream()
+        finally:
+            self._stream.close()
+
+
+class _Audio:
+    """One PortAudio (PyAudio) instance for the app's life (T1.25, ADR-017).
+
+    ``speech_recognition.Microphone`` started PortAudio twice per session (each start scans every
+    sound device), so words said right after Ctrl + Alt were lost. Now it starts once; a session
+    only opens the stream. Every call must hold ``_MIC_LOCK`` (PortAudio is not thread-safe, fix
+    log #8). If opening fails (a headset was unplugged, no microphone yet), PortAudio is started
+    again once and the open retried, so a newly plugged microphone is found (risk R29).
+    """
+
+    def __init__(self) -> None:
+        self._pa = None
+
+    def _start(self):
+        if self._pa is None:
+            import pyaudio  # imported here: the pure tests run without it
+
+            began = time.perf_counter()
+            self._pa = pyaudio.PyAudio()
+            log.info("sound system ready in %.0f ms", (time.perf_counter() - began) * 1000)
+        return self._pa
+
+    def warm(self) -> None:
+        """Start PortAudio ahead of the first Ctrl + Alt (called once, soon after the app starts)."""
+        self._start()
+
+    def open(self) -> _MicStream:
+        import pyaudio
+
+        for attempt in (1, 2):
+            pa = self._start()
+            try:
+                stream = pa.open(
+                    format=pyaudio.paInt16, channels=1, rate=SAMPLE_RATE, input=True, frames_per_buffer=CHUNK
+                )
+                return _MicStream(stream)
+            except Exception:
+                self.reset()
+                if attempt == 2:
+                    raise
+                log.info("microphone did not open; restarting the sound system once")
+        raise AssertionError("unreachable")
+
+    def reset(self) -> None:
+        """Forget PortAudio; the next open starts it afresh (sees plugged or unplugged devices)."""
+        pa, self._pa = self._pa, None
+        if pa is not None:
+            try:
+                pa.terminate()
+            except Exception:
+                log.exception("could not stop the sound system")
+
+
+_AUDIO = _Audio()
+
+
+def warm_up() -> None:
+    """Start the sound system in the background, so the first Ctrl + Alt opens the mic quickly."""
+
+    def run() -> None:
+        if not _MIC_LOCK.acquire(timeout=MIC_WAIT):
+            return  # a session is using the microphone: it starts PortAudio itself
+        try:
+            _AUDIO.warm()
+        except Exception:
+            log.exception("could not start the sound system (the first session will try again)")
+        finally:
+            _MIC_LOCK.release()
+
+    threading.Thread(target=run, name="warm-up", daemon=True).start()
+
+
 class Phrase(sr.AudioData):
     """One phrase of microphone audio, with how many seconds of it were speech."""
 
@@ -81,6 +179,7 @@ class Session:
         self.cancelled = threading.Event()
         self.capturing = True
         self.noise_hits = 0  # phrases Google could not understand (likely noise)
+        self.started_at = time.perf_counter()  # Ctrl + Alt: the microphone's start-up time is logged
 
 
 class VoiceEngine:
@@ -117,14 +216,15 @@ class VoiceEngine:
             if session.stop_mode is not None:  # cancelled or finished while waiting: don't open the mic
                 reason = session.stop_mode
                 return
-            mic = sr.Microphone(sample_rate=SAMPLE_RATE, chunk_size=CHUNK)
-            source = mic.__enter__()
-            if source.stream is None:  # speech_recognition swallows PyAudio's open() error
-                raise OSError("the microphone could not be opened")
+            source = _AUDIO.open()
             try:
                 reason = self._listen(session, source, audio_q)
             finally:
-                mic.__exit__(None, None, None)
+                try:
+                    source.close()
+                except Exception:  # a device that vanished mid-session: start PortAudio afresh next time
+                    log.exception("could not close the microphone")
+                    _AUDIO.reset()
         except Exception:  # no PyAudio, no microphone, device busy…
             log.exception("microphone capture failed")
             reason = "error"
@@ -142,7 +242,7 @@ class VoiceEngine:
         seg = Segmenter(CHUNK / rate, session.timing)
         # Hum, rumble and DC offset below the voice are removed before anything else (T1.19).
         voice = audio_prep.HighPass(rate)
-        self._post(("state", session.id, "listening"))
+        heard = False  # "শুনছি…" only once the microphone really delivers sound (T1.25)
         level_tick = 0
         while True:
             if session.stop_mode == "cancel":
@@ -153,6 +253,10 @@ class VoiceEngine:
                     audio_q.put(Phrase(tail, rate, width, seg.last_voiced_seconds))
                 return "finish"
             data = voice.process(source.stream.read(source.CHUNK))
+            if not heard:
+                heard = True
+                self._post(("state", session.id, "listening"))
+                log.info("mic open in %.0f ms after Ctrl + Alt", (time.perf_counter() - session.started_at) * 1000)
             level = rms16(data)
             if session.noise_hits:
                 session.noise_hits -= 1

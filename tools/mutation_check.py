@@ -223,6 +223,78 @@ MUTATIONS = [
         "    if not available:\n        return None\n    return not on",
         "    return not on",
     ),
+    (
+        "'শুনছি…' shown before the microphone is open: the first word is lost (T1.25)",
+        "bangla_voice/engine.py",
+        '        heard = False  # "শুনছি…" only once the microphone really delivers sound (T1.25)',
+        '        self._post(("state", session.id, "listening"))\n        heard = True',
+    ),
+    (
+        "the mic is orange while it is still starting (T1.25)",
+        "bangla_voice/panel_layout.py",
+        '    if state in ("idle", "opening"):',
+        '    if state == "idle":',
+    ),
+    (
+        "the sound system restarts on every Ctrl + Alt: slow start, first word lost (T1.25)",
+        "bangla_voice/engine.py",
+        "                stream = pa.open(\n",
+        "                self._pa = None\n                stream = pa.open(\n",
+    ),
+    (
+        "a microphone plugged in later is never found (T1.25, R29)",
+        "bangla_voice/engine.py",
+        "            except Exception:\n                self.reset()\n                if attempt == 2:",
+        "            except Exception:\n                if attempt in (1, 2):",
+    ),
+    (
+        "✕ jumps into the row even when the row opens below the bar (T1.21)",
+        "bangla_voice/panel_layout.py",
+        "    return expanded and above",
+        "    return expanded",
+    ),
+    (
+        "the odd gap right of ✕ comes back (T1.21)",
+        "bangla_voice/panel_layout.py",
+        "CLOSE_RIGHT_GAP = 3",
+        "CLOSE_RIGHT_GAP = 8",
+    ),
+    (
+        "বাং ⇄ EN loses its rounded corners (T1.21)",
+        "bangla_voice/panel_art.py",
+        "radius=radius * s, fill=fill)",
+        "radius=0, fill=fill)",
+    ),
+    (
+        "the welcome window pops up for every user after an update (T1.24)",
+        "bangla_voice/settings.py",
+        '    return not settings["first_run_done"]',
+        "    return True",
+    ),
+    (
+        "update news repeated on every check (T1.22)",
+        "bangla_voice/updates.py",
+        "    return is_newer(update.version, local) and update.version != already_told",
+        "    return is_newer(update.version, local)",
+    ),
+    (
+        "update file read every day instead of every 7 days (T1.22)",
+        "bangla_voice/updates.py",
+        "CHECK_EVERY = 7 * 24 * 3600",
+        "CHECK_EVERY = 24 * 3600",
+    ),
+    (
+        "the update file can send users to any website (T1.22)",
+        "bangla_voice/updates.py",
+        '    return parts.scheme == "https" and parts.hostname in ALLOWED_HOSTS and parts.port is None',
+        '    return parts.scheme == "https" and bool(parts.hostname)',
+    ),
+    (
+        "versions compared as text: 1.10.0 looks older than 1.9.0 (T1.22)",
+        "bangla_voice/updates.py",
+        "    return version_tuple(remote) > version_tuple(local)",
+        "    return remote > local",
+    ),
 ]
 
 

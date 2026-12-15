@@ -126,23 +126,19 @@ def test_unexpected_translation_error_still_types_the_bangla(monkeypatch):
 
 
 class _FakeMic:
-    """Stands in for speech_recognition.Microphone and records how many are open at once."""
+    """Stands in for an open microphone stream and records how many are open at once."""
 
     SAMPLE_RATE, SAMPLE_WIDTH, CHUNK = 16000, 2, 512
     active = peak = 0
     lock = threading.Lock()
 
-    def __init__(self, sample_rate=None, chunk_size=1024):
-        self.stream = None
-
-    def __enter__(self):
+    def __init__(self):
         with _FakeMic.lock:
             _FakeMic.active += 1
             _FakeMic.peak = max(_FakeMic.peak, _FakeMic.active)
         self.stream = self
-        return self
 
-    def __exit__(self, *_exc):
+    def close(self):
         time.sleep(0.05)  # closing the sound device takes a moment
         with _FakeMic.lock:
             _FakeMic.active -= 1
@@ -157,7 +153,7 @@ def test_a_new_session_waits_until_the_last_one_closed_the_microphone(monkeypatc
     # one was still closing the microphone. PortAudio is not thread-safe, so two threads opening and
     # closing it at once can kill the app.
     _FakeMic.active = _FakeMic.peak = 0
-    monkeypatch.setattr(engine.sr, "Microphone", _FakeMic)
+    monkeypatch.setattr(engine._AUDIO, "open", _FakeMic)
     events = queue.Queue()
     eng = engine.VoiceEngine(events.put)
     first = eng.start("bn-BD", Timing())
@@ -293,3 +289,106 @@ def test_capture_removes_hum_before_detecting_speech(monkeypatch):
     assert eng._listen(session, Hum(), audio_q) == "timeout"
     assert "hearing" not in [e[2] for e in posted if e[0] == "state"]
     assert audio_q.empty()
+
+
+# ---------- T1.25: "শুনছি…" only once the microphone really hears; one PortAudio for the app ----------
+def test_listening_is_shown_only_after_the_first_sound_arrives():
+    # Owner (2026-12-14): the panel said "বলুন…" before the microphone was open, so a word said at
+    # once was lost. "listening" (the panel's "শুনছি…") must come after the first chunk was read.
+    order = []
+    eng = engine.VoiceEngine(lambda event: order.append(("post", event[0], event[2] if len(event) > 2 else None)))
+    session = engine.Session("bn-BD", Timing(initial_timeout=0.5))
+
+    class Slow(_ScriptedSource):
+        def read(self, size):
+            order.append(("read",))
+            return super().read(size)
+
+    assert eng._listen(session, Slow([]), queue.Queue()) == "timeout"
+    first_state = order.index(("post", "state", "listening"))
+    assert ("read",) in order[:first_state], order[:3]
+    assert [e for e in order if e[:2] == ("post", "state")][0] == ("post", "state", "listening")
+
+
+def test_no_listening_word_when_the_session_ends_before_the_mic_delivers_sound():
+    posted = []
+    eng = engine.VoiceEngine(posted.append)
+    session = engine.Session("bn-BD", Timing())
+    session.stop_mode = "cancel"  # Esc while the microphone was still starting
+    assert eng._listen(session, _ScriptedSource([]), queue.Queue()) == "cancel"
+    assert not [e for e in posted if e[0] == "state"]
+
+
+class _FakePyAudio:
+    started = 0
+    fail_opens = 0
+
+    def __init__(self):
+        _FakePyAudio.started += 1
+        self.terminated = False
+
+    def open(self, **kwargs):
+        assert kwargs["input"] and kwargs["rate"] == engine.SAMPLE_RATE and kwargs["channels"] == 1
+        if _FakePyAudio.fail_opens:
+            _FakePyAudio.fail_opens -= 1
+            raise OSError("Invalid input device")
+        return _FakePyStream()
+
+    def terminate(self):
+        self.terminated = True
+
+
+class _FakePyStream:
+    def read(self, size, exception_on_overflow=True):
+        assert exception_on_overflow is False  # a busy laptop must not end the session with an overflow
+        return bytes(2 * size)
+
+    def is_stopped(self):
+        return False
+
+    def stop_stream(self):
+        pass
+
+    def close(self):
+        pass
+
+
+def _fake_pyaudio(monkeypatch):
+    import sys
+    import types
+
+    module = types.SimpleNamespace(PyAudio=_FakePyAudio, paInt16=8)
+    monkeypatch.setitem(sys.modules, "pyaudio", module)
+    _FakePyAudio.started = _FakePyAudio.fail_opens = 0
+    return engine._Audio()
+
+
+def test_the_sound_system_starts_once_not_every_session(monkeypatch):
+    audio = _fake_pyaudio(monkeypatch)
+    audio.warm()
+    for _ in range(3):
+        stream = audio.open()
+        assert stream.read(512) == bytes(1024)
+        stream.close()
+    assert _FakePyAudio.started == 1
+
+
+def test_a_microphone_that_does_not_open_restarts_the_sound_system_once(monkeypatch):
+    # R29: a headset plugged in after the app started is only seen after PortAudio restarts.
+    audio = _fake_pyaudio(monkeypatch)
+    audio.warm()
+    _FakePyAudio.fail_opens = 1
+    audio.open().close()
+    assert _FakePyAudio.started == 2
+
+
+def test_no_microphone_at_all_is_an_error_not_a_loop(monkeypatch):
+    audio = _fake_pyaudio(monkeypatch)
+    _FakePyAudio.fail_opens = 5
+    try:
+        audio.open()
+    except OSError:
+        pass
+    else:
+        raise AssertionError("opening should fail")
+    assert _FakePyAudio.started == 2 and _FakePyAudio.fail_opens == 3

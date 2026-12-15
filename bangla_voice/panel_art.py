@@ -51,6 +51,19 @@ def _draw_mic_shapes(d: ImageDraw.ImageDraw, c: float, s: int, color: str) -> No
     d.rounded_rectangle((c - 0.07 * s, c + 0.14 * s, c + 0.07 * s, c + 0.165 * s), radius=0.0125 * s, fill=color)
 
 
+def pill(width: int, height: int, radius: int, bg: str, fill: str) -> Image.Image:
+    """A button background with smooth rounded corners (owner, T1.21: "কণাগুলো রাউন্ড করে দিও").
+
+    Tk cannot draw rounded corners, so the shape is drawn four times larger and shrunk, like
+    the microphone. The corners outside the shape are ``bg`` (the panel's background).
+    """
+    s = SUPERSAMPLE
+    img = Image.new("RGB", (width * s, height * s), bg)
+    radius = max(0, min(radius, width // 2, height // 2))
+    ImageDraw.Draw(img).rounded_rectangle((0, 0, width * s - 1, height * s - 1), radius=radius * s, fill=fill)
+    return img.resize((width, height), Image.LANCZOS)
+
+
 def mic_button(
     size: int,
     bg: str,

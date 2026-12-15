@@ -96,3 +96,9 @@ def test_panel_position_is_kept_only_when_valid(tmp_path):
     ):
         cleaned = settings.sanitize(bad)
         assert (cleaned["panel_x"], cleaned["panel_y"]) == (None, None), bad
+
+
+def test_welcome_window_only_for_new_users():
+    # T1.24 (owner, ADR-016): "শুধু প্রথমবার". Users updating from an earlier version already ran it.
+    assert settings.welcome_due(dict(settings.DEFAULTS))
+    assert not settings.welcome_due(dict(settings.DEFAULTS, first_run_done=True))
