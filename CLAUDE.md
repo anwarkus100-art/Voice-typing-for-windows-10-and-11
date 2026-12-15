@@ -27,8 +27,8 @@ where helpful.
 ## Start here in a new session
 Read `docs/STATUS.md` (done / not done / next task ID), then this file and `PLAN.md`.
 Version 1.4.0 (T1.20–T1.25, ADR-018) is built; its list is at the top of `PLAN.md` (📋). Still open: the bKash number +
-QR (after the owner's trade licence), uploading `docs/website/baklipi/update.json`, the laptop test A1–A71. Business
-numbers are in `docs/MARKET-ANALYSIS.md` §12–14.
+QR (after the owner's trade licence), uploading `docs/website/baklipi/update.json`, the laptop test A1–A71. Planned for
+the next version (plan only): T1.26 (PLAN.md 🪟). Business numbers are in `docs/MARKET-ANALYSIS.md` §12–14.
 
 ## Engineering protocol (owner's standard, same as RxHisab, D20)
 `ENGINEERING_PROTOCOL.md` is the owner's company-wide standard. Follow it for every task:
@@ -448,3 +448,8 @@ Windows-specific code actually executes.
   check (welcome window closed by Ctrl + Alt, "চালু হচ্ছে…", Settings starts with the shortcut, website next to the company,
   ✕ 3 px from the edge and at the top-right while open, pill corner = panel colour and middle orange, update news once),
   Google on source and exe, "I eat rice.", cold start 1.83 s, 61.4 MB (+3 MB for the kept PyAudio), exe 22.1 MB.
+- 2026-12-15: Owner (plan only, next version, "এখন কোড লেখ না… প্লানের ভিতর ঢুকিয়ে রাখো"): T1.26 in PLAN.md 🪟: only the ⚙ icon in
+  the › row (the "সেটিংস" word goes); the whole panel glass-like and see-through for a modern look; "Developed by A&R Solution
+  BD." at the very bottom of Settings with the website inside the link (no separate address). Tk cannot blur, so suggested
+  ~92% opacity + a light gradient/bright edge (Windows 10 and 11), real acrylic only as a Windows 11 trial, solid when
+  Windows' Transparency effects are off; the company name itself as the link. Risk R30, 3 questions. No code. Next ID T1.27.

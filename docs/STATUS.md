@@ -49,14 +49,18 @@
    (Donate appears by itself) and add the QR screenshot (plan in PLAN.md 💳 T1.23; never generate our own QR).
 4. Release: `docs/RELEASE-AUDIT-v1.4.0.md`, PR to `main`, tag `v1.4.0` (puts `Baklipi.exe` on GitHub Releases). Then
    phase 4 (Microsoft Store + promotion, ADR-007). No Pro, no offline engine (ADR-008); Pro ideas in `docs/MARKET-ANALYSIS.md` §12–14.
-5. Watch only: PLAN.md 🐞 খ-4 (hold 0.4 s for Bijoy users) if the owner sees the problem; "ক্লিক করে বলুন" with "EN" uses
+5. **T1.26 (plan only, next version, owner: "এখন কোড লেখ না"):** only the ⚙ icon in the › row (no "সেটিংস" word); the panel
+   glass-like and see-through (suggested: ~92% opacity + a light gradient and bright edge, both Windows; real acrylic blur only
+   as a Windows 11 trial; solid when Windows' Transparency effects are off); "Developed by A&R Solution BD." at the very bottom
+   of Settings, the name itself linking to the website (no separate address). Plan and 3 questions in PLAN.md 🪟 T1.26, risk R30.
+6. Watch only: PLAN.md 🐞 খ-4 (hold 0.4 s for Bijoy users) if the owner sees the problem; "ক্লিক করে বলুন" with "EN" uses
    97 of 98 px (falls back to a smaller font by itself; check at 125/150 %, A27); R26 if the mic tuning feels worse;
    R29 if a headset is not picked up.
 
 ## How to continue (for Claude)
 - Follow `ENGINEERING_PROTOCOL.md`. For each task: feature note in `docs/features/<ID>.md`, task ID in the commit
   message, CI green, CHANGELOG entry, History line in `CLAUDE.md`.
-- Next task ID: **T1.26**.
+- Next task ID: **T1.27**.
 - Rizo Reader rules also apply (see CLAUDE.md "মালিকের নিয়ম"): plan in PLAN.md before code, code only on the
   owner's word, a fix-log entry for every fix, and CLAUDE.md, PLAN.md and STATUS.md always updated together.
 - After pushing, read the CI logs. CI is the only place the Windows code runs.
