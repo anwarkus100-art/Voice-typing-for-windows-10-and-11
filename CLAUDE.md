@@ -463,3 +463,5 @@ Windows-specific code actually executes.
   line on what donations pay for. Proposed (PLAN.md 🪟 T1.26 part 5, waiting for the owner's pick): warm off-white `#F5F2EC`
   window and `#FCFAF6` cards, an orange-tinted "❤ বাক্‌লিপির পাশে থাকুন" card just above "বন্ধ করুন" (bKash number, copy, QR), and
   honest wording without "server" (the app has none). No code.
+- 2026-12-16: Owner accepted all three (off-white `#F5F2EC`/`#FCFAF6`, the Donate card above "বন্ধ করুন", text "ক": "বাক্‌লিপি সবার
+  জন্য ফ্রি। আপনাদের ডোনেশনেই ওয়েবসাইট, ডোমেইন আর নতুন ফিচারের খরচ চলে।"). Saved in ADR-019, PLAN.md 🪟 part 5, STATUS. No code.

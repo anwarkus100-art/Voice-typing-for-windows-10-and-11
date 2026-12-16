@@ -183,5 +183,10 @@ Owner decisions and the reasoning behind them. Changing one needs the owner's OK
   choice buttons, orange "বন্ধ করুন", and "Developed by A&R Solution BD." at the very bottom where the name itself links
   to `https://arsolutionbd.com` (no separate address). Built in the next version (1.5.0) after the bKash number arrives,
   together with T1.23.
+- **Addition (2026-12-16, owner: "ক 3, 1 এবং দুই নাম্বার তোমার পরামর্শ গ্রহণ করলাম"):** the Settings window is warm off-white
+  `#F5F2EC` with `#FCFAF6` cards (no pure white; Dark mode stays dark). Donate gets its own orange-tinted card "❤ বাক্‌লিপির
+  পাশে থাকুন" after "সম্পর্কে" and just above "বন্ধ করুন" (bKash number, copy button, QR from T1.23), plus the tray item; not in the
+  › row (no room). Its text: "বাক্‌লিপি সবার জন্য ফ্রি। আপনাদের ডোনেশনেই ওয়েবসাইট, ডোমেইন আর নতুন ফিচারের খরচ চলে।" followed by
+  "ডোনেট না করলেও অ্যাপের সব কিছু আগের মতোই চলবে।" No "server" wording while the app has no server of its own.
 - **Why:** a modern look the owner chose from the mockup; option 2 works on both Windows versions with almost no CPU,
   and keeps clicks on the panel (no colour-key transparency).
