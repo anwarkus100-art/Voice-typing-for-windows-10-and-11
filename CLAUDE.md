@@ -459,3 +459,7 @@ Windows-specific code actually executes.
   in `docs/mockups/`. Owner decided (ADR-019): glass no. 2 (light see-through, both Windows), a "সেটিংস" tooltip on ⚙, the
   company name as the link, the Settings window exactly as mockup no. 5. Built in the next version after the bKash number
   ("এখন শুধু সেভ করে রাখো"). No code.
+- 2026-12-16: Owner (next version): Settings window off-white instead of white, and a Donate section that catches the eye with a
+  line on what donations pay for. Proposed (PLAN.md 🪟 T1.26 part 5, waiting for the owner's pick): warm off-white `#F5F2EC`
+  window and `#FCFAF6` cards, an orange-tinted "❤ বাক্‌লিপির পাশে থাকুন" card just above "বন্ধ করুন" (bKash number, copy, QR), and
+  honest wording without "server" (the app has none). No code.
