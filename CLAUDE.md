@@ -27,9 +27,11 @@ where helpful.
 ## Start here in a new session
 Read `docs/STATUS.md` (done / not done / next task ID), then this file and `PLAN.md`.
 Version 1.4.0 (T1.20–T1.25, ADR-018) is built; its list is at the top of `PLAN.md` (📋). Still open: the bKash number +
-QR (after the owner's trade licence), uploading `docs/website/baklipi/update.json`, the laptop test A1–A71. Planned for
-the next version (1.5.0, after the bKash number; plan decided, ADR-019): T1.26 (PLAN.md 🪟, mockup
-`docs/mockups/T1.26-modern-look.png`) + T1.23. Business numbers are in `docs/MARKET-ANALYSIS.md` §12–14.
+QR (after the owner's trade licence), uploading `docs/website/baklipi/update.json`, the laptop test (short list of 12 first).
+**Next (plan accepted, ADR-020; code waits for "বানাও"): 1.4.1** without the bKash number: T1.27 step 1 (in noise the session never
+ends by itself, R31; 5-minute limit) plus, proposed, T1.28–T1.31 (PLAN.md 🔊 🧰); then the first release (T1.32: no `main` yet).
+**1.5.0** after the bKash number: T1.26 (ADR-019, PLAN.md 🪟, mockup `docs/mockups/T1.26-modern-look.png`; show a new picture with
+the real transparency first) + T1.23 + T1.27 steps 2–4 (Silero VAD). Business numbers are in `docs/MARKET-ANALYSIS.md` §12–14.
 
 ## Engineering protocol (owner's standard, same as RxHisab, D20)
 `ENGINEERING_PROTOCOL.md` is the owner's company-wide standard. Follow it for every task:
@@ -471,3 +473,7 @@ Windows-specific code actually executes.
   raise the threshold), so the mic stays open (R31, red). Suggested: step 1 fix as 1.4.1 before the bKash number, then Silero VAD (MIT),
   a real-Google noise test, a mic picker; no noise removal before Google (Google's own advice). Three questions open; other findings were
   told in chat and go in the plan on the owner's word. No code. Next ID T1.28.
+- 2026-12-22: Owner: "ঠিক আছে তোমার সবগুলো পরিকল্পনা গ্রহণ করলাম" (ADR-020, plan only): 1.4.1 first with T1.27 step 1, Silero VAD allowed
+  (1.5.0), at most 5 minutes per session. The other corrections are now planned (PLAN.md 🧰): T1.28 retry once, T1.29 দাড়ি/কমা/কোলন as ordinary
+  words (draft rule tried on 15 sentences: 8 → 12 right), T1.30 dictated text out of Win + V, T1.31 pinned versions, T1.32 `main` + first
+  release; T1.26 gets a new picture first. Short list of 12 laptop tests in `docs/TEST-PLAN.md` §4. Stale Pro/v1.1.0 lines fixed. No code. Next ID T1.33.

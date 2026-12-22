@@ -1,6 +1,6 @@
 # Project status and how to continue (handoff)
 
-**Last updated:** 2026-12-22 (analysis + noise plan T1.27, no code; weekly CI green 2026-12-21). App code: 2026-12-15 (1.4.0: T1.20 tagline + website, T1.21 rounded বাং ⇄ EN + ✕ place, T1.22 update news every 7 days, T1.23 Donate text, T1.24 welcome window + shortcut in Settings, T1.25 "চালু হচ্ছে…" → "শুনছি…" with one PyAudio; built on the owner's "বিকাশ নাম্বার ছাড়া… তৈরি করো", ADR-018; CI green `ebb5461`, run 49485248722). Before: 2026-12-13 (1.3.1, CI green `ad03141`). When a new session starts, read this file first, then `CLAUDE.md` and `PLAN.md`.
+**Last updated:** 2026-12-22 (analysis; owner accepted T1.27–T1.32, ADR-020; no code yet; weekly CI green 2026-12-21). App code: 2026-12-15 (1.4.0: T1.20 tagline + website, T1.21 rounded বাং ⇄ EN + ✕ place, T1.22 update news every 7 days, T1.23 Donate text, T1.24 welcome window + shortcut in Settings, T1.25 "চালু হচ্ছে…" → "শুনছি…" with one PyAudio; built on the owner's "বিকাশ নাম্বার ছাড়া… তৈরি করো", ADR-018; CI green `ebb5461`, run 49485248722). Before: 2026-12-13 (1.3.1, CI green `ad03141`). When a new session starts, read this file first, then `CLAUDE.md` and `PLAN.md`.
 
 ## মালিকের জন্য সংক্ষেপ (বাংলা)
 - **বাক্‌লিপি (Baklipi)** ভার্সন **1.4.0** (1.3.1 এর সব কিছু + নিচের নতুন অংশ)। GitHub Actions Windows এ নিজে টেস্ট করে `Baklipi.exe` বানায়।
@@ -41,13 +41,14 @@
 
 ## Not done / waiting for the owner
 1. **Acceptance test of 1.4.0 on the owner's laptop** (`docs/TEST-PLAN.md` §4, A1–A71; new in 1.4.0: A57–A71). It
-   blocks the release (risk R1). Most important: A61 (first word kept 10/10), A71 (headset plugged in while running, R29).
+   blocks the release (risk R1). **Start with the short list of 12** at the top of §4 (11 of them work with 1.4.0 now). Most important: A61 (first word kept 10/10), A71 (headset plugged in while running, R29).
 2. **Upload `docs/website/baklipi/update.json`** to the owner's site so `https://arsolutionbd.com/baklipi/update.json`
    opens (T1.22). Until then the app's check fails silently and retries; nothing breaks. For each new release, change
    `"version"` in that file (only after the release is on GitHub Releases).
 3. **bKash number and QR (T1.23):** after the owner's trade licence. Then set `BKASH_NUMBER` in `bangla_voice/support.py`
    (Donate appears by itself) and add the QR screenshot (plan in PLAN.md 💳 T1.23; never generate our own QR).
-4. Release: `docs/RELEASE-AUDIT-v1.4.0.md`, PR to `main`, tag `v1.4.0` (puts `Baklipi.exe` on GitHub Releases). Then
+4. Release (T1.32): first release is 1.4.1 (R31 blocks 1.4.0). There is no `main` branch yet: create it with the owner's OK,
+   then `docs/RELEASE-AUDIT-v1.4.1.md` and tag `v1.4.1` (puts `Baklipi.exe` on GitHub Releases). Then
    phase 4 (Microsoft Store + promotion, ADR-007). No Pro, no offline engine (ADR-008); Pro ideas in `docs/MARKET-ANALYSIS.md` §12–14.
 5. **T1.26 (plan only, next version, owner: "এখন কোড লেখ না"):** only the ⚙ icon in the › row (no "সেটিংস" word); the panel
    glass-like and see-through (suggested: ~92% opacity + a light gradient and bright edge, both Windows; real acrylic blur only
@@ -58,8 +59,11 @@
    above "বন্ধ করুন" with the owner's chosen text (PLAN.md 🪟 part 5). Built in 1.5.0 **after the bKash number arrives** (with T1.23); no code now.
 6. **T1.27 (plan only, 2026-12-22): noise.** 🔴 Found (simulated audio, not yet on the laptop): in steady noise that starts while speaking,
    very loud rooms, or with TV/people nearby, the session never ends by itself; the mic stays open and room sound goes to Google every
-   20 s until the user stops it (R31, blocks a public release). Plan in PLAN.md 🔊 T1.27: step 1 fix without a package (suggested as
-   1.4.1 now), step 2 Silero VAD (MIT), step 3 real-Google noise A/B in CI, step 4 mic picker. Waiting for 3 answers and "বানাও".
+   20 s until the user stops it (R31, blocks a public release). Plan in PLAN.md 🔊 T1.27: step 1 fix without a package (1.4.1,
+   without the bKash number), then in 1.5.0 step 2 Silero VAD (MIT), step 3 real-Google noise A/B in CI, step 4 mic picker. One session
+   listens at most 5 minutes. **Owner accepted everything (ADR-020); the code waits for "বানাও".**
+   **Small corrections, also accepted (PLAN.md 🧰):** T1.28 retry once on a network failure, T1.29 "দাড়ি/কমা/কোলন" as ordinary words,
+   T1.30 dictated text out of Win + V history, T1.31 pinned library versions (all four proposed for 1.4.1), T1.32 `main` branch + first release.
 7. Watch only: PLAN.md 🐞 খ-4 (hold 0.4 s for Bijoy users) if the owner sees the problem; "ক্লিক করে বলুন" with "EN" uses
    97 of 98 px (falls back to a smaller font by itself; check at 125/150 %, A27); R26 if the mic tuning feels worse;
    R29 if a headset is not picked up.
@@ -67,7 +71,7 @@
 ## How to continue (for Claude)
 - Follow `ENGINEERING_PROTOCOL.md`. For each task: feature note in `docs/features/<ID>.md`, task ID in the commit
   message, CI green, CHANGELOG entry, History line in `CLAUDE.md`.
-- Next task ID: **T1.28**.
+- Next task ID: **T1.33**.
 - Rizo Reader rules also apply (see CLAUDE.md "মালিকের নিয়ম"): plan in PLAN.md before code, code only on the
   owner's word, a fix-log entry for every fix, and CLAUDE.md, PLAN.md and STATUS.md always updated together.
 - After pushing, read the CI logs. CI is the only place the Windows code runs.

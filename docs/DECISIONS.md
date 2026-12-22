@@ -190,3 +190,15 @@ Owner decisions and the reasoning behind them. Changing one needs the owner's OK
   "ডোনেট না করলেও অ্যাপের সব কিছু আগের মতোই চলবে।" No "server" wording while the app has no server of its own.
 - **Why:** a modern look the owner chose from the mockup; option 2 works on both Windows versions with almost no CPU,
   and keeps clicks on the panel (no colour-key transparency).
+
+## ADR-020 — Noise fix first as 1.4.1, Silero VAD, 5-minute limit, and the small corrections (T1.27–T1.32)
+- **Date:** 2026-12-22 · **Status:** accepted (owner: "ঠিক আছে তোমার সবগুলো পরিকল্পনা গ্রহণ করলাম"); plan only, code waits for "বানাও".
+- **Decision:**
+  1. T1.27 step 1 (the session must end by itself in noise, R31) ships as **1.4.1**, without waiting for the bKash number.
+  2. The `silero-vad-lite` package (MIT, exe ~22 → ~29 MB, ~+44 MB memory) may be used, in 1.5.0 (T1.27 step 2).
+  3. One session listens for at most **5 minutes**, then ends at the next pause with everything typed; Ctrl + Alt or the mic starts again.
+  4. All seven other corrections go into the plan: retry once on a network failure (T1.28), "দাড়ি/কমা/কোলন" as ordinary words (T1.29),
+     dictated text kept out of Win + V history (T1.30), pinned library versions (T1.31), a `main` branch and the first release (T1.32), a new
+     picture with the real glass transparency before T1.26 is built, and a 12-item short laptop test list (`docs/TEST-PLAN.md` §4).
+- **Why:** an open microphone in a noisy room is a privacy problem and blocks a public release; the fix is small and needs no package.
+- **Proposed, to confirm with "বানাও":** T1.28–T1.31 also in 1.4.1 (small, nothing visible changes).
