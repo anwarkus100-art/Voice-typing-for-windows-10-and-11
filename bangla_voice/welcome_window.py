@@ -10,32 +10,34 @@ Only the Tk thread may call this module.
 
 from __future__ import annotations
 
-import sys
 import tkinter as tk
+import tkinter.font as tkfont
 
-from . import APP_TITLE, about
-from .panel_layout import MIC_COLOR, glyph_color
+from PIL import ImageTk
 
-FONT = "Nirmala UI" if sys.platform == "win32" else "TkDefaultFont"
+from . import APP_TITLE, about, panel_art
+from .look import KEY_SHADE, ON
+from .panel_layout import glyph_color
+from .ui_kit import FONT, texts
+
 WRAP = 380
 
 
 def shortcut_keys(parent: tk.Misc, size: int = 12) -> tk.Frame:
     """[Ctrl] + [Alt] as orange keys with white bold letters (contrast 4.5:1, like the mic)."""
     row = tk.Frame(parent)
+    background = "#{:02x}{:02x}{:02x}".format(*(value // 257 for value in row.winfo_rgb(row.cget("bg"))))
+    font = tkfont.Font(parent, family=FONT, size=size, weight="bold")
+    height = round(font.metrics("linespace") * 1.25)
     for index, key in enumerate(about.SHORTCUT_KEYS):
         if index:
-            tk.Label(row, text="+", font=(FONT, size, "bold")).pack(side="left", padx=round(size * 0.5))
-        tk.Label(
-            row,
-            text=key,
-            font=(FONT, size, "bold"),
-            bg=MIC_COLOR,
-            fg=glyph_color(MIC_COLOR),
-            padx=round(size * 0.8),
-            pady=round(size * 0.2),
-            bd=0,
-        ).pack(side="left")
+            tk.Label(row, text="+", font=font).pack(side="left", padx=round(size * 0.5))
+        width = font.measure(key) + round(size * 2.2)
+        cap = panel_art.key_cap(width, height, round(height * 0.2), ON, KEY_SHADE, max(2, height // 14))
+        label = tk.Label(row, text=key, font=font, fg=glyph_color(ON), compound="center", bd=0, padx=0, pady=0)
+        label.picture = ImageTk.PhotoImage(panel_art.on(background, cap), master=parent)  # keeps it alive
+        label.config(image=label.picture)
+        label.pack(side="left")
     return row
 
 
@@ -70,21 +72,7 @@ class WelcomeWindow:
 
     def texts(self) -> list[str]:
         """Every piece of text in the window (the smoke test checks it with this)."""
-        found: list[str] = []
-
-        def walk(widget: tk.Misc) -> None:
-            try:
-                text = widget.cget("text")
-            except tk.TclError:
-                text = ""
-            if text:
-                found.append(str(text))
-            for child in widget.winfo_children():
-                walk(child)
-
-        if self.is_open():
-            walk(self.top)
-        return found
+        return texts(self.top) if self.is_open() else []
 
     def close(self) -> None:
         if self.is_open():

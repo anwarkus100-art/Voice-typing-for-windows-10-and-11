@@ -1,8 +1,8 @@
 """CI helper: fail unless a --self-test JSON shows the raw-PCM + HTTPS Google path works.
 
-Always fails if the audio is not sent as raw PCM over HTTPS, or if Google rejects the
-request format ("Bad Request") or answers but hears nothing in a clear test sentence:
-that would mean the T1.10 change (no FLAC) is broken.
+Always fails if the voice detector does not work (T1.27), if the audio is not sent as raw
+PCM over HTTPS, or if Google rejects the request format ("Bad Request") or answers but hears
+nothing in a clear test sentence: that would mean the T1.10 change (no FLAC) is broken.
 Set STRICT_GOOGLE=1 (the weekly scheduled run does) to also fail when Google does not
 answer correctly: early warning that the free API changed (risk R2).
 Translation (T1.11, experimental) only ever warns: Google may refuse cloud servers, and
@@ -21,6 +21,10 @@ if not result.get("ok") or not result.get("audio_bytes"):
     sys.exit("self-test failed: audio could not be prepared")
 if not result.get("voice_filter"):
     sys.exit("self-test failed: the audio did not go through the app's voice filter (T1.19)")
+detector = result.get("voice_detector", {})
+if detector.get("speech", 0) < 0.4 or detector.get("noise", 1) > 0.05:
+    # In the exe this usually means the DLL or the model file was not bundled (hooks/hook-silero_vad_lite.py).
+    sys.exit(f"self-test failed: the voice detector does not work in this build (T1.27): {detector}")
 if not str(result.get("endpoint", "")).startswith("https://"):
     sys.exit("self-test failed: voice would be sent without HTTPS")
 if not str(result.get("content_type", "")).startswith("audio/l16"):

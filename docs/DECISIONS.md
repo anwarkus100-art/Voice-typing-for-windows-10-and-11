@@ -202,3 +202,14 @@ Owner decisions and the reasoning behind them. Changing one needs the owner's OK
      picture with the real glass transparency before T1.26 is built, and a 12-item short laptop test list (`docs/TEST-PLAN.md` §4).
 - **Why:** an open microphone in a noisy room is a privacy problem and blocks a public release; the fix is small and needs no package.
 - **Proposed, to confirm with "বানাও":** T1.28–T1.31 also in 1.4.1 (small, nothing visible changes).
+
+## ADR-021 — Build everything except the bKash number now, as 1.5.0 (T1.26–T1.31)
+- **Date:** 2026-12-22 · **Decided by:** owner ("বিকাশ নাম্বারটা ছাড়া বাদবাকি সব সংশোধন করে নতুন অ্যাপ রেডি করো কোড লেখো , স্পেশালি শব্দের মধ্যে যেন
+  মানুষের গলা ভালোভাবে চিনতে পারে আর আমি তো স্পেশাল বেশিরভাগ বাংলা ভাষায় কথা বলি")
+- **Decision:** there is no 1.4.1; one version **1.5.0** carries T1.26 (glass, modern Settings), all four steps of T1.27 (noise), T1.28–T1.31 and the
+  one-step settings save. The Donate card is built but hidden until the bKash number is set (T1.23). T1.32 (`main`, first release) still needs the owner's OK.
+- **Chosen while building, from measurements on real Bangla speech (`docs/features/T1.27.md`):**
+  - No noise removal before Google: it did not lower the word errors reliably (360 real requests).
+  - The "no pause for a minute" guard asks for a 0.4 s breath, not a 1 s pause.
+  - The panel is 86 % solid instead of ~92 %: that is where the glass shows and every word still has 4.5:1 contrast.
+- **Consequence:** the exe grows by about 7 MB and the app by about 45 MB of memory (Silero VAD).

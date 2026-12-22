@@ -195,3 +195,82 @@ def test_close_sits_near_the_right_edge_but_is_not_clipped():
     # Owner: the gap right of ✕ looked odd (8 px). Windows 11 rounds the window corner, so not 0.
     assert 1 <= pl.CLOSE_RIGHT_GAP <= 3
     assert pl.PILL_RADIUS == 6  # owner's answer: slightly round, like Windows 11 buttons
+
+
+# ---------- T1.26: glass, only the ⚙ sign, and where everything sits ----------
+def test_glass_is_see_through_only_with_windows_transparency_effects():
+    assert pl.panel_alpha(False) == 1.0  # Settings → Colours → Transparency effects off: solid (R30)
+    assert 0.8 <= pl.panel_alpha(True) <= 0.9  # the owner chose the light see-through glass, not a hint of it
+
+
+@pytest.mark.parametrize("colors", [pl.LIGHT, pl.DARK])
+@pytest.mark.parametrize("behind", ["#ffffff", "#808080", "#000000", "#ffd34d", "#2f6fd6"])
+def test_words_stay_readable_on_the_glass_over_anything(colors, behind):
+    def seen(color):
+        return pl.seen_over(color, behind, pl.GLASS_ALPHA)
+
+    for glass in (colors.top, colors.bg, colors.bottom):
+        assert pl.contrast(seen(colors.fg), seen(glass)) >= 7
+        assert pl.contrast(seen(colors.sub), seen(glass)) >= 4.5
+    assert pl.contrast(seen(colors.fg), seen(colors.hover)) >= 4.5
+    assert pl.contrast(seen("#ffffff"), seen(pl.MIC_COLOR)) >= 3  # the microphone sign
+
+
+def _overlap(a, b):
+    return a[0] < b[0] + b[2] and b[0] < a[0] + a[2] and a[1] < b[1] + b[3] and b[1] < a[1] + a[3]
+
+
+@pytest.mark.parametrize("scale", [1.0, 1.25, 1.5, 2.0])
+@pytest.mark.parametrize("badge", [0, 20])
+def test_nothing_on_the_panel_overlaps_or_leaves_it(scale, badge):
+    def px(value):
+        return round(value * scale)
+
+    rows = [(pl.bar_spots(px, round(badge * scale)), pl.HEIGHT)]
+    rows += [(pl.bar_spots(px, round(badge * scale), close_here=False), pl.HEIGHT)]
+    rows += [(pl.row_spots(px, round(80 * scale), here), pl.DRAWER_HEIGHT) for here in (True, False)]
+    for spots, height in rows:
+        names = list(spots)
+        for name in names:
+            left, top, w, h = spots[name]
+            assert left >= 0 and top >= 0 and left + w <= px(pl.WIDTH) and top + h <= px(height), name
+        for i, name in enumerate(names):
+            assert not [other for other in names[i + 1 :] if _overlap(spots[name], spots[other])], name
+
+
+def test_one_line_mic_word_arrow_close():
+    spots = pl.bar_spots(round)
+    assert spots["mic"][0] < spots["word"][0] < spots["arrow"][0] < spots["close"][0]
+    assert spots["arrow"][1] == spots["close"][1]
+    assert spots["close"][0] - (spots["arrow"][0] + spots["arrow"][2]) >= 2  # a gap: ✕ is not hit by mistake (R24)
+    assert pl.WIDTH - (spots["close"][0] + spots["close"][2]) == pl.CLOSE_RIGHT_GAP
+    assert pl.bar_spots(round, 20)["word"][2] < spots["word"][2]  # "EN" takes some of the word's room
+
+
+def test_the_arrow_stays_under_the_mouse_when_the_row_opens():
+    assert pl.bar_spots(round)["arrow"] == pl.bar_spots(round, close_here=False)["arrow"]
+    assert "close" not in pl.bar_spots(round, close_here=False)
+
+
+def test_the_row_has_the_gear_next_to_translation_and_close_in_the_corner():
+    spots = pl.row_spots(round, 80)
+    assert spots["switch"][0] < spots["settings"][0] < spots["help"][0] < spots["close"][0]
+    assert spots["close"][0] == pl.bar_spots(round)["close"][0]  # right above where ✕ was
+    assert spots["settings"][2] >= 32 and spots["settings"][3] >= 32  # the word is gone; still easy to hit
+    assert "close" not in pl.row_spots(round, 80, close_here=False)
+
+
+def test_a_click_lands_on_the_button_under_the_mouse():
+    spots = pl.bar_spots(round, 20)
+    for name in ("mic", "arrow", "close"):
+        left, top, width, height = spots[name]
+        assert pl.spot_at(spots, left, top) == name
+        assert pl.spot_at(spots, left + width - 1, top + height - 1) == name
+    for name in ("word", "badge"):  # nothing to click: this is where the panel is dragged
+        left, top, width, height = spots[name]
+        assert pl.spot_at(spots, left + width // 2, top + height // 2) is None
+    assert pl.spot_at(spots, 0, 0) is None
+
+
+def test_loud_room_word_is_short():
+    assert pl.NOISY_WORD == "শব্দ বেশি" and len(pl.NOISY_WORD) <= len(pl.TITLES["idle"])

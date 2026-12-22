@@ -1,6 +1,7 @@
 """The small floating voice panel, styled like Windows' own voice typing (Win + H).
 
-* A rounded bar (Windows 11) that follows the Windows Light/Dark app theme.
+* A rounded, slightly see-through pane of glass (owner, T1.26) that follows the Windows Light/Dark
+  app theme; solid when Windows' "Transparency effects" are off.
 * One line (owner, T1.17): a smooth round orange microphone (``panel_art``), one short word
   ("চালু হচ্ছে…" while the microphone starts, "শুনছি…", "লিখছি…", or an error word), then a
   sideways › and ✕ at the right.
@@ -8,12 +9,16 @@
   the mic speaks again. Only ✕ hides it (owner, T1.14). Waiting costs no CPU.
 * A small "EN" shows when Bangla → English translation is on (T1.11).
 * The › arrow opens one extra row (T1.16): the "বাং ⇄ EN" button (one click turns
-  translation on, orange; another turns it off; T1.18; rounded corners, T1.21), ⚙ Settings
-  and ? Help. The arrow then shows ‹. The bar itself keeps its size and never moves when the
-  row opens. While the row is open above the bar, ✕ sits at its top-right corner (T1.21).
+  translation on, orange; another turns it off; T1.18; rounded corners, T1.21), ⚙ (its name only
+  shows as a tooltip, T1.26) and ? Help. The arrow then shows ‹. The bar itself keeps its size and
+  never moves when the row opens. While the row is open above the bar, ✕ sits at its top-right
+  corner (T1.21).
 * Opens at the bottom-right corner; the user can drag it anywhere and it
   opens there next time (``on_moved`` saves the spot).
 * Recognised text is never shown here; it only appears in the user's app.
+
+The bar and the row are two canvases; where everything sits is decided by the pure
+``panel_layout.bar_spots`` and ``row_spots``.
 
 It never takes keyboard focus, so the cursor stays in the app the user is typing in.
 Only the Tk thread may call this class.
@@ -22,17 +27,16 @@ Only the Tk thread may call this class.
 from __future__ import annotations
 
 import os
-import sys
 import tkinter as tk
 import tkinter.font as tkfont
 from collections.abc import Callable
 
-from PIL import ImageTk
+from PIL import Image, ImageTk
 
 from . import panel_art, winapi
 from . import panel_layout as layout
+from .ui_kit import FONT, Tooltip
 
-FONT = "Nirmala UI" if sys.platform == "win32" else "TkDefaultFont"
 ICON_FONTS = ("Segoe Fluent Icons", "Segoe MDL2 Assets")
 CLOSE_GLYPH = "\ue711"  # "Cancel" (✕) in the Windows icon fonts
 RIGHT_GLYPH, LEFT_GLYPH = "\ue76c", "\ue76b"  # "ChevronRight", "ChevronLeft"
@@ -76,10 +80,10 @@ class Panel:
         self._level = 0.0
         self._shown_level = 0.0
         self._drawn: tuple | None = None
-        self._images: dict[tuple, ImageTk.PhotoImage] = {}
-        self._pills: dict[tuple, ImageTk.PhotoImage] = {}
+        self._images: dict[tuple, ImageTk.PhotoImage] = {}  # every picture for this theme and row
+        self._panes: dict[tk.Canvas, Image.Image] = {}  # the glass under the bar and under the row
         self.switch_fill = ""  # the colour "বাং ⇄ EN" is painted in now (the smoke test reads it)
-        self._close_in_row = False  # ✕ is at the top-right corner of the open row, not on the bar
+        self.close_in_row = False  # ✕ is at the top-right corner of the open row, not on the bar
         self._anim_job: str | None = None
         self._hwnd = 0
         self._x = self._y = 0
@@ -88,6 +92,7 @@ class Panel:
         self._light: bool | None = None  # the Windows app theme the panel was last painted for
         self._palette = layout.DARK
         self._font_path = panel_art.icon_font_path(os.environ.get("WINDIR")) if winapi.IS_WINDOWS else None
+        self.alpha = 1.0  # how solid the window is (T1.26)
 
         root.title("Baklipi")
         root.overrideredirect(True)
@@ -100,91 +105,39 @@ class Panel:
         drawer_height = self._px(layout.DRAWER_HEIGHT)
 
         # The bar, one line (owner, T1.17): mic · word · (EN) · › · ✕. Its size never changes (T1.16).
-        self.bar = tk.Frame(root, width=width, height=height, bd=0, highlightthickness=0)
-        self.bar.grid_propagate(False)
-        self.mic = tk.Label(self.bar, bd=0, highlightthickness=0, cursor="hand2")
-        self.mic.grid(row=0, column=0, padx=(self._px(6), self._px(4)), pady=self._px(6))
+        self.bar = tk.Canvas(root, width=width, height=height, bd=0, highlightthickness=0, takefocus=0)
+        # The row the arrow opens: বাং ⇄ EN · ⚙ · ? · ✕ (T1.16, T1.18, T1.26).
+        self.drawer = tk.Canvas(root, width=width, height=drawer_height, bd=0, highlightthickness=0, takefocus=0)
         self._title_fonts = [tkfont.Font(root, family=FONT, size=size) for size in TITLE_SIZES]
-        self.title = tk.Label(self.bar, text="", font=self._title_fonts[0], anchor="w")
-        self.title.grid(row=0, column=1, sticky="we")
-        self.badge = tk.Label(self.bar, text="EN", font=(FONT, 8, "bold"), bd=0, padx=self._px(3))
-        # › and ✕ side by side, the same height, with a small gap so ✕ is not hit by mistake (R24).
-        button_pad = self._px(12)
-        self.arrow = self._icon_label(self.bar, RIGHT_GLYPH)
-        self.arrow.grid(row=0, column=3, sticky="nsew", padx=(0, self._px(3)), pady=button_pad)
-        self.close = self._icon_label(self.bar, CLOSE_GLYPH)
-        self.close.grid(row=0, column=4, sticky="nsew", padx=(0, self._px(layout.CLOSE_RIGHT_GAP)), pady=button_pad)
-        self.bar.columnconfigure(1, weight=1)
-        self.bar.rowconfigure(0, weight=1)
-
-        # The row the arrow opens: বাং ⇄ EN · ⚙ সেটিংস · ?
-        self.drawer = tk.Frame(root, width=width, height=drawer_height, bd=0, highlightthickness=0)
-        self.drawer.grid_propagate(False)
-        self.drawer_line = tk.Frame(self.drawer, height=1, bd=0, highlightthickness=0)
-        # One button (T1.18): a click anywhere on it turns translation on (orange) or off. A Canvas, so the
-        # words sit on a smooth rounded shape drawn by Pillow (T1.21; a Tk frame only has square corners).
-        word_font = tkfont.Font(root, family=FONT, size=9, weight="bold")
-        swap_font = tkfont.Font(root, family=symbol_family, size=10)
+        self._word_font = tkfont.Font(root, family=FONT, size=9, weight="bold")
+        self._swap_font = tkfont.Font(root, family=symbol_family, size=10)
+        self._badge_font = tkfont.Font(root, family=FONT, size=8, weight="bold")
+        icon_family, icon_size = (self._icon_family, 9) if self._icon_family else (FONT, 11)
+        self._icon_font = tkfont.Font(root, family=icon_family, size=icon_size)
+        self._gear_font = tkfont.Font(root, family=icon_family, size=icon_size + 2)
         gap, edge = self._px(4), self._px(8)
-        widths = [word_font.measure(layout.OUTPUT_BANGLA), swap_font.measure(layout.SWAP)]
-        widths.append(word_font.measure(layout.OUTPUT_ENGLISH))
-        self._switch_size = (edge * 2 + gap * 2 + sum(widths), self._px(layout.PILL_HEIGHT))
-        sw, sh = self._switch_size
-        self.switch = tk.Canvas(
-            self.drawer, width=sw, height=sh, bd=0, highlightthickness=0, cursor="hand2", takefocus=0
+        words = (
+            (layout.OUTPUT_BANGLA, self._word_font),
+            (layout.SWAP, self._swap_font),
+            (layout.OUTPUT_ENGLISH, self._word_font),
         )
-        self._switch_bg = self.switch.create_image(0, 0, anchor="nw")
-        x = edge
-        self._switch_words = []
-        for text, font, width in zip(
-            (layout.OUTPUT_BANGLA, layout.SWAP, layout.OUTPUT_ENGLISH),
-            (word_font, swap_font, word_font),
-            widths,
-            strict=True,
-        ):
-            self._switch_words.append(self.switch.create_text(x, sh // 2, text=text, font=font, anchor="w"))
-            x += width + gap
-        self.switch.grid(row=0, column=0, padx=(self._px(10), 0))
-        self.settings_box = tk.Frame(self.drawer, bd=0, highlightthickness=0, cursor="hand2")
-        self.gear = self._icon_label(self.settings_box, GEAR_GLYPH, width=2)
-        self.gear.pack(side="left", padx=(self._px(4), 0))
-        self.settings_word = tk.Label(self.settings_box, text=layout.SETTINGS_WORD, font=(FONT, 9), cursor="hand2")
-        self.settings_word.pack(side="left", padx=(0, self._px(6)), pady=self._px(3))
-        self.settings_box.grid(row=0, column=1)
-        self.help = self._icon_label(self.drawer, HELP_GLYPH)
-        self.help.grid(row=0, column=2, padx=(0, self._px(3)), pady=self._px(6), sticky="ns")
-        # ✕ at the top-right corner while the row is open above the bar (owner, T1.21).
-        self.close_top = self._icon_label(self.drawer, CLOSE_GLYPH)
-        self.close_top.grid(row=0, column=3, padx=(0, self._px(layout.CLOSE_RIGHT_GAP)), pady=self._px(6), sticky="ns")
-        self.close_top.grid_remove()
-        self.drawer.columnconfigure(0, weight=1)
-        self.drawer.columnconfigure(1, weight=1)
-        self.drawer.rowconfigure(0, weight=1)
+        self._switch_words = [(text, font, font.measure(text)) for text, font in words]
+        self._switch_gap, self._switch_edge = gap, edge
+        self.switch_width = edge * 2 + gap * 2 + sum(width for _text, _font, width in self._switch_words)
+        self._spots: dict[tk.Canvas, dict[str, layout.Spot]] = {self.bar: {}, self.drawer: {}}
+        self._clicks: dict[str, Callable[[], None]] = {
+            "mic": lambda: self.on_mic(),
+            "close": lambda: self.on_close(),
+            "arrow": self.toggle_drawer,
+            "switch": self.toggle_translation,
+            "settings": lambda: self.on_settings(),
+            "help": lambda: self.on_help(),
+        }
+        self.tooltip = Tooltip(root, layout.TOOLTIP_MS)
+        for canvas in (self.bar, self.drawer):
+            canvas.bind("<Motion>", self._on_hover)
+            canvas.bind("<Leave>", lambda _e: self._set_hover(None))
         self.bar.grid(row=0, column=0)
-
-        # A release on one of these widgets is a click (if the press did not turn into a drag).
-        settings_parts = (self.settings_box, self.gear, self.settings_word)
-        switch_parts = (self.switch,)
-        self._clicks: dict[tk.Misc, Callable[[], None]] = {
-            self.mic: lambda: self.on_mic(),
-            self.close: self._close_clicked,
-            self.close_top: lambda: self.on_close(),
-            self.arrow: self.toggle_drawer,
-            self.help: lambda: self.on_help(),
-            **dict.fromkeys(switch_parts, self.toggle_translation),
-            **dict.fromkeys(settings_parts, lambda: self.on_settings()),
-        }
-        hover_groups = {
-            "close": (self.close, self.close_top),
-            "arrow": (self.arrow,),
-            "switch": switch_parts,
-            "settings": settings_parts,
-            "help": (self.help,),
-        }
-        for name, widgets in hover_groups.items():
-            for widget in widgets:
-                widget.bind("<Enter>", lambda _e, name=name: self._set_hover(name), add="+")
-                widget.bind("<Leave>", lambda _e: self._set_hover(None), add="+")
 
         # Child widgets carry the toplevel in their bindtags, so these see clicks anywhere on the panel.
         root.bind("<ButtonPress-1>", self._on_press)
@@ -201,12 +154,6 @@ class Panel:
     def _size(self) -> tuple[int, int]:
         """The bar's size (the window is taller while the › row is open)."""
         return self._px(layout.WIDTH), self._px(layout.HEIGHT)
-
-    def _icon_label(self, parent: tk.Misc, glyph: str, width: int = 3) -> tk.Label:
-        """A small clickable glyph from the Windows icon font (or a plain character without it)."""
-        if self._icon_family:
-            return tk.Label(parent, text=glyph, font=(self._icon_family, 9), cursor="hand2", width=width)
-        return tk.Label(parent, text=FALLBACK_GLYPHS[glyph], font=(FONT, 11), cursor="hand2", width=width)
 
     def _glyph(self, glyph: str) -> str:
         return glyph if self._icon_family else FALLBACK_GLYPHS[glyph]
@@ -225,29 +172,26 @@ class Panel:
             self._hwnd = 0
         winapi.make_overlay(self._hwnd)
         winapi.set_border_color(self._hwnd, self._palette.border)
+        self._apply_glass()
         winapi.hide(self._hwnd)
 
     # ------------------------------------------------------------ theme
     def _apply_theme(self) -> None:
         """Follow Windows' Light/Dark app mode (checked each time the panel opens). The mic is always orange."""
+        self._apply_glass()
         light = winapi.apps_use_light_theme()
         if self._light == light:
             return
         self._light = light
         self._palette = layout.palette(light)
-        pal = self._palette
-        for frame in (self.root, self.bar, self.drawer):
-            frame.configure(bg=pal.bg)
-        self.drawer_line.configure(bg=pal.border)
-        self.switch.configure(bg=pal.bg)
-        self._pills.clear()
-        self.mic.config(bg=pal.bg)
-        self.title.config(bg=pal.bg, fg=pal.fg)
-        self.badge.config(bg=pal.bg, fg=pal.fg)
-        self._paint_buttons()
-        winapi.set_border_color(self._hwnd, pal.border)
-        self._images.clear()
-        self._drawn = None
+        self.root.configure(bg=self._palette.bg)
+        winapi.set_border_color(self._hwnd, self._palette.border)
+        self._layout_rows()
+
+    def _apply_glass(self) -> None:
+        """See-through, unless the user switched off Windows' transparency effects (T1.26, R30)."""
+        self.alpha = layout.panel_alpha(winapi.transparency_effects())
+        winapi.set_alpha(self._hwnd, self.alpha)
 
     # ------------------------------------------------------------ position
     def _area(self) -> tuple[int, int, int, int]:
@@ -291,29 +235,118 @@ class Panel:
 
     # ------------------------------------------------------------ the › row (T1.16)
     def _layout_rows(self) -> None:
-        """Put the row above or below the bar (or hide it), and show › or ‹."""
+        """Put the row above or below the bar (or hide it), and draw both."""
         self.bar.grid_forget()
         self.drawer.grid_forget()
-        bar_row = 0
-        if self.expanded:
-            bar_row, drawer_row = (1, 0) if self._above else (0, 1)
-            self.drawer.grid(row=drawer_row, column=0)
-            # The thin line sits between the row and the bar.
-            line_y, anchor = (1.0, "sw") if self._above else (0.0, "nw")
-            self.drawer_line.place(relx=0, rely=line_y, relwidth=1, anchor=anchor)
-        self.bar.grid(row=bar_row, column=0)
         # ✕ moves up to the row's top-right corner; its place on the bar stays empty, so ‹ does not
         # jump away from under the mouse that just clicked › (R24).
-        self._close_in_row = layout.close_in_row(self.expanded, self._above)
-        if self._close_in_row:
-            self.close_top.grid()
-        else:
-            self.close_top.grid_remove()
-        self.close.config(text="" if self._close_in_row else self._glyph(CLOSE_GLYPH))
-        self.close.config(cursor="" if self._close_in_row else "hand2")
+        self.close_in_row = layout.close_in_row(self.expanded, self._above)
+        width, height = self._size()
+        drawer_height = self._px(layout.DRAWER_HEIGHT) if self.expanded else 0
+        pane = panel_art.glass(width, height + drawer_height, self._palette)
+        bar_y = drawer_height if self._above else 0
+        self._panes = {self.bar: panel_art.crop(pane, (0, bar_y, width, height))}
+        self.bar.grid(row=1 if bar_y else 0, column=0)
+        if self.expanded:
+            row_y = 0 if self._above else height
+            self._panes[self.drawer] = panel_art.crop(pane, (0, row_y, width, drawer_height))
+            self.drawer.grid(row=0 if self._above else 1, column=0)
+        self._images.clear()
+        self._drawn = None
+        self._redraw()
+
+    def _redraw(self) -> None:
+        """Draw both canvases afresh (theme, row, badge or "বাং ⇄ EN" changed). Cheap: a few small pictures."""
+        self._draw_bar()
+        if self.expanded:
+            self._draw_row()
+
+    def _picture(self, key: tuple, make: Callable[[], Image.Image]) -> ImageTk.PhotoImage:
+        """A cached Tk picture (Tk also needs us to keep a reference while it is shown)."""
+        image = self._images.get(key)
+        if image is None:
+            image = self._images[key] = ImageTk.PhotoImage(make(), master=self.root)
+        return image
+
+    def _start_canvas(self, canvas: tk.Canvas, spots: dict[str, layout.Spot]) -> None:
+        canvas.delete("all")
+        self._spots[canvas] = spots
+        canvas.create_image(0, 0, anchor="nw", image=self._picture(("pane", canvas), lambda: self._panes[canvas]))
+
+    def _text(self, canvas: tk.Canvas, spot: layout.Spot, text: str, font: tkfont.Font, color: str, tag: str) -> None:
+        """``text`` in the middle of ``spot``."""
+        x, y = spot[0] + spot[2] // 2, spot[1] + spot[3] // 2
+        canvas.create_text(x, y, text=text, font=font, fill=color, tags=tag)
+
+    def _button(self, canvas: tk.Canvas, name: str, glyph: str, font: tkfont.Font) -> None:
+        """A small glyph with a rounded plate behind it while the mouse is on it."""
+        spot, pal = self._spots[canvas][name], self._palette
+        hovered = self._hover == name
+        if hovered:
+            plate = self._picture(
+                ("plate", canvas, spot),
+                lambda: panel_art.pill(
+                    spot[2], spot[3], self._px(5), panel_art.crop(self._panes[canvas], spot), pal.hover
+                ),
+            )
+            canvas.create_image(spot[0], spot[1], anchor="nw", image=plate)
+        self._text(canvas, spot, self._glyph(glyph), font, pal.fg if hovered else pal.sub, name)
+
+    def _draw_bar(self) -> None:
+        badge_width = self._badge_font.measure("EN") + self._px(6) if self.badge_on else 0
+        self._start_canvas(self.bar, layout.bar_spots(self._px, badge_width, not self.close_in_row))
+        spots, pal = self._spots[self.bar], self._palette
+        self._mic_item = self.bar.create_image(spots["mic"][0], spots["mic"][1], anchor="nw")
+        left, top, _width, height = spots["word"]
+        self._title_item = self.bar.create_text(left, top + height // 2, anchor="w", fill=pal.fg, tags="title")
+        if self.badge_on:
+            self._text(self.bar, spots["badge"], "EN", self._badge_font, pal.fg, "badge")
         right = layout.arrow_points_right(self.expanded)
-        self.arrow.config(text=self._glyph(RIGHT_GLYPH if right else LEFT_GLYPH))
-        self._paint_buttons()
+        self._button(self.bar, "arrow", RIGHT_GLYPH if right else LEFT_GLYPH, self._icon_font)
+        if "close" in spots:
+            self._button(self.bar, "close", CLOSE_GLYPH, self._icon_font)
+        self._drawn = None
+        self._draw()
+        self._show_title()
+
+    def _draw_row(self) -> None:
+        self._start_canvas(self.drawer, layout.row_spots(self._px, self.switch_width, self.close_in_row))
+        pal, width = self._palette, self._size()[0]
+        line = self._px(layout.DRAWER_HEIGHT) - 1 if self._above else 0  # between the row and the bar
+        self.drawer.create_line(0, line, width, line, fill=layout.mix(pal.fg, pal.bg, 0.12))
+        self._draw_switch()
+        self._button(self.drawer, "settings", GEAR_GLYPH, self._gear_font)
+        self._button(self.drawer, "help", HELP_GLYPH, self._icon_font)
+        if self.close_in_row:
+            self._button(self.drawer, "close", CLOSE_GLYPH, self._icon_font)
+
+    def _draw_switch(self) -> None:
+        """ "বাং ⇄ EN" is one rounded pill: orange with white words while translating (owner, T1.18), plain
+        when off, greyed out while English is the spoken language."""
+        pal, hovered = self._palette, self._hover == "switch"
+        if self.translation_on and self.translation_available:
+            fill = layout.mix("#ffffff", layout.MIC_COLOR, 0.12) if hovered else layout.MIC_COLOR
+            color = layout.glyph_color(layout.MIC_COLOR)
+        else:
+            fill = layout.mix(pal.fg, pal.bg, 0.16 if hovered and self.translation_available else 0.08)
+            color = pal.fg if self.translation_available else pal.sub
+        spot = self._spots[self.drawer]["switch"]
+        self.switch_picture = self._picture(
+            ("switch", fill),
+            lambda: panel_art.pill(
+                spot[2],
+                spot[3],
+                self._px(layout.PILL_RADIUS),
+                panel_art.crop(self._panes[self.drawer], spot),
+                fill,
+            ),
+        )
+        self.drawer.create_image(spot[0], spot[1], anchor="nw", image=self.switch_picture)
+        x = spot[0] + self._switch_edge
+        for text, font, width in self._switch_words:
+            self.drawer.create_text(x, spot[1] + spot[3] // 2, text=text, font=font, anchor="w", fill=color)
+            x += width + self._switch_gap
+        self.switch_fill = fill
 
     def set_expanded(self, expanded: bool) -> None:
         """Open or close the › row (also used at start-up with the saved choice)."""
@@ -325,18 +358,14 @@ class Panel:
             self._above = layout.drawer_opens_above(bar[1], self._px(layout.DRAWER_HEIGHT), self._area()[1])
         box = self._box(bar)
         self._x, self._y = box[0], box[1]
-        self._layout_rows()
         self._set_hover(None)
+        self._layout_rows()
         if not self.visible:
             return
         self.root.geometry(f"{box[2]}x{box[3]}+{box[0]}+{box[1]}")
         if self._hwnd:
             self.root.update_idletasks()
             winapi.show_no_activate(self._hwnd, *box)
-
-    def _close_clicked(self) -> None:
-        if not self._close_in_row:  # the bar's ✕ is an empty place while ✕ is up in the row
-            self.on_close()
 
     def toggle_drawer(self) -> None:
         self.set_expanded(not self.expanded)
@@ -353,59 +382,28 @@ class Panel:
     def set_translation(self, on: bool, available: bool = True) -> None:
         """Show whether translation is on (orange) or off (greyed out while English is spoken)."""
         self.translation_on, self.translation_available = on, available
-        self._paint_buttons()
+        if self.expanded:
+            self._draw_row()
+
+    def _on_hover(self, event: tk.Event) -> None:
+        self._set_hover(layout.spot_at(self._spots[event.widget], event.x, event.y))
 
     def _set_hover(self, name: str | None) -> None:
-        if name != self._hover:
-            self._hover = name
-            self._paint_buttons()
-
-    def _paint_buttons(self) -> None:
-        """Colours of ✕, ›, the switch, ⚙ and ? for the theme, the mouse and the switch's choice."""
-        pal = self._palette
-
-        def back(name: str) -> str:
-            return pal.hover if self._hover == name else pal.bg
-
-        def front(name: str) -> str:
-            return pal.fg if self._hover == name else pal.sub
-
-        for name, widget in (("close", self.close_top), ("arrow", self.arrow), ("help", self.help)):
-            widget.config(bg=back(name), fg=front(name))
-        bar_close = "" if self._close_in_row else "close"  # the empty place never lights up
-        self.close.config(bg=back(bar_close), fg=front(bar_close))
-        self.settings_box.config(bg=back("settings"))
-        self.gear.config(bg=back("settings"), fg=front("settings"))
-        self.settings_word.config(bg=back("settings"), fg=pal.fg)
-        # "বাং ⇄ EN" is one pill: orange with white words while translating (owner, T1.18), plain when off,
-        # greyed out while English is the spoken language.
-        hovered = self._hover == "switch"
-        if self.translation_on and self.translation_available:
-            fill = layout.mix("#ffffff", layout.MIC_COLOR, 0.12) if hovered else layout.MIC_COLOR
-            text = layout.glyph_color(layout.MIC_COLOR)
+        if name == self._hover:
+            return
+        self._hover = name
+        for canvas in (self.bar, self.drawer):
+            canvas.config(cursor="hand2" if name else "")
+        self._redraw()
+        if name == "settings" and self._press is None:
+            left, top, width, _height = self._spots[self.drawer]["settings"]
+            x = self.drawer.winfo_rootx() + left + width // 2
+            self.tooltip.later(layout.SETTINGS_WORD, x, self.drawer.winfo_rooty() + top, self._palette)
         else:
-            fill = layout.mix(pal.fg, pal.bg, 0.16 if hovered and self.translation_available else 0.08)
-            text = pal.fg if self.translation_available else pal.sub
-        self._draw_switch(fill, text)
-
-    def _draw_switch(self, fill: str, text: str) -> None:
-        """ "বাং ⇄ EN" as one rounded pill (T1.21); images are cached, so this is cheap."""
-        key = (fill, self._palette.bg)
-        image = self._pills.get(key)
-        if image is None:
-            width, height = self._switch_size
-            art = panel_art.pill(width, height, self._px(layout.PILL_RADIUS), self._palette.bg, fill)
-            image = self._pills[key] = ImageTk.PhotoImage(art, master=self.root)
-        self.switch.itemconfig(self._switch_bg, image=image)
-        for item in self._switch_words:
-            self.switch.itemconfig(item, fill=text)
-        self.switch_fill = fill
-
-    def switch_image(self) -> str:
-        """The Tk name of the pill image now shown (the smoke test reads its corner pixels)."""
-        return str(self.switch.itemcget(self._switch_bg, "image"))
+            self.tooltip.hide()
 
     def _on_press(self, event: tk.Event) -> None:
+        self.tooltip.hide()
         self._press = (event.x_root, event.y_root, self._x, self._y)
         self._dragging = False
 
@@ -427,9 +425,10 @@ class Panel:
             self.saved_pos = self._bar_pos()
             self.on_moved(*self.saved_pos)
             return
-        action = self._clicks.get(event.widget)
-        if action is not None:
-            action()
+        spots = self._spots.get(event.widget)
+        name = layout.spot_at(spots, event.x, event.y) if spots else None
+        if name is not None:  # released without dragging: a click on whatever is under the mouse
+            self._clicks[name]()
 
     # ------------------------------------------------------------ public API
     def show(self, state: str = "listening") -> None:
@@ -456,6 +455,7 @@ class Panel:
         else:
             self.root.withdraw()
         self.visible = False
+        self._set_hover(None)  # otherwise ✕ would still be lit when the panel comes back
         self._press = None
         self._dragging = False
         self._end_flash()
@@ -474,11 +474,7 @@ class Panel:
         if on == self.badge_on:
             return
         self.badge_on = on
-        if on:
-            self.badge.grid(row=0, column=2, sticky="e", padx=(self._px(2), self._px(2)))
-        else:
-            self.badge.grid_remove()
-        self._show_title()
+        self._draw_bar()  # the word gets less or more room
 
     def flash(self, word: str, ms: int = FLASH_MS) -> None:
         """One short word ("নেট নেই") for a few seconds; the app shows details in a notification."""
@@ -498,17 +494,15 @@ class Panel:
 
     def _show_title(self) -> None:
         text = self._flash_text if self._flash_text is not None else layout.TITLES.get(self.state, "")
-        self.title.config(text=text, font=self._title_font(text))
+        self.bar.itemconfig(self._title_item, text=text, font=self._title_font(text))
+
+    def title_text(self) -> str:
+        """The word now on the panel (the smoke test reads it)."""
+        return str(self.bar.itemcget(self._title_item, "text"))
 
     def title_room(self) -> int:
-        """Pixels left for the word between the mic, the "EN" badge, › and ✕."""
-        used = self._px(6) + self.mic.winfo_reqwidth() + self._px(4)
-        used += self.arrow.winfo_reqwidth() + self._px(3) + self.close.winfo_reqwidth()
-        used += self._px(layout.CLOSE_RIGHT_GAP)
-        if self.badge_on:
-            used += self.badge.winfo_reqwidth() + self._px(4)
-        used += self._px(4)  # the label's own padding, and a little air
-        return self._size()[0] - used
+        """Pixels left for the word between the mic and "EN" or ›."""
+        return self._spots[self.bar]["word"][2]
 
     def _title_font(self, text: str) -> tkfont.Font:
         room = self.title_room()
@@ -537,18 +531,18 @@ class Panel:
         key = (self.state, step)
         if key == self._drawn:
             return
-        image = self._images.get(key)
-        if image is None:
-            fill = layout.state_color(self.state)
-            ring = None if step is None else step / layout.LEVEL_STEPS
-            art = panel_art.mic_button(
+        fill = layout.state_color(self.state)
+        ring = None if step is None else step / layout.LEVEL_STEPS
+        self.mic_picture = self._picture(
+            ("mic", *key),
+            lambda: panel_art.mic_button(
                 self._px(layout.MIC_SIZE),
-                self._palette.bg,
+                panel_art.crop(self._panes[self.bar], self._spots[self.bar]["mic"]),
                 fill,
                 layout.glyph_color(fill),
                 ring=ring,
                 font_path=self._font_path,
-            )
-            image = self._images[key] = ImageTk.PhotoImage(art, master=self.root)
-        self.mic.config(image=image)
+            ),
+        )
+        self.bar.itemconfig(self._mic_item, image=self.mic_picture)
         self._drawn = key

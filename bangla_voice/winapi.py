@@ -108,6 +108,10 @@ if IS_WINDOWS:
     user32.GetWindowLongW.restype = wintypes.LONG
     user32.SetWindowLongW.argtypes = [wintypes.HWND, ctypes.c_int, wintypes.LONG]
     user32.SetWindowLongW.restype = wintypes.LONG
+    user32.SetLayeredWindowAttributes.argtypes = [wintypes.HWND, wintypes.COLORREF, wintypes.BYTE, wintypes.DWORD]
+    user32.GetLayeredWindowAttributes.argtypes = [
+        *(wintypes.HWND, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p),
+    ]
     user32.ShowWindow.argtypes = [wintypes.HWND, ctypes.c_int]
     user32.SetWindowPos.argtypes = [
         wintypes.HWND,
@@ -127,6 +131,23 @@ if IS_WINDOWS:
     user32.IsClipboardFormatAvailable.argtypes = [wintypes.UINT]
     user32.RegisterClipboardFormatW.argtypes = [wintypes.LPCWSTR]
     user32.RegisterClipboardFormatW.restype = wintypes.UINT
+    user32.OpenClipboard.argtypes = [wintypes.HWND]
+    user32.CreateWindowExW.argtypes = [
+        *(wintypes.DWORD, wintypes.LPCWSTR, wintypes.LPCWSTR, wintypes.DWORD),
+        *(ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int),
+        *(wintypes.HWND, wintypes.HMENU, wintypes.HINSTANCE, ctypes.c_void_p),
+    ]
+    user32.CreateWindowExW.restype = wintypes.HWND
+    user32.DestroyWindow.argtypes = [wintypes.HWND]
+    user32.SetClipboardData.argtypes = [wintypes.UINT, wintypes.HANDLE]
+    user32.SetClipboardData.restype = wintypes.HANDLE
+    kernel32.GlobalAlloc.argtypes = [wintypes.UINT, ctypes.c_size_t]
+    kernel32.GlobalAlloc.restype = wintypes.HGLOBAL
+    kernel32.GlobalLock.argtypes = [wintypes.HGLOBAL]
+    kernel32.GlobalLock.restype = ctypes.c_void_p
+    kernel32.GlobalUnlock.argtypes = [wintypes.HGLOBAL]
+    kernel32.GlobalFree.argtypes = [wintypes.HGLOBAL]
+    kernel32.GlobalFree.restype = wintypes.HGLOBAL
     kernel32.CreateMutexW.argtypes = [ctypes.c_void_p, wintypes.BOOL, wintypes.LPCWSTR]
     kernel32.CreateMutexW.restype = wintypes.HANDLE
 
@@ -243,7 +264,9 @@ def is_own_or_shell(hwnd: int) -> bool:
 GWL_EXSTYLE = -20
 WS_EX_TOPMOST = 0x00000008
 WS_EX_TOOLWINDOW = 0x00000080
+WS_EX_LAYERED = 0x00080000
 WS_EX_NOACTIVATE = 0x08000000
+LWA_ALPHA = 0x00000002
 SW_HIDE = 0
 SW_SHOWNOACTIVATE = 4
 SWP_NOACTIVATE = 0x0010
@@ -252,8 +275,10 @@ HWND_TOPMOST = -1
 
 
 SWP_NOSIZE = 0x0001
+DWMWA_USE_IMMERSIVE_DARK_MODE = 20
 DWMWA_WINDOW_CORNER_PREFERENCE = 33
 DWMWA_BORDER_COLOR = 34
+DWMWA_CAPTION_COLOR = 35
 
 
 def _dwm_set_int(hwnd: int, attribute: int, value: int) -> None:
@@ -273,11 +298,43 @@ def make_overlay(hwnd: int) -> None:
     _dwm_set_int(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, 2)  # DWMWCP_ROUND: Windows 11 rounded corners
 
 
+def _colorref(color: str) -> int:
+    """ "#rrggbb" as Windows wants it: 0x00BBGGRR."""
+    return int(color[1:3], 16) | int(color[3:5], 16) << 8 | int(color[5:7], 16) << 16
+
+
 def set_border_color(hwnd: int, color: str) -> None:
     """Thin window border in ``color`` ("#rrggbb"); Windows 11 only."""
     if IS_WINDOWS and hwnd:
-        red, green, blue = int(color[1:3], 16), int(color[3:5], 16), int(color[5:7], 16)
-        _dwm_set_int(hwnd, DWMWA_BORDER_COLOR, red | green << 8 | blue << 16)  # COLORREF = 0x00BBGGRR
+        _dwm_set_int(hwnd, DWMWA_BORDER_COLOR, _colorref(color))
+
+
+def set_alpha(hwnd: int, alpha: float) -> None:
+    """Let the whole window show ``1 - alpha`` of what is behind it (1 = solid). Clicks still land on it."""
+    if not IS_WINDOWS or not hwnd:
+        return
+    style = user32.GetWindowLongW(hwnd, GWL_EXSTYLE)
+    if alpha >= 1.0:
+        user32.SetWindowLongW(hwnd, GWL_EXSTYLE, style & ~WS_EX_LAYERED)
+        return
+    user32.SetWindowLongW(hwnd, GWL_EXSTYLE, style | WS_EX_LAYERED)
+    user32.SetLayeredWindowAttributes(hwnd, 0, round(alpha * 255), LWA_ALPHA)
+
+
+def window_alpha(hwnd: int) -> float:
+    """What ``set_alpha`` did (for the smoke test)."""
+    if not IS_WINDOWS or not user32.GetWindowLongW(hwnd, GWL_EXSTYLE) & WS_EX_LAYERED:
+        return 1.0
+    value = ctypes.c_ubyte(255)
+    user32.GetLayeredWindowAttributes(hwnd, None, ctypes.byref(value), None)
+    return value.value / 255
+
+
+def style_title_bar(hwnd: int, dark: bool, color: str) -> None:
+    """Give a normal window's title bar the window's own colour (Windows 11) or dark mode (Windows 10)."""
+    if IS_WINDOWS and hwnd:
+        _dwm_set_int(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, int(dark))
+        _dwm_set_int(hwnd, DWMWA_CAPTION_COLOR, _colorref(color))
 
 
 def move_window(hwnd: int, x: int, y: int) -> None:
@@ -350,6 +407,12 @@ def _read_dword(path: str, name: str) -> int | None:
     return value if kind == winreg.REG_DWORD else None
 
 
+def transparency_effects() -> bool:
+    """Windows Settings → Personalization → Colors → Transparency effects (on is Windows' default)."""
+    value = _read_dword(r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "EnableTransparency")
+    return value != 0
+
+
 def apps_use_light_theme() -> bool:
     """Windows Settings → Personalization → Colors → app mode (Light is Windows' default)."""
     value = _read_dword(r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "AppsUseLightTheme")
@@ -381,6 +444,67 @@ def clipboard_state() -> tuple[int, bool, bool]:
     formats += [user32.RegisterClipboardFormatW(name) for name in RICH_NAMED_FORMATS]
     has_rich = any(fmt and user32.IsClipboardFormatAvailable(fmt) for fmt in formats)
     return count, has_text, has_rich
+
+
+# Windows' own marker for "keep this out of the clipboard history (Win + V) and off my other devices".
+# https://learn.microsoft.com/windows/win32/dataxchg/clipboard-formats#cloud-clipboard-and-clipboard-history-formats
+PRIVATE_FORMAT = "ExcludeClipboardContentFromMonitorProcessing"
+GMEM_MOVEABLE = 0x0002
+
+
+class ClipboardBusy(OSError):
+    """Another program holds the clipboard open right now, or Windows refused the text."""
+
+
+def _global_copy(data: bytes) -> int:
+    """``data`` in memory that the clipboard can take over."""
+    handle = kernel32.GlobalAlloc(GMEM_MOVEABLE, len(data))
+    if not handle:
+        raise ClipboardBusy("no memory for the clipboard")
+    pointer = kernel32.GlobalLock(handle)
+    if not pointer:
+        kernel32.GlobalFree(handle)
+        raise ClipboardBusy("could not lock the clipboard memory")
+    ctypes.memmove(pointer, data, len(data))
+    kernel32.GlobalUnlock(handle)
+    return handle
+
+
+def private_clipboard_items(text: str) -> list[tuple[int | str, bytes]]:
+    """What goes on the clipboard for ``text``: the "keep it private" marker first, then the text."""
+    return [(PRIVATE_FORMAT, b"\0\0\0\0"), (CF_UNICODETEXT, (text + "\0").encode("utf-16-le"))]
+
+
+def set_private_clipboard(text: str) -> None:
+    """Put ``text`` on the clipboard without it landing in Win + V or on the user's other devices (T1.30)."""
+    if not IS_WINDOWS:
+        return
+    items = [
+        (user32.RegisterClipboardFormatW(f) if isinstance(f, str) else f, d) for f, d in private_clipboard_items(text)
+    ]
+    # Windows only takes data from a clipboard that a window opened, so a hidden one stands in.
+    owner = user32.CreateWindowExW(0, "STATIC", None, 0, 0, 0, 0, 0, None, None, None, None)
+    try:
+        if not user32.OpenClipboard(owner):
+            raise ClipboardBusy("the clipboard is open in another program")
+        try:
+            if not user32.EmptyClipboard():
+                raise ClipboardBusy("the clipboard could not be emptied")
+            for number, data in items:
+                handle = _global_copy(data)
+                if not user32.SetClipboardData(number, handle):  # on success Windows owns the memory
+                    kernel32.GlobalFree(handle)
+                    raise ClipboardBusy("Windows did not take the text")
+        finally:
+            user32.CloseClipboard()
+    finally:
+        if owner:
+            user32.DestroyWindow(owner)
+
+
+def clipboard_is_private() -> bool:
+    """True if the text now on the clipboard is marked to stay out of Win + V (for the smoke test)."""
+    return IS_WINDOWS and bool(user32.IsClipboardFormatAvailable(user32.RegisterClipboardFormatW(PRIVATE_FORMAT)))
 
 
 _mutex = None

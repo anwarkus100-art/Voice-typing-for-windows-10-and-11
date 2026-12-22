@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 from pathlib import Path
 
 from .segmenter import Timing
+
+log = logging.getLogger(__name__)
 
 LANGUAGES = {
     "bn-BD": "বাংলা (বাংলাদেশ)",
@@ -19,9 +22,14 @@ INSERT_MODES = {
     "type": "টাইপ (কী-স্ট্রোক)",
 }
 
+# The same choices, shorter, for the side-by-side buttons in the Settings window (T1.26).
+LANGUAGE_BUTTONS = {"bn-BD": "বাংলা (বাংলাদেশ)", "bn-IN": "ভারত", "en-US": "English"}
+INSERT_BUTTONS = {"paste": "পেস্ট (প্রস্তাবিত)", "type": "টাইপ"}
+
 DEFAULTS: dict = {
     "language": "bn-BD",
     "insert_mode": "paste",
+    "microphone": "",  # the name chosen in Settings (T1.27); "" = the one Windows uses
     "bangla_digits": True,
     # Bangla speech → English text (T1.11, experimental). Off unless the user turns it on.
     "translate_en": False,
@@ -107,9 +115,13 @@ def save(settings: dict, path: Path | None = None) -> None:
     path = path or settings_path()
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(settings, ensure_ascii=False, indent=2), encoding="utf-8")
+        # Written next to the real file, then swapped in one step: if Windows or the app stops
+        # half-way, the old settings are still there instead of an empty file.
+        new = path.with_name(path.name + ".new")
+        new.write_text(json.dumps(settings, ensure_ascii=False, indent=2), encoding="utf-8")
+        os.replace(new, path)
     except OSError:
-        pass
+        log.warning("could not save the settings", exc_info=True)
 
 
 def welcome_due(settings: dict) -> bool:

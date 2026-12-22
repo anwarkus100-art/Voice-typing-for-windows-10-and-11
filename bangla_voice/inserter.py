@@ -97,7 +97,8 @@ def insert_text(
 
     ``paste`` (default) puts the text on the clipboard and sends Ctrl+V: the
     most reliable way to enter Bangla conjuncts. The previous clipboard text
-    is restored afterwards. If the clipboard holds formatting, an image or
+    is restored afterwards. Neither goes into the clipboard history (Win + V) or to
+    the user's other devices: what was dictated stays private (T1.30). If the clipboard holds formatting, an image or
     files, we type instead so the user's clipboard is not destroyed.
     ``type`` sends Unicode key presses, for apps that block pasting.
     """
@@ -119,9 +120,9 @@ def insert_text(
         previous = None
     for attempt in range(5):  # another program may briefly hold the clipboard open
         try:
-            pyperclip.copy(text.replace("\n", "\r\n"))
+            winapi.set_private_clipboard(text.replace("\n", "\r\n"))
             break
-        except pyperclip.PyperclipException:
+        except OSError:
             if attempt == 4:
                 log.warning("clipboard busy; typing instead")
                 winapi.type_unicode(text)
@@ -132,6 +133,6 @@ def insert_text(
     time.sleep(CLIPBOARD_RESTORE_DELAY)
     if previous:  # empty means the clipboard was empty; leave our text there
         try:
-            pyperclip.copy(previous)
-        except pyperclip.PyperclipException:
-            pass
+            winapi.set_private_clipboard(previous)  # it was in the history already, when the user copied it
+        except OSError:
+            log.warning("could not restore the clipboard")

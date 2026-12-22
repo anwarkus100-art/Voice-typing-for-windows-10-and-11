@@ -1,5 +1,7 @@
-SpeechRecognition>=3.10
-PyAudio>=0.2.14
-pyperclip>=1.8.2
-pystray>=0.19
-Pillow>=10.0
+# Exact versions (T1.31): the exe that was tested is the exe that is built. Upgrade one at a time.
+SpeechRecognition==3.18.0
+PyAudio==0.2.14
+pyperclip==1.11.0
+pystray==0.19.5
+Pillow==13.0.0
+silero-vad-lite==0.4.0

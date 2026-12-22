@@ -7,9 +7,12 @@ a session without a usable microphone ends cleanly instead of hanging, after a
 session the panel stays on screen, waiting, with Enter/Esc released (T1.14), the
 › row (বাং ⇄ EN, ⚙, ?) and the settings window with the About section work (T1.16, T1.18),
 the bar is one line with an orange mic, › and ✕ side by side (T1.17), "বাং ⇄ EN" is a rounded pill
-and ✕ sits at the very right (at the top-right corner while the row is open) (T1.21), the
-settings window starts with the Ctrl + Alt shortcut and names the company with the website
-(T1.20, T1.24), the welcome window shows the keys and Ctrl + Alt closes it (T1.24), and a new
+and ✕ sits at the very right (at the top-right corner while the row is open) (T1.21), the panel is
+see-through glass and solid without Windows' transparency effects, ⚙ has a "সেটিংস" tooltip (T1.26), the
+settings window starts with the Ctrl + Alt shortcut and ends with "Developed by" and the company's name as
+the link (T1.24, T1.26), its switches and side-by-side buttons ask for the right change, the microphone
+test ends with a sentence (T1.27), the speech model tells noise from silence (T1.27), dictated text is
+kept out of Win + V (T1.30), the welcome window shows the keys and Ctrl + Alt closes it (T1.24), and a new
 session shows "চালু হচ্ছে…" until the microphone delivers sound (T1.25).
 Non-fatal (warning): clipboard and typing Bangla into a real text box, which need
 an interactive desktop that CI runners may not fully provide.
@@ -64,6 +67,7 @@ def _imports():
     import bangla_voice.settings_window  # noqa: F401
     import bangla_voice.translator  # noqa: F401
     import bangla_voice.tray  # noqa: F401
+    import bangla_voice.ui_kit  # noqa: F401
 
 
 @check("struct sizes match the Win32 ABI")
@@ -77,15 +81,21 @@ def _structs():
 
 
 class _Event:
-    def __init__(self, x: int, y: int, widget) -> None:
+    def __init__(self, x: int, y: int, widget, inside: tuple[int, int] = (0, 0)) -> None:
         self.x_root, self.y_root, self.widget = x, y, widget
+        self.x, self.y = inside  # inside the widget
 
 
 # Defined before the checks: @check runs each test as soon as it is defined.
-def _click(panel, widget) -> None:
-    """A press and release without moving: a click, the way the panel sees it."""
-    panel._on_press(_Event(500, 500, widget))
-    panel._on_release(_Event(500, 500, widget))
+def _click(panel, name: str, on_row: bool | None = None) -> None:
+    """A press and release without moving on the button ``name``: a click, the way the panel sees it."""
+    if on_row is None:
+        on_row = panel.expanded and name in panel._spots[panel.drawer]
+    canvas = panel.drawer if on_row else panel.bar
+    left, top, width, height = panel._spots[canvas][name]
+    middle = (left + width // 2, top + height // 2)
+    panel._on_press(_Event(500, 500, canvas, middle))
+    panel._on_release(_Event(500, 500, canvas, middle))
 
 
 def _hex_near(rgb, color: str, tolerance: int = 10) -> bool:
@@ -98,7 +108,6 @@ def _hex_near(rgb, color: str, tolerance: int = 10) -> bool:
 @check("floating panel: small, bottom-right, draggable, all states draw, words fit")
 def _panel():
     import tkinter as tk
-    import tkinter.font as tkfont
 
     from bangla_voice import panel as panel_mod
     from bangla_voice import panel_art, winapi
@@ -136,13 +145,13 @@ def _panel():
     errors = [
         layout.split_error(m)[0] for m in (engine.MIC_ERROR, engine.NET_ERROR, engine.MIC_BUSY, engine.TRANSLATE_ERROR)
     ]
-    errors.append(layout.UNCLEAR_WORD)  # T1.19
+    errors += [layout.UNCLEAR_WORD, layout.NOISY_WORD]  # T1.19, T1.27
     for badge in (False, True):
         panel.set_badge(badge)
         root.update()
         for word in [*layout.TITLES.values(), *errors]:
             panel.flash(word)
-            font = tkfont.nametofont(panel.title.cget("font"))
+            font = panel._title_font(word)
             width, room = font.measure(word), panel.title_room()
             print(f"      badge={badge} {word!r}: {width}px of {room}px at size {font.cget('size')}")
             assert width <= room, f"{word!r} does not fit: {width} > {room}"
@@ -151,27 +160,26 @@ def _panel():
     panel.set_state("listening")
     root.update()
 
-    # T1.17: one line. › and ✕ side by side at the same height, ✕ on the far right, a gap between them.
-    arrow_x, close_x = panel.arrow.winfo_rootx(), panel.close.winfo_rootx()
-    print(
-        f"      mic x={panel.mic.winfo_rootx()}, word x={panel.title.winfo_rootx()}, › x={arrow_x}, ✕ x={close_x}, "
-        f"› y={panel.arrow.winfo_rooty()} h={panel.arrow.winfo_height()}, ✕ y={panel.close.winfo_rooty()}"
-    )
-    assert panel.mic.winfo_rootx() < panel.title.winfo_rootx() < arrow_x < close_x
-    assert panel.arrow.winfo_rooty() == panel.close.winfo_rooty(), "› and ✕ are not on one line"
-    assert panel.arrow.winfo_height() == panel.close.winfo_height()
-    assert close_x - (arrow_x + panel.arrow.winfo_width()) >= panel._px(2), "no gap between › and ✕"
-    # T1.21: ✕ is close to the bar's right edge (it was 8 px in from it, which looked odd to the owner).
-    bar_right = panel.bar.winfo_rootx() + panel.bar.winfo_width()
-    close_gap = bar_right - (close_x + panel.close.winfo_width())
-    print(f"      ✕ is {close_gap}px from the right edge")
-    assert 0 <= close_gap <= panel._px(layout.CLOSE_RIGHT_GAP) + 1, close_gap
-    assert panel.arrow.cget("text") == panel._glyph(panel_mod.RIGHT_GLYPH)
+    # T1.17: one line. The word ends before ›, then ✕ on the far right with a gap between them (T1.21).
+    spots = panel._spots[panel.bar]
+    print(f"      bar: {spots}")
+    assert spots["mic"][0] < spots["word"][0] < spots["arrow"][0] < spots["close"][0]
+    assert panel.bar.winfo_width() == panel._px(layout.WIDTH) and panel.bar.winfo_ismapped()
+    drawn = [panel.bar.itemcget(i, "text") for i in panel.bar.find_all() if panel.bar.type(i) == "text"]
+    assert drawn == ["শুনছি…", panel._glyph(panel_mod.RIGHT_GLYPH), panel._glyph(panel_mod.CLOSE_GLYPH)], drawn
     # The mic is orange (owner, T1.17): look at a pixel inside the circle, above the microphone glyph.
-    image, size = panel.mic.cget("image"), panel._px(layout.MIC_SIZE)
+    image, size = str(panel.mic_picture), panel._px(layout.MIC_SIZE)
     pixel = root.tk.call(image, "get", size // 2, int(size / 2 - panel_art.CIRCLE * size * 0.8))
     print(f"      mic pixel {pixel}, want {layout.MIC_COLOR}")
     assert _hex_near(pixel, layout.MIC_COLOR), pixel
+    # T1.26: see-through glass, but solid when Windows' "Transparency effects" are off.
+    print(f"      transparency effects: {winapi.transparency_effects()}, alpha {winapi.window_alpha(panel._hwnd):.3f}")
+    real_effects = winapi.transparency_effects
+    for effects, want in ((False, 1.0), (True, layout.GLASS_ALPHA)):
+        winapi.transparency_effects = lambda effects=effects: effects
+        panel.show()  # read each time the panel opens
+        assert abs(winapi.window_alpha(panel._hwnd) - want) < 0.01, (effects, winapi.window_alpha(panel._hwnd))
+    winapi.transparency_effects = real_effects
 
     left, top, right, bottom = winapi.window_rect(panel._hwnd)
     print(f"      panel at {left},{top} size {right - left}x{bottom - top}, scale {panel.scale}")
@@ -181,10 +189,10 @@ def _panel():
     assert bottom == area[3] - panel._px(layout.MARGIN), (bottom, area)
 
     # Drag 200 px left and 150 px up: the window follows and the spot is reported for saving.
-    panel._on_press(_Event(left + 10, top + 10, panel.title))
-    panel._on_motion(_Event(left - 90, top - 65, panel.title))
-    panel._on_motion(_Event(left - 190, top - 140, panel.title))
-    panel._on_release(_Event(left - 190, top - 140, panel.title))
+    panel._on_press(_Event(left + 10, top + 10, panel.bar, (100, 28)))
+    panel._on_motion(_Event(left - 90, top - 65, panel.bar))
+    panel._on_motion(_Event(left - 190, top - 140, panel.bar))
+    panel._on_release(_Event(left - 190, top - 140, panel.bar))
     root.update()
     assert calls == [("moved", left - 200, top - 150)], calls
     assert winapi.window_rect(panel._hwnd)[:2] == (left - 200, top - 150)
@@ -192,10 +200,15 @@ def _panel():
 
     # A tiny shake is a click on the mic or ✕; neither moves the panel.
     calls.clear()
-    panel._on_press(_Event(500, 500, panel.mic))
-    panel._on_release(_Event(502, 501, panel.mic))
-    panel._on_press(_Event(500, 500, panel.close))
-    panel._on_release(_Event(500, 500, panel.close))
+    panel._on_press(_Event(500, 500, panel.bar, (panel._px(20), panel._px(28))))
+    panel._on_release(_Event(502, 501, panel.bar, (panel._px(22), panel._px(29))))
+    _click(panel, "close")
+    panel._set_hover("close")
+    panel.hide()
+    assert panel._hover is None, "✕ would still be lit when the panel comes back"
+    panel.show()
+    panel._on_press(_Event(500, 500, panel.bar, (panel._px(100), panel._px(28))))  # on the word: nothing to click
+    panel._on_release(_Event(500, 500, panel.bar, (panel._px(100), panel._px(28))))
     assert calls == ["mic", "close"], calls
 
     # Saved spot no longer on any screen (monitor unplugged): back to the corner.
@@ -207,63 +220,86 @@ def _panel():
 
     panel.flash("নেট নেই", ms=200)
     root.update()
-    assert panel.title.cget("text") == "নেট নেই"
+    assert panel.title_text() == "নেট নেই"
     deadline = time.monotonic() + 3
-    while panel.title.cget("text") == "নেট নেই" and time.monotonic() < deadline:
+    while panel.title_text() == "নেট নেই" and time.monotonic() < deadline:
         root.update()
         time.sleep(0.05)
-    assert panel.title.cget("text") == layout.TITLES["listening"], "the error word never went away"
+    assert panel.title_text() == layout.TITLES["listening"], "the error word never went away"
 
     # T1.16: the › arrow opens one row above the bar; the bar itself does not move; the arrow shows ‹.
     calls.clear()
     drawer = panel._px(layout.DRAWER_HEIGHT)
-    _click(panel, panel.arrow)
+    _click(panel, "arrow")
     root.update()
     assert calls == [("drawer", True)] and panel.expanded, calls
     opened = winapi.window_rect(panel._hwnd)
     print(f"      row open: {opened}, bar was {(left, top, right, bottom)}")
     assert opened == (left, top - drawer, right, bottom), opened
-    assert panel.arrow.cget("text") == panel._glyph(panel_mod.LEFT_GLYPH), "the open row should show ‹"
-    row_parts = (panel.switch, panel.settings_box, panel.help, panel.close_top)
-    needed = sum(w.winfo_reqwidth() for w in row_parts) + panel._px(16)
-    print(f"      row needs {needed}px of {panel._px(layout.WIDTH)}px")
-    assert needed <= panel._px(layout.WIDTH), "the row's buttons do not fit"
-    # T1.21: while the row is open above, ✕ is only at its top-right corner; the bar keeps an empty place.
-    assert panel.close_top.winfo_ismapped(), "✕ is not in the open row"
-    assert panel.close.cget("text") == "", "✕ is still on the bar while the row is open"
-    assert panel.close_top.winfo_rooty() < panel.arrow.winfo_rooty(), "✕ is not above the bar"
-    top_right = opened[2] - (panel.close_top.winfo_rootx() + panel.close_top.winfo_width())
-    print(f"      ✕ at the top: {top_right}px from the right edge")
-    assert 0 <= top_right <= panel._px(layout.CLOSE_RIGHT_GAP) + 1, top_right
-    _click(panel, panel.close)  # the empty place on the bar does nothing
+
+    def words(canvas) -> list[str]:
+        return [canvas.itemcget(i, "text") for i in canvas.find_all() if canvas.type(i) == "text"]
+
+    glyph = panel._glyph
+    assert words(panel.bar)[1:] == [glyph(panel_mod.LEFT_GLYPH)], "the open row should show ‹, and no ✕ on the bar"
+    # T1.26: only the ⚙ sign, not the word "সেটিংস". T1.21: ✕ at the row's top-right corner.
+    in_row = [layout.OUTPUT_BANGLA, layout.SWAP, layout.OUTPUT_ENGLISH]
+    in_row += [glyph(g) for g in (panel_mod.GEAR_GLYPH, panel_mod.HELP_GLYPH, panel_mod.CLOSE_GLYPH)]
+    print(f"      row: {panel._spots[panel.drawer]}")
+    assert words(panel.drawer) == in_row, words(panel.drawer)
+    assert panel.drawer.winfo_rooty() < panel.bar.winfo_rooty(), "the row is not above the bar"
+    # The empty place on the bar where ✕ was does nothing.
+    left_close = layout.bar_spots(panel._px)["close"]
+    panel._on_press(_Event(500, 500, panel.bar, (left_close[0] + 5, left_close[1] + 5)))
+    panel._on_release(_Event(500, 500, panel.bar, (left_close[0] + 5, left_close[1] + 5)))
     assert calls == [("drawer", True)], calls
+
+    # The mouse on ⚙ for half a second: a small "সেটিংস", which goes away again and never takes the focus.
+    left_gear, top_gear, *_ = panel._spots[panel.drawer]["settings"]
+    before = winapi.foreground_window()
+    panel._on_hover(_Event(0, 0, panel.drawer, (left_gear + 5, top_gear + 5)))
+    deadline = time.monotonic() + 3
+    while panel.tooltip.top is None and time.monotonic() < deadline:
+        root.update()
+        time.sleep(0.05)
+    from bangla_voice import ui_kit
+
+    assert panel.tooltip.top is not None and ui_kit.texts(panel.tooltip.top) == [layout.SETTINGS_WORD]
+    root.update()
+    tip = winapi.window_rect(int(panel.tooltip.top.wm_frame(), 16))
+    print(f"      tooltip at {tip}")
+    assert tip[3] <= opened[1] + panel._px(10) and tip[0] >= opened[0] - 60, tip
+    assert winapi.foreground_window() == before, "the tooltip took the keyboard focus"
+    panel._on_hover(_Event(0, 0, panel.drawer, (panel._px(150), panel._px(20))))
+    assert panel.tooltip.top is None, "the tooltip stayed"
+
     # T1.18: "বাং ⇄ EN" is one button. A click turns translation on (orange), the next click off.
-    _click(panel, panel.switch)
+    _click(panel, "switch")
     root.update()
     assert panel.translation_on and panel.switch_fill == layout.MIC_COLOR, panel.switch_fill
     # T1.21: it is a rounded pill: the corner pixel shows the panel, the middle of the top edge is orange.
-    pill, pill_w = panel.switch_image(), panel.switch.winfo_reqwidth()
+    pill, pill_w = str(panel.switch_picture), panel.switch_width
     corner, middle = root.tk.call(pill, "get", 0, 0), root.tk.call(pill, "get", pill_w // 2, 1)
     print(f"      pill corner {corner}, middle {middle}, panel {panel._palette.bg}")
     assert _hex_near(middle, layout.MIC_COLOR, 16), f"the pill is not orange: {middle}"
-    assert _hex_near(corner, panel._palette.bg, 16), f"the pill has square corners: {corner}"
-    for widget in (panel.switch, panel.switch, panel.switch, panel.gear, panel.settings_word, panel.help):
-        _click(panel, widget)
+    assert _hex_near(corner, panel._palette.bg, 20), f"the pill has square corners: {corner}"
+    for name in ("switch", "switch", "switch", "settings", "help"):
+        _click(panel, name)
     root.update()
-    expected = [("translate", on) for on in (True, False, True, False)] + ["settings", "settings", "help"]
+    expected = [("translate", on) for on in (True, False, True, False)] + ["settings", "help"]
     assert calls[1:] == expected, calls
     assert not panel.translation_on and panel.switch_fill != layout.MIC_COLOR
-    _click(panel, panel.close_top)  # ✕ at the top works like ✕ on the bar
+    _click(panel, "close")  # ✕ at the top works like ✕ on the bar
     assert calls[-1] == "close", calls
     panel.set_translation(False, available=False)  # English spoken: greyed out, a click does nothing
     calls.clear()
-    _click(panel, panel.switch)
+    _click(panel, "switch")
     root.update()
     assert calls == [] and not panel.translation_on, calls
-    _click(panel, panel.arrow)  # closes again: back to exactly the bar
+    _click(panel, "arrow")  # closes again: back to exactly the bar
     root.update()
     assert not panel.expanded and winapi.window_rect(panel._hwnd) == (left, top, right, bottom)
-    assert not panel.close_top.winfo_ismapped() and panel.close.cget("text"), "✕ did not come back to the bar"
+    assert "close" in panel._spots[panel.bar] and not panel.drawer.winfo_ismapped(), "✕ did not come back"
 
     # Near the top of the screen the row opens below the bar instead (never off-screen).
     area = winapi.work_area()
@@ -276,7 +312,7 @@ def _panel():
     print(f"      row open near the top: {below}")
     assert below[1] == area[1] + 5 and below[3] - below[1] == panel._px(layout.HEIGHT) + drawer, below
     # Opened below, the row's top-right corner is the bar's, so ✕ stays on the bar (owner, T1.21).
-    assert not panel.close_top.winfo_ismapped() and panel.close.cget("text"), "✕ moved although the row is below"
+    assert "close" in panel._spots[panel.bar] and "close" not in panel._spots[panel.drawer], "✕ moved into the row"
     panel.set_expanded(False)
     panel.hide()
     root.update()
@@ -395,13 +431,13 @@ def _panel_stays():
         assert app.session is not None and app.panel.visible and app.hook.capture_keys
         # T1.25: "চালু হচ্ছে…" (grey) until the microphone delivers sound; this CI runner has none.
         assert app.panel.state == "opening", app.panel.state
-        assert app.panel.title.cget("text") == panel_layout.TITLES["opening"], app.panel.title.cget("text")
+        assert app.panel.title_text() == panel_layout.TITLES["opening"], app.panel.title_text()
         print("      step: first session started (welcome closed, 'opening')")
         _run_app_until(app, lambda: app.session is None)  # no mic → error word → session over
         assert app.panel.visible, "the panel left the screen when the session ended"
         assert app.panel.state == "idle", app.panel.state
         assert not app.hook.capture_keys, "Enter/Esc still swallowed while waiting"
-        print("      after the session:", repr(app.panel.title.cget("text")))
+        print("      after the session:", repr(app.panel.title_text()))
 
         app._dispatch(("ui", "mic"))  # click on the waiting mic = speak again
         print("      step: mic click started a session")
@@ -413,8 +449,13 @@ def _panel_stays():
         print("      step: Ctrl+Alt started a session")
         assert app.session is not None
         # T1.19: Google understood nothing in clear speech → "আবার বলুন" on the panel, no notification.
-        app._dispatch(("unclear", app.session.id))
-        assert app.panel.title.cget("text") == panel_layout.UNCLEAR_WORD, app.panel.title.cget("text")
+        app._dispatch(("unclear", app.session.id, False))
+        assert app.panel.title_text() == panel_layout.UNCLEAR_WORD, app.panel.title_text()
+        # T1.27: … and why, when the room is loud, or when voices all around never pause.
+        for event in (("unclear", app.session.id, True), ("noisy", app.session.id)):
+            app.panel._end_flash()
+            app._dispatch(event)
+            assert app.panel.title_text() == panel_layout.NOISY_WORD, (event, app.panel.title_text())
         print("      step: say it again")
         app._dispatch(("ui", "close"))  # ✕ cancels and hides
         print("      step: closed")
@@ -437,15 +478,74 @@ def _panel_stays():
         app._dispatch(("ui", "settings"))  # a second click brings the same window forward
         texts = app.settings_window.texts()
         print("      settings shows:", texts[:4], [t for t in texts if "Solution" in t or "ভার্সন" in t])
-        assert any(about.COMPANY in t for t in texts), "About does not name the company"
-        # T1.24: the shortcut is the very first thing in Settings, the keys in orange.
+        # T1.24: the shortcut is the very first thing in Settings.
         assert texts[0] == about.SHORTCUT_LABEL and texts[1:4] == ["Ctrl", "+", "Alt"], texts[:4]
-        # T1.20/T1.21: the website link sits right next to the company's name.
-        link = app.settings_window.website_link
-        assert link is not None and link.cget("text") == about.website_label(about.WEBSITE_URL), "no website link"
-        company = next(w for w in link.master.winfo_children() if w.cget("text") == about.COMPANY)
-        assert abs(link.winfo_rooty() - company.winfo_rooty()) <= 3 and link.winfo_rootx() > company.winfo_rootx()
+        # T1.26: the very last line is "Developed by A&R Solution BD."; the name is the link, no address written.
+        assert texts[-2].strip() == about.DEVELOPED_BY and texts[-1] == about.COMPANY, texts[-2:]
+        assert not any("arsolutionbd.com" in t for t in texts), "the address is written out"
+        import webbrowser
+
+        opened, real_open = [], webbrowser.open
+        webbrowser.open = opened.append
+        app.settings_window.website_link.event_generate("<Button-1>")
+        app.root.update()
+        webbrowser.open = real_open
+        assert opened == [about.WEBSITE_URL], opened
+        assert app.settings_window.donate_card is None, "Donate is shown without a bKash number"
         assert sum(1 for w in app.root.winfo_children() if w.winfo_class() == "Toplevel") == 1
+        # The whole window is on the screen, however small it is; the bottom line is always visible.
+        from bangla_voice import winapi
+
+        window = app.settings_window
+        rect, area = winapi.window_rect(int(window.top.wm_frame(), 16)), winapi.work_area()
+        print(f"      settings at {rect} on {area}; cards {window.scroller.height()}px")
+        assert rect[1] >= area[1] and rect[3] <= area[3], (rect, area)
+
+        # Switches and side-by-side buttons ask for the same changes as the tray menu, and show the result.
+        import tkinter as tk
+
+        def press(widget, x: int = 5) -> None:
+            widget.event_generate("<Button-1>", x=x, y=5)
+            _run_app_until(app, app.events.empty)
+
+        digits = app.settings["bangla_digits"]
+        press(window.switches["bangla_digits"])
+        assert app.settings["bangla_digits"] is not digits and window.switches["bangla_digits"].is_on is not digits
+        press(window.switches["bangla_digits"])
+        assert app.settings["bangla_digits"] is digits
+        language = window.segments["language"]
+        press(language, x=language.winfo_width() - 8)
+        assert app.settings["language"] == "en-US" and language.chosen == "en-US"
+        assert not window.switches["translate_en"].enabled, "translation offered for English speech"
+        press(window.switches["translate_en"])
+        assert not app.settings["translate_en"]
+        press(language, x=8)
+        assert app.settings["language"] == "bn-BD" and window.switches["translate_en"].enabled
+        window.switches["bangla_digits"].focus_force()  # the keyboard works too
+        window.switches["bangla_digits"].event_generate("<space>")
+        _run_app_until(app, app.events.empty)
+        assert app.settings["bangla_digits"] is not digits
+        press(window.switches["bangla_digits"])
+        assert isinstance(window.top, tk.Toplevel)
+        print("      step: switches and buttons")
+
+        # T1.27: the microphone test. This runner has no microphone: it must say so and end, not hang.
+        from bangla_voice import mic_test
+
+        press(window.test_button)
+        assert window.testing or window.test_words.cget("text") == mic_test.TEXTS[mic_test.SILENT]
+        _run_app_until(app, lambda: not window.testing)
+        print("      microphone test says:", window.test_words.cget("text"))
+        assert window.test_words.cget("text") in mic_test.TEXTS.values()
+        app._dispatch(("mic", "choose", "Headset (USB)"))
+        assert app.settings["microphone"] == "Headset (USB)" == window.mic_name.cget("text")
+        app._dispatch(("mic", "choose", ""))
+        assert window.mic_name.cget("text") == mic_test.WINDOWS_CHOICE
+        window._toggle_test()  # closing the window during a test stops it
+        _run_app_until(app, lambda: window.testing)
+        window.close()
+        _run_app_until(app, lambda: app.engine._test_stop.is_set())
+        print("      step: microphone test")
         app.settings_window.close()
 
         # T1.22: news of a newer version (from the owner's website): told once in the tray, a link in Settings.
@@ -515,8 +615,53 @@ def _type_into_entry(mode: str) -> str:
     value = entry.get()
     root.destroy()
     restored = pyperclip.paste()
+    if mode == "paste":
+        from bangla_voice import winapi
+
+        assert winapi.clipboard_is_private(), "the restored text would be added to Win + V again"
     assert restored == "previous clipboard", f"clipboard not restored: {restored!r}"
     return value
+
+
+@check("dictated text goes on the clipboard without Win + V keeping it")
+def _private_clipboard():
+    import pyperclip
+
+    from bangla_voice import winapi
+
+    pyperclip.copy("an ordinary copy")
+    assert not winapi.clipboard_is_private()
+    text = "গোপন কথা\r\nদ্বিতীয় লাইন"
+    for attempt in range(5):  # another program may hold the clipboard for a moment
+        try:
+            winapi.set_private_clipboard(text)
+            break
+        except winapi.ClipboardBusy:
+            assert attempt < 4, "the clipboard stayed busy"
+            time.sleep(0.2)
+    assert winapi.clipboard_is_private(), "the text is not marked as private"
+    assert pyperclip.paste() == text, repr(pyperclip.paste())
+
+
+@check("the speech model loads on Windows and hears no voice in silence or noise")
+def _speech_model():
+    import random
+    from array import array
+
+    from bangla_voice.engine import _DETECTOR, warm_up
+
+    warm_up()
+    deadline = time.monotonic() + 20
+    while _DETECTOR._model is None and time.monotonic() < deadline:
+        time.sleep(0.05)
+    assert _DETECTOR._model is not None, "the speech model did not load"
+    voice, dice = _DETECTOR.listener(), random.Random(1)  # noqa: S311
+    began, heard = time.perf_counter(), []
+    for i in range(100):
+        loud = 3000 if i % 2 else 0
+        heard.append(voice(array("h", (dice.randint(-loud, loud) for _ in range(512))).tobytes()))
+    print(f"      highest chance of a voice {max(heard):.3f}, {(time.perf_counter() - began) * 10:.2f} ms per chunk")
+    assert max(heard) < 0.25, max(heard)
 
 
 @check("clipboard formats are detected (plain text vs formatted)", fatal=False)

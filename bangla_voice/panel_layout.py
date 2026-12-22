@@ -21,6 +21,8 @@ PILL_HEIGHT = 26
 # ✕ sits close to the right edge (owner, T1.21: the gap looked odd). Not 0: Windows 11 rounds the
 # window's corners and would clip a ✕ that touches the edge.
 CLOSE_RIGHT_GAP = 3  # 8 until 1.3.1
+BUTTON_WIDTH, BUTTON_HEIGHT = 27, 32  # ›, ✕, ⚙ and ?: wide enough not to be missed (R24)
+BUTTON_GAP = 3  # between two of them
 
 TITLES = {
     "idle": "ক্লিক করে বলুন",  # session over; the panel waits until ✕ (T1.14)
@@ -34,10 +36,12 @@ TITLES = {
 # The › row (T1.16): the "বাং ⇄ EN" translation button (T1.18), settings, help.
 OUTPUT_BANGLA, OUTPUT_ENGLISH = "বাং", "EN"
 SWAP = "\u21c4"  # ⇄: one arrow বাং → EN on top, one EN → বাং below (owner, T1.18)
-SETTINGS_WORD = "সেটিংস"
+SETTINGS_WORD = "সেটিংস"  # only a tooltip on ⚙ since 1.5.0 (owner, T1.26)
+TOOLTIP_MS = 500
 # Google understood nothing in clear speech: ask once more (T1.19); shorter than an error word.
 UNCLEAR_WORD = "আবার বলুন"
 UNCLEAR_MS = 2000
+NOISY_WORD = "শব্দ বেশি"  # the room is too loud to understand or to notice the end of speech (T1.27)
 
 MIC_COLOR = "#ca5010"  # orange (owner, T1.17); Windows' own orange, a white mic on it keeps 4.5:1 contrast
 PROCESSING = "#0067c0"  # blue: typing what was said (amber until 1.3.0, too close to the orange mic)
@@ -54,10 +58,30 @@ class Palette:
     sub: str  # the ✕ glyph
     hover: str  # ✕ background under the mouse
     border: str  # thin window border (Windows 11)
+    # Glass (owner, T1.26): light falls from above, and the rim is bright.
+    top: str
+    bottom: str
+    rim: str
 
 
-DARK = Palette(bg="#2b2b2b", fg="#ffffff", sub="#c5c5c5", hover="#3d3d3d", border="#454545")
-LIGHT = Palette(bg="#f9f9f9", fg="#1b1b1b", sub="#5c5c5c", hover="#e5e5e5", border="#d1d1d1")
+DARK = Palette("#2b2b2b", "#ffffff", "#c5c5c5", "#4a4a4a", "#5a5a5a", top="#3b3b3b", bottom="#232323", rim="#6a6a6a")
+LIGHT = Palette("#f9f9f9", "#1b1b1b", "#535353", "#dcdcdc", "#e8e8e8", top="#ffffff", bottom="#ececec", rim="#ffffff")
+
+# The whole panel lets this much of itself through (1 = solid). The owner chose the light see-through
+# glass (mockup no. 2, ADR-019). Tk cannot blur, and its text gets as see-through as the rest, so this is
+# the most transparent value at which every word on the glass keeps a contrast of 4.5:1 on any background,
+# and the white microphone on its orange more than 3:1 (R30).
+GLASS_ALPHA = 0.86
+
+
+def panel_alpha(transparency_effects: bool) -> float:
+    """Solid when the user switched off Windows' "Transparency effects" (Settings → Colours)."""
+    return GLASS_ALPHA if transparency_effects else 1.0
+
+
+def seen_over(color: str, behind: str, alpha: float) -> str:
+    """The colour the eye gets for a panel colour with ``behind`` shining through."""
+    return mix(color, behind, alpha)
 
 
 def palette(light: bool) -> Palette:
@@ -139,6 +163,58 @@ def bar_origin(window: tuple[int, int], drawer_height: int, expanded: bool, abov
     """Where the bar is, from where the window is (after a drag)."""
     x, y = window
     return (x, y + drawer_height) if expanded and above else (x, y)
+
+
+# ---------------------------------------------------------------- where everything is on the panel
+Spot = tuple[int, int, int, int]  # left, top, width, height inside the bar or the row
+
+
+def bar_spots(px: Callable[[float], int], badge_width: int = 0, close_here: bool = True) -> dict[str, Spot]:
+    """The bar, one line (owner, T1.17): mic · word · (EN) · › · ✕. ``px`` scales for the display.
+
+    ✕'s place stays empty while ✕ is up in the row, so ‹ does not move away from the mouse (R24).
+    """
+    height, button = px(HEIGHT), px(BUTTON_WIDTH)
+    y = (height - px(BUTTON_HEIGHT)) // 2
+    close_x = px(WIDTH) - px(CLOSE_RIGHT_GAP) - button
+    arrow_x = close_x - px(BUTTON_GAP) - button
+    spots = {
+        "mic": (px(6), (height - px(MIC_SIZE)) // 2, px(MIC_SIZE), px(MIC_SIZE)),
+        "arrow": (arrow_x, y, button, px(BUTTON_HEIGHT)),
+    }
+    if close_here:
+        spots["close"] = (close_x, y, button, px(BUTTON_HEIGHT))
+    right = arrow_x - px(2)
+    if badge_width:
+        right -= badge_width
+        spots["badge"] = (right, y, badge_width, px(BUTTON_HEIGHT))
+        right -= px(2)
+    word_x = px(6) + px(MIC_SIZE) + px(4)
+    spots["word"] = (word_x, y, right - word_x, px(BUTTON_HEIGHT))
+    return spots
+
+
+def row_spots(px: Callable[[float], int], switch_width: int, close_here: bool = True) -> dict[str, Spot]:
+    """The › row: "বাং ⇄ EN" · ⚙ on the left, ? and (when the row is on top) ✕ on the right (T1.26)."""
+    height, button = px(DRAWER_HEIGHT), px(BUTTON_WIDTH)
+    y, pill_y = (height - px(BUTTON_HEIGHT)) // 2, (height - px(PILL_HEIGHT)) // 2
+    last_x = px(WIDTH) - px(CLOSE_RIGHT_GAP) - button
+    spots = {
+        "switch": (px(10), pill_y, switch_width, px(PILL_HEIGHT)),
+        "settings": (px(10) + switch_width + px(8), y, px(34), px(BUTTON_HEIGHT)),
+        "help": (last_x - px(BUTTON_GAP) - button if close_here else last_x, y, button, px(BUTTON_HEIGHT)),
+    }
+    if close_here:
+        spots["close"] = (last_x, y, button, px(BUTTON_HEIGHT))
+    return spots
+
+
+def spot_at(spots: dict[str, Spot], x: int, y: int) -> str | None:
+    """Which button is at (x, y)? None = the panel itself (drag it)."""
+    for name, (left, top, width, height) in spots.items():
+        if name not in ("word", "badge") and left <= x < left + width and top <= y < top + height:
+            return name
+    return None
 
 
 def arrow_points_right(expanded: bool) -> bool:

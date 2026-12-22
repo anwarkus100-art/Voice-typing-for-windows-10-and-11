@@ -2,7 +2,8 @@ from array import array
 
 import pytest
 
-from bangla_voice.segmenter import DISCARD, PHRASE, SPEECH, TIMEOUT, Segmenter, Timing, rms16
+from bangla_voice.segmenter import DISCARD, LIMIT, NOISY, PHRASE, SPEECH, TIMEOUT, Segmenter, Timing, rms16
+from bangla_voice.voice_detect import SpeechGate
 
 RATE = 16000
 CHUNK = 512
@@ -24,12 +25,20 @@ class Run:
         self.seg = Segmenter(CHUNK_S, timing)
         self.events: list[tuple[float, tuple]] = []
 
-    def feed(self, seconds: float, chunk: bytes) -> "Run":
+    def feed(self, seconds: float, chunk: bytes, voice: float | None = None) -> "Run":
+        level = rms16(chunk)
         for _ in range(round(seconds / CHUNK_S)):
             if self.seg.finished:
                 break
-            for ev in self.seg.feed(chunk, rms16(chunk)):
+            for ev in self.seg.feed(chunk, level, voice):
                 self.events.append((round(self.seg.elapsed, 3), ev))
+        return self
+
+    def talk(self, seconds: float, loud: int = 3000, between: int = 100, voice: float | None = None) -> "Run":
+        """Speech has a rhythm: 0.2 s syllables with short dips between them, not one steady tone."""
+        for _ in range(round(seconds / (9 * CHUNK_S))):
+            self.feed(6 * CHUNK_S, _chunk(loud), voice)
+            self.feed(3 * CHUNK_S, _chunk(between), None if voice is None else voice * 0.6)
         return self
 
     def kinds(self) -> list[str]:
@@ -85,7 +94,7 @@ def test_click_is_discarded_and_does_not_extend_session():
 
 
 def test_very_long_phrase_is_cut():
-    run = Run().feed(0.5, QUIET).feed(45, LOUD)
+    run = Run().feed(0.5, QUIET).talk(45)
     assert run.kinds()[:4] == [SPEECH, PHRASE, SPEECH, PHRASE]
 
 
@@ -103,10 +112,10 @@ def test_flush_without_speech_returns_none():
 
 
 def test_calibration_while_talking_is_capped():
-    # User talks immediately: calibration sees speech but threshold is capped,
-    # so the same speech is still detected right after calibration.
+    # User talks immediately: calibration sees speech, but what it takes for the room's noise is
+    # capped, so the same speech is still detected right after calibration.
     run = Run().feed(2, LOUD).feed(3, QUIET)
-    assert run.seg.threshold < 3000
+    assert run.time_of(SPEECH) < 0.3
     assert PHRASE in run.kinds()
 
 
@@ -116,11 +125,15 @@ def test_custom_timing():
     assert run.time_of(TIMEOUT) == pytest.approx(4.5, abs=0.05)
 
 
-def test_bump_threshold_is_capped():
-    seg = Segmenter(CHUNK_S)
-    for _ in range(100):
-        seg.bump_threshold()
-    assert seg.threshold == Segmenter.MAX_THRESHOLD
+def test_noise_heard_asks_for_more_loudness_but_never_locks_the_user_out():
+    needed = []
+    for hits in (0, 1, 100):
+        run = Run().feed(4, _chunk(200))  # a room with a steady hum
+        for _ in range(hits):
+            run.seg.noise_heard()
+        needed.append(next(a for a in range(200, 6000, 10) if run.seg.gate.judge(a, None, False)))
+        assert run.seg.gate.decide(3000, None, False)
+    assert needed[0] < needed[1] < needed[2] <= needed[0] * SpeechGate.MAX_DISTRUST + 10
 
 
 # ---------- T1.19: single words (fix log #9) ----------
@@ -131,16 +144,16 @@ def test_a_quick_word_spoken_during_calibration_is_not_lost():
     assert run.kinds() == [SPEECH, PHRASE, TIMEOUT]
     phrase = [ev for _, ev in run.events if ev[0] == PHRASE][0]
     assert len(phrase[1]) >= 5 * CHUNK * 2  # the word's audio is in the phrase
-    # A quiet moment in the measurement sets the threshold, not the word.
-    assert run.seg.threshold < 1000
+    # A quiet moment in the measurement is the room's noise, not the word.
+    assert run.seg.gate.noise() < 100
 
 
 def test_a_soft_quick_word_does_not_become_the_noise_level():
     # A normal-volume word filling most of the 0.2 s measurement must not be taken as the room's noise:
-    # the threshold comes from the quiet moment, so the word itself counts as speech.
+    # the noise comes from the quiet moment, so the word itself counts as speech.
     soft = _chunk(900)
     run = Run().feed(CHUNK_S * 4, soft).feed(CHUNK_S * 2, QUIET)
-    assert run.seg.threshold == Segmenter.ENERGY_FLOOR
+    assert run.seg.gate.noise() == pytest.approx(20)
     assert run.kinds() == [SPEECH]
     run.feed(10, QUIET)
     assert run.kinds() == [SPEECH, PHRASE, TIMEOUT]
@@ -159,3 +172,121 @@ def test_one_short_word_mid_session_keeps_room_around_it():
     assert run.kinds() == [SPEECH, PHRASE, TIMEOUT]
     phrase = [ev for _, ev in run.events if ev[0] == PHRASE][0][1]
     assert len(phrase) / 2 / RATE == pytest.approx(0.5 + 0.3 + 0.4, abs=0.07)
+
+
+# ---------- T1.27: the voice in noise; the session always ends (risk R31, fix log #10) ----------
+def _phrases(run: Run) -> list[tuple]:
+    return [ev for _, ev in run.events if ev[0] == PHRASE]
+
+
+def test_noise_that_starts_while_speaking_does_not_keep_the_session_open():
+    # A fan switched on mid-sentence. Until 1.4.0 the noise was measured only in silence, so this never ended.
+    run = Run().feed(1, QUIET).talk(4).feed(40, _chunk(700))
+    assert run.kinds()[-1] == TIMEOUT
+    assert run.time_of(TIMEOUT) < 1 + 4 + 12
+    assert len(_phrases(run)) >= 1
+
+
+def test_a_very_loud_room_does_not_keep_the_session_open():
+    # Louder than the old cap (1000): every chunk counted as speech for ever.
+    run = Run().feed(60, _chunk(1500))
+    assert run.kinds()[-1] == TIMEOUT
+    assert run.time_of(TIMEOUT) < 15
+
+
+def test_speech_above_a_noisy_room_is_still_heard_without_the_model():
+    run = Run().feed(4, _chunk(500)).talk(3, loud=4000, between=600).feed(10, _chunk(500))
+    assert SPEECH in run.kinds() and run.time_of(SPEECH) == pytest.approx(4, abs=0.1)
+    assert sum(p[2] for p in _phrases(run)) > 1.5
+    assert run.kinds()[-1] == TIMEOUT
+
+
+def test_loud_typing_is_not_speech_for_the_model():
+    # Keys are as loud as the voice, but the speech model knows they are no voice.
+    run = Run().feed(1, QUIET, 0.02).talk(3, voice=0.9)
+    said = run.seg.elapsed
+    for _ in range(100):
+        run.feed(2 * CHUNK_S, LOUD, 0.05).feed(3 * CHUNK_S, QUIET, 0.02)
+    assert run.kinds() == [SPEECH, PHRASE, TIMEOUT]
+    assert run.time_of(TIMEOUT) == pytest.approx(said + 4, abs=0.2)
+
+
+def test_a_word_said_at_once_counts_from_the_first_chunk_with_the_model():
+    run = Run().feed(CHUNK_S * 6, LOUD, 0.9).feed(10, QUIET, 0.02)
+    assert run.kinds() == [SPEECH, PHRASE, TIMEOUT]
+    assert run.time_of(SPEECH) == pytest.approx(CHUNK_S, abs=0.001)
+    assert _phrases(run)[0][2] == pytest.approx(6 * CHUNK_S, abs=0.001)
+
+
+def test_a_television_in_the_background_does_not_keep_the_session_open():
+    # A voice, but far weaker than the user's: not the user.
+    run = Run().feed(1, QUIET, 0.02).talk(4, voice=0.95)
+    said = run.seg.elapsed
+    run.talk(60, loud=400, between=60, voice=0.95)
+    assert run.kinds() == [SPEECH, PHRASE, TIMEOUT]
+    assert run.time_of(PHRASE) == pytest.approx(said + 1, abs=0.2)  # typed after the usual pause
+    assert run.time_of(TIMEOUT) == pytest.approx(said + 4, abs=0.2)
+
+
+def test_a_louder_television_ends_the_session_too_and_what_was_said_is_typed():
+    # A third of the user's voice: cannot be told apart in every chunk, but it never gets as strong as the user.
+    run = Run().feed(1, QUIET, 0.02).talk(4, voice=0.95)
+    said = run.seg.elapsed
+    run.talk(60, loud=900, between=200, voice=0.95)
+    assert run.kinds()[-1] == TIMEOUT
+    assert run.time_of(TIMEOUT) <= said + 6
+    assert sum(p[2] for p in _phrases(run)) >= 2.5
+
+
+def test_the_user_speaking_softer_is_not_cut():
+    # Half as loud after a while (leaning back): still the user, every word must be typed.
+    run = Run().feed(1, QUIET, 0.02).talk(4, voice=0.95).talk(6, loud=1500, between=60, voice=0.95)
+    run.feed(6, QUIET, 0.02)
+    assert run.kinds() == [SPEECH, PHRASE, TIMEOUT]
+    assert _phrases(run)[0][2] > 6
+
+
+def test_a_knock_on_the_desk_does_not_make_the_users_voice_too_quiet():
+    run = Run().feed(1, QUIET, 0.02).talk(3, loud=1000, voice=0.95)
+    run.feed(3 * CHUNK_S, _chunk(25000), 0.9).talk(5, loud=1000, voice=0.95).feed(6, QUIET, 0.02)
+    assert run.kinds() == [SPEECH, PHRASE, TIMEOUT]
+    assert _phrases(run)[0][2] > 5
+
+
+def test_a_crowd_without_a_breath_ends_after_a_minute_and_everything_is_typed():
+    run = Run().feed(1, QUIET, 0.02).talk(200, voice=0.95)
+    assert run.kinds()[-2:] == [PHRASE, NOISY]
+    assert run.time_of(NOISY) == pytest.approx(61, abs=1)
+    heard = sum(len(p[1]) for p in _phrases(run)) / 2 / RATE
+    assert heard == pytest.approx(61, abs=1.5)  # nothing between the cuts was lost
+
+
+def test_a_fast_reader_is_never_taken_for_a_crowd():
+    # Real Bangla readers often go minutes without a one-second pause, but they breathe.
+    run = Run().feed(0.5, QUIET, 0.02)
+    for _ in range(12):
+        run.talk(9, voice=0.95).feed(0.45, QUIET, 0.02)
+    assert NOISY not in run.kinds() and TIMEOUT not in run.kinds()
+    assert run.seg.elapsed > 100
+
+
+def test_one_session_lasts_five_minutes_at_most_and_ends_at_a_pause():
+    run = Run().feed(0.5, QUIET, 0.02)
+    for _ in range(60):
+        run.talk(8, voice=0.95).feed(1.5, QUIET, 0.02)
+    assert run.kinds()[-2:] == [PHRASE, LIMIT]
+    assert 300 <= run.time_of(LIMIT) < 311
+    assert len(_phrases(run)) == run.kinds().count(SPEECH)  # every phrase was typed
+
+
+def test_the_model_failing_mid_session_leaves_loudness_in_charge():
+    run = Run().feed(1, QUIET, 0.02).talk(2, voice=0.95).talk(2).feed(6, QUIET)
+    assert run.kinds() == [SPEECH, PHRASE, TIMEOUT]
+    assert _phrases(run)[0][2] > 2.2
+
+
+def test_gate_noisy_compares_the_voice_with_the_room():
+    clear, loud = Run().feed(1, QUIET, 0.02), Run().feed(1, _chunk(900), 0.02)
+    assert not clear.seg.gate.noisy()  # nobody has spoken yet: nothing to compare
+    assert not clear.talk(4, between=30, voice=0.95).seg.gate.noisy()
+    assert loud.talk(4, between=900, voice=0.95).seg.gate.noisy()

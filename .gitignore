@@ -8,3 +8,4 @@ dist/
 icon.ico
 test-speech.wav
 selftest-*.json
+screenshots/

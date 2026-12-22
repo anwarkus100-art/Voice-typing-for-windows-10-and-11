@@ -102,3 +102,26 @@ def test_welcome_window_only_for_new_users():
     # T1.24 (owner, ADR-016): "শুধু প্রথমবার". Users updating from an earlier version already ran it.
     assert settings.welcome_due(dict(settings.DEFAULTS))
     assert not settings.welcome_due(dict(settings.DEFAULTS, first_run_done=True))
+
+
+def test_a_crash_while_saving_keeps_the_old_settings(tmp_path, monkeypatch):
+    # Before 1.5.0 the file was emptied first and then written: a power cut in between lost everything.
+    path = tmp_path / "settings.json"
+    settings.save(dict(settings.DEFAULTS, language="bn-IN"), path)
+
+    def power_cut(self, *args, **kwargs):
+        with open(self, "w", encoding="utf-8") as file:
+            file.write('{"language": "bn-')
+        raise OSError("power cut")
+
+    monkeypatch.setattr(type(path), "write_text", power_cut)
+    settings.save(dict(settings.DEFAULTS, language="en-US"), path)
+    monkeypatch.undo()
+    assert settings.load(path)["language"] == "bn-IN"
+
+
+def test_the_chosen_microphone_is_remembered(tmp_path):
+    path = tmp_path / "s.json"
+    settings.save(dict(settings.DEFAULTS, microphone="হেডসেট (USB)"), path)
+    assert settings.load(path)["microphone"] == "হেডসেট (USB)"
+    assert settings.DEFAULTS["microphone"] == "" and settings.sanitize({"microphone": 3})["microphone"] == ""

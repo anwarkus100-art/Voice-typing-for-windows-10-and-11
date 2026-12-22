@@ -1,12 +1,18 @@
 """Mutation check: prove the tests really catch bugs (Rizo Reader practice, 2026-11-19).
 
-Injects one deliberate bug at a time into the real code, runs pytest and expects RED,
-then restores the file. Fails if any bug goes unnoticed. Run: python tools/mutation_check.py
+Injects one deliberate bug at a time into a copy of the code, runs pytest there and expects RED.
+Fails if any bug goes unnoticed. Each processor works on its own copy, so the real files are never
+touched and the check stays quick. Run: python tools/mutation_check.py
 """
 
+import os
 import pathlib
+import queue
+import shutil
 import subprocess
 import sys
+import tempfile
+from concurrent.futures import ThreadPoolExecutor
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 # Some names hold Bangla; the Windows CI console (cp1252) cannot print it and would stop the check.
@@ -16,8 +22,8 @@ MUTATIONS = [
     (
         "phrase pause ignored",
         "bangla_voice/segmenter.py",
-        "if self._silent_run * self.chunk_seconds >= self.timing.pause_seconds - 1e-9:",
-        "if self._silent_run * self.chunk_seconds > self.timing.pause_seconds + 1.0:",
+        "self._silent_run * self.chunk_seconds >= self.timing.pause_seconds - 1e-9",
+        "self._silent_run * self.chunk_seconds > self.timing.pause_seconds + 1.0",
     ),
     (
         "auto-stop never fires",
@@ -170,10 +176,10 @@ MUTATIONS = [
         "        if True:\n            return []",
     ),
     (
-        "noise measured from the median again: a quick word raises the threshold (fix log #9)",
-        "bangla_voice/segmenter.py",
-        "noise = sorted(levels)[len(levels) // 4]",
-        "noise = sorted(levels)[len(levels) // 2]",
+        "a quick word is measured as noise and raises the threshold (fix log #9)",
+        "bangla_voice/voice_detect.py",
+        "NOISE_SECONDS, NOISE_SHARE = 3.0, 0.10",
+        "NOISE_SECONDS, NOISE_SHARE = 3.0, 0.60",
     ),
     (
         "a lone short word gets no silence around it (T1.19)",
@@ -196,7 +202,7 @@ MUTATIONS = [
     (
         "the microphone hears hum and rumble again: no voice filter (T1.19)",
         "bangla_voice/engine.py",
-        "data = voice.process(source.stream.read(source.CHUNK))",
+        "data = clean.process(source.stream.read(source.CHUNK))",
         "data = source.stream.read(source.CHUNK)",
     ),
     (
@@ -262,8 +268,8 @@ MUTATIONS = [
     (
         "বাং ⇄ EN loses its rounded corners (T1.21)",
         "bangla_voice/panel_art.py",
-        "radius=radius * s, fill=fill)",
-        "radius=0, fill=fill)",
+        "radius=radius * s, fill=255)",
+        "radius=0, fill=255)",
     ),
     (
         "the welcome window pops up for every user after an update (T1.24)",
@@ -295,33 +301,197 @@ MUTATIONS = [
         "    return version_tuple(remote) > version_tuple(local)",
         "    return remote > local",
     ),
+    (
+        "noise that starts while the user speaks keeps the session open for ever (T1.27, fix log #10)",
+        "bangla_voice/voice_detect.py",
+        "        self._levels.append(level)",
+        "        if not self._on:\n            self._levels.append(level)",
+    ),
+    (
+        "the speech model is ignored: a fan counts as speech (T1.27)",
+        "bangla_voice/voice_detect.py",
+        "        if voice is None:\n            ratio",
+        "        if True:\n            ratio",
+    ),
+    (
+        "a television in the background counts as the user (T1.27)",
+        "bangla_voice/voice_detect.py",
+        "speech = self._on and level > own",
+        "speech = self._on",
+    ),
+    (
+        "one knock on the desk makes the user's own voice 'too quiet' (T1.27)",
+        "bangla_voice/voice_detect.py",
+        "OWN_SECONDS, OWN_SHARE, OWN_MIN_SECONDS = 8.0, 0.90, 0.5",
+        "OWN_SECONDS, OWN_SHARE, OWN_MIN_SECONDS = 8.0, 1.0, 0.5",
+    ),
+    (
+        "voices all around without a pause keep the microphone open (T1.27)",
+        "bangla_voice/segmenter.py",
+        "if self.elapsed - self._last_breath_at >= self.timing.breathless_limit - 1e-9:",
+        "if False:",
+    ),
+    (
+        "only a weaker voice goes on, and the session with it (T1.27)",
+        "bangla_voice/segmenter.py",
+        "if self.elapsed - self._last_strong_at >= self.timing.silence_timeout - 1e-9:",
+        "if False:",
+    ),
+    (
+        "no 5-minute limit (owner, ADR-020)",
+        "bangla_voice/segmenter.py",
+        "if self.elapsed >= self.timing.session_limit - 1e-9:",
+        "if False:",
+    ),
+    (
+        "words said just before the session's end are thrown away (T1.27)",
+        "bangla_voice/segmenter.py",
+        "return [self._close_phrase(), (kind,)]",
+        "return [(kind,)]",
+    ),
+    (
+        "the app stops working when the speech model fails (T1.27, R32)",
+        "bangla_voice/engine.py",
+        "            except Exception:  # never lose the session over it",
+        "            except ZeroDivisionError:",
+    ),
+    (
+        "the microphone chosen in Settings is not used (T1.27)",
+        "bangla_voice/engine.py",
+        'return {"input_device_index": index}',
+        "return {}",
+    ),
+    (
+        "an unplugged chosen microphone means no dictation at all (T1.27)",
+        "bangla_voice/engine.py",
+        "        if index is None:\n",
+        '        if index is None:\n            raise OSError("no such microphone")\n',
+    ),
+    (
+        "Ctrl + Alt waits for the microphone test to end (T1.27)",
+        "bangla_voice/engine.py",
+        "        self.stop_test()  # the user speaks now: the test gives the microphone back\n",
+        "",
+    ),
+    (
+        "a net hiccup loses the phrase (T1.28)",
+        "bangla_voice/engine.py",
+        "        return google_speech.recognize(audio, session.language, RETRY_TIMEOUT)",
+        '        raise sr.RequestError("no second try")',
+    ),
+    (
+        "a refusal by Google is asked again (T1.28)",
+        "bangla_voice/engine.py",
+        "return not (isinstance(code, int) and 400 <= code < 500)",
+        "return True",
+    ),
+    (
+        "Esc waits for the second try (T1.28)",
+        "bangla_voice/engine.py",
+        "session.cancelled.wait(RETRY_WAIT)",
+        "time.sleep(RETRY_WAIT)",
+    ),
+    (
+        "'মুখে দাড়ি আছে' typed as 'মুখে। আছে' (T1.29, fix log #11)",
+        "bangla_voice/text_processing.py",
+        "return bool(after) and (_starts(before, _BEARD_BEFORE) or _starts(after, _BEARD_AFTER))",
+        "return False",
+    ),
+    (
+        "a full stop said as দাড়ি at the end becomes a word (T1.29)",
+        "bangla_voice/text_processing.py",
+        "return bool(after) and (",
+        "return (",
+    ),
+    (
+        "dictated text is kept in Win + V (T1.30)",
+        "bangla_voice/inserter.py",
+        'winapi.set_private_clipboard(text.replace("\\n", "\\r\\n"))',
+        "pyperclip.copy(text)",
+    ),
+    (
+        "a crash while saving empties the settings",
+        "bangla_voice/settings.py",
+        'new = path.with_name(path.name + ".new")',
+        "new = path",
+    ),
+    ("a library version is not pinned (T1.31)", "requirements.txt", "PyAudio==", "PyAudio>="),
+    (
+        "glass although Windows' transparency effects are off (T1.26, R30)",
+        "bangla_voice/panel_layout.py",
+        "return GLASS_ALPHA if transparency_effects else 1.0",
+        "return GLASS_ALPHA",
+    ),
+    (
+        "the glass is so clear that words are hard to read (T1.26)",
+        "bangla_voice/panel_layout.py",
+        "GLASS_ALPHA = 0.86",
+        "GLASS_ALPHA = 0.7",
+    ),
+    (
+        "the panel's word can be clicked, so the panel cannot be dragged (T1.26)",
+        "bangla_voice/panel_layout.py",
+        'if name not in ("word", "badge") and left',
+        "if left",
+    ),
+    (
+        "'not heard' and 'too soft' told apart wrongly in the microphone test (T1.27)",
+        "bangla_voice/mic_test.py",
+        "if self.gate.own_level < WEAK_VOICE:",
+        "if False:",
+    ),
 ]
 
 
-def main() -> int:
-    missed = []
-    for name, rel, old, new in MUTATIONS:
-        path = ROOT / rel
-        original = path.read_text(encoding="utf-8")
+def run_one(name: str, rel: str, old: str, new: str, copies: "queue.Queue[pathlib.Path]") -> tuple[str, bool]:
+    copy = copies.get()
+    path = copy / rel
+    original = path.read_text(encoding="utf-8")
+    try:
         if old not in original:
-            print(f"ANCHOR MISSING  {name} ({rel}) - update tools/mutation_check.py")
-            missed.append(name)
-            continue
+            return f"ANCHOR MISSING  {name} ({rel}) - update tools/mutation_check.py", False
         path.write_text(original.replace(old, new, 1), encoding="utf-8")
+        # The module's own tests first: they usually stop at the bug at once. Then all the others.
+        own = f"tests/test_{pathlib.Path(rel).stem}.py"
+        first = [own] if (copy / own).exists() else []
+        command = [sys.executable, "-B", "-m", "pytest", "-q", "-x", "-p", "no:cacheprovider", *first, "tests"]
         try:
-            result = subprocess.run(
-                [sys.executable, "-m", "pytest", "-q", "-x", "-p", "no:cacheprovider"],
-                cwd=ROOT,
-                capture_output=True,
-            )
-        finally:
-            path.write_text(original, encoding="utf-8")
-        caught = result.returncode != 0
-        print(f"{'RED (caught)' if caught else 'GREEN (MISSED)':15} {name}")
-        if not caught:
-            missed.append(name)
-    print(f"\n{len(MUTATIONS) - len(missed)}/{len(MUTATIONS)} deliberate bugs caught by the tests.")
-    return 1 if missed else 0
+            caught = subprocess.run(command, cwd=copy, capture_output=True, timeout=90).returncode != 0  # noqa: S603
+        except subprocess.TimeoutExpired:  # e.g. a session that never ends: the tests hang, so it is noticed
+            caught = True
+        return f"{'RED (caught)' if caught else 'GREEN (MISSED)':15} {name}", caught
+    finally:
+        path.write_text(original, encoding="utf-8")
+        copies.put(copy)
+
+
+def main() -> int:
+    workers = min(os.cpu_count() or 1, 8)
+    with tempfile.TemporaryDirectory() as folder:
+        copies: queue.Queue[pathlib.Path] = queue.Queue()
+        skip = shutil.ignore_patterns(".git", "__pycache__", "build", "dist", ".*_cache", ".venv", "venv")
+        for i in range(workers):
+            shutil.copytree(ROOT, pathlib.Path(folder) / str(i), ignore=skip)
+            copies.put(pathlib.Path(folder) / str(i))
+        clean = subprocess.run(
+            [sys.executable, "-B", "-m", "pytest", "-q", "-x", "-p", "no:cacheprovider", "tests"],
+            cwd=pathlib.Path(folder) / "0",
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+        if clean.returncode != 0:  # otherwise every bug would seem to be caught
+            print(clean.stdout[-3000:])
+            print("The tests fail even without a deliberate bug.")
+            return 1
+        with ThreadPoolExecutor(workers) as pool:
+            results = []
+            for line, caught in pool.map(lambda bug: run_one(*bug, copies), MUTATIONS):
+                print(line, flush=True)
+                results.append(caught)
+    print(f"\n{sum(results)}/{len(MUTATIONS)} deliberate bugs caught by the tests.")
+    return 0 if all(results) else 1
 
 
 if __name__ == "__main__":

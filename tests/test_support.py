@@ -26,3 +26,9 @@ def test_donating_is_described_as_optional():
     assert "আগের মতোই" in support.OPTIONAL
     # Owner (T1.23): "দান পরিবর্তন করে ডোনেট বসাও"
     assert support.OPTIONAL == "ডোনেট না করলেও অ্যাপের সব কিছু আগের মতোই চলবে।"
+
+
+def test_donate_card_says_what_the_owner_chose():
+    # Owner's choice "ক" (2026-12-16, ADR-019): honest, no "server" (the app has none).
+    assert support.CARD_TITLE == "❤ বাক্‌লিপির পাশে থাকুন"
+    assert "ওয়েবসাইট, ডোমেইন আর নতুন ফিচারের খরচ" in support.CARD_TEXT and "সার্ভার" not in support.CARD_TEXT

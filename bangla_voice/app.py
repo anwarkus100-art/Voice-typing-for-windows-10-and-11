@@ -22,7 +22,7 @@ from .donate import DonateWindow
 from .engine import VoiceEngine, warm_up
 from .inserter import ForegroundTracker, Typist
 from .panel import Panel
-from .panel_layout import UNCLEAR_MS, UNCLEAR_WORD, mic_click_action, split_error, window_click_action
+from .panel_layout import NOISY_WORD, UNCLEAR_MS, UNCLEAR_WORD, mic_click_action, split_error, window_click_action
 from .settings_window import SettingsWindow
 from .text_processing import process_transcript, starts_with_closing_punctuation, tidy_spacing
 from .tray import Tray
@@ -53,12 +53,14 @@ HELP_TEXT = f"""{APP_TITLE} ({APP_NAME_EN}): কিভাবে ব্যবহ�
 
 একটা শব্দ ঠিক করতে: ভুল শব্দটা মুছে Ctrl + Alt চাপুন, তারপর শব্দটা স্পষ্ট করে বলুন।
 প্যানেলে "আবার বলুন" দেখালে Google কথাটা বুঝতে পারেনি; আরেকবার একটু ধীরে বলুন।
+"শব্দ বেশি" দেখালে চারপাশে শব্দ বেশি: মাইকের কাছে এসে বলুন। শব্দের জায়গায় হেডসেট সবচেয়ে ভালো।
+   পাশে টিভি বা অন্যের কথা চললে শোনা নিজে না-ও থামতে পারে; কথা শেষে Enter চাপুন।
 
 প্যানেলের ✕ এর পাশের তীরে (›) ক্লিক করলে আরেকটা সারি খোলে (খোলা থাকলে তীর ‹):
    বাং ⇄ EN: এক ক্লিকে অনুবাদ চালু, বোতাম কমলা হয়: বাংলায় বললে ইংরেজি লেখা হয় (পরীক্ষামূলক)।
    আবার ক্লিক করলে বন্ধ, বাংলাই লেখা হয়। শুধু বাংলা থেকে ইংরেজি, উল্টোটা নয়।
    চালু থাকলে প্যানেলে "EN" দেখায়। পাঠানোর আগে অনুবাদটা পড়ে নিন।
-   ⚙ সেটিংস: ভাষা, লেখার পদ্ধতি ইত্যাদি, আর "সম্পর্কে"।
+   ⚙ সেটিংস: ভাষা, লেখার পদ্ধতি, কোন মাইক, মাইক পরীক্ষা ইত্যাদি।
 
 সেটিংস টাস্কবারের ডান কোণের মাইক আইকনে ডান-ক্লিক করেও পাওয়া যায়।
 ইন্টারনেট সংযোগ লাগবে (Google এর ফ্রি ভয়েস সার্ভিস)।"""
@@ -157,6 +159,15 @@ class App:
                 self._end_session()
         elif kind == "update":
             self._on_update(*event[1:])
+        elif kind == "mic":
+            self._on_microphone(*event[1:])
+        elif kind == "mics":
+            self.settings_window.set_microphones(event[1])
+        elif kind == "mic_test":
+            if event[1] == "level":
+                self.settings_window.test_level(event[2], event[3])
+            else:
+                self.settings_window.test_ended(event[2])
         else:
             self._on_engine(event)
 
@@ -190,7 +201,9 @@ class App:
         elif kind == "translated":
             self._type(event[2], self.session, translated=True)
         elif kind == "unclear":  # clear speech Google could not understand: ask once more (T1.19)
-            self.panel.flash(UNCLEAR_WORD, ms=UNCLEAR_MS)
+            self.panel.flash(NOISY_WORD if event[2] else UNCLEAR_WORD, ms=UNCLEAR_MS)  # or say why (T1.27)
+        elif kind == "noisy":  # voices all around, no breath for a minute: the session was ended (T1.27)
+            self.panel.flash(NOISY_WORD)
         elif kind == "capture_end":
             if event[2] in ("timeout", "finish"):
                 self.panel.set_state("processing")
@@ -211,7 +224,10 @@ class App:
         self.trailing_space = False
         translate = settings_mod.translation_active(self.settings)
         self.session = self.engine.start(
-            self.settings["language"], settings_mod.timing_from(self.settings), translate=translate
+            self.settings["language"],
+            settings_mod.timing_from(self.settings),
+            translate=translate,
+            microphone=self.settings["microphone"],
         )
         self.hook.capture_keys = True
         self.panel.set_badge(translate)
@@ -357,6 +373,20 @@ class App:
         self.tray.refresh()
         self.settings_window.refresh()
 
+    # ------------------------------------------------------------ Settings: the microphone (T1.27)
+    def _on_microphone(self, action: str, name: str = "") -> None:
+        if action == "list":
+            self.engine.list_microphones()
+        elif action == "choose":
+            self.settings["microphone"] = name
+            settings_mod.save(self.settings)
+            self.settings_window.refresh()
+        elif action == "stop_test":
+            self.engine.stop_test()
+        elif action == "test" and self.session is None:  # never two users of the microphone at once
+            self.settings_window.test_started()
+            self.engine.test_microphone(self.settings["microphone"])
+
     # ------------------------------------------------------------ update news (T1.22)
     def _check_updates(self) -> None:
         """Every 6 hours: if 7 days have passed, read update.json from the owner's website in the background."""
@@ -411,6 +441,7 @@ class App:
         self.welcome.close()
         self.settings_window.close()
         self.donate.close()
+        self.engine.stop_test()
         self.engine.cancel()
         self.hook.stop()
         self.typist.stop()

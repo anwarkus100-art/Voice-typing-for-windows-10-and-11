@@ -10,15 +10,25 @@ session only opens the microphone stream instead of scanning every sound device 
 stream itself is open only while the user speaks. "listening" is posted when the first audio
 really arrives; until then the panel says "চালু হচ্ছে…" and nobody is invited to speak.
 
+Noise (T1.27): one speech model (``_DETECTOR``) tells the capture thread for every 32 ms chunk
+whether it is a human voice. It runs on this computer. Without it loudness alone decides.
+
 Events posted (all carry the session id so stale ones can be ignored):
     ("state", sid, "listening" | "hearing")   "listening" first comes with the first audio
     ("level", sid, 0.0–1.0)            microphone level for the animation
     ("text", sid, raw_text)            one recognised phrase
     ("translated", sid, english)       the same, translated (translation on, T1.11)
-    ("unclear", sid)                   Google understood nothing in clear speech: "say it again" (T1.19)
+    ("unclear", sid, noisy)            Google understood nothing in clear speech: "say it again" (T1.19),
+                                       or "too much noise" when the room nearly drowns the voice (T1.27)
+    ("noisy", sid)                     sound without a breath for a minute: the session ends (T1.27)
     ("capture_end", sid, reason)       "timeout" | "finish" | "cancel" | "error"
     ("error", sid, message)            message is Bangla, shown to the user
     ("done", sid)                      all phrases recognised; session over
+
+For the Settings window (no session):
+    ("mics", [names])                  the microphones Windows offers
+    ("mic_test", "level", 0.0–1.0, hearing)   while the microphone test runs
+    ("mic_test", "end", verdict)       ``mic_test`` verdict, or None if it was stopped or failed
 """
 
 from __future__ import annotations
@@ -32,14 +42,16 @@ from collections.abc import Callable
 
 import speech_recognition as sr
 
-from . import audio_prep, google_speech, translator
-from .segmenter import DISCARD, PHRASE, SPEECH, Segmenter, Timing, rms16
+from . import audio_prep, google_speech, mic_test, translator
+from .segmenter import DISCARD, LIMIT, NOISY, PHRASE, SPEECH, Segmenter, Timing, rms16
+from .voice_detect import SileroDetector
 
 log = logging.getLogger(__name__)
 
 SAMPLE_RATE = 16000  # plenty for speech; keeps uploads small
 CHUNK = 512  # 32 ms per read
 REQUEST_TIMEOUT = 10  # seconds for one Google request
+RETRY_WAIT, RETRY_TIMEOUT = 0.5, 6  # a short hiccup of the net: ask once more (T1.28)
 TRANSLATE_TIMEOUT = 5  # seconds for one translation; on failure the Bangla is typed
 MIC_WAIT = 5.0  # seconds a new session waits for the previous one to close the microphone
 # A phrase with at least this much speech that Google could not understand was a real word said
@@ -81,6 +93,47 @@ class _MicStream:
             self._stream.close()
 
 
+class _Detector:
+    """The speech model for the app's life (T1.27). Loading takes a moment, so it happens in the
+    background soon after start-up; a session that starts earlier does without it."""
+
+    def __init__(self) -> None:
+        self._model: SileroDetector | None = None
+
+    def load(self) -> None:
+        if self._model is None:
+            try:
+                self._model = SileroDetector(SAMPLE_RATE)
+            except Exception:  # package missing, blocked by an antivirus…: loudness still works
+                log.exception("no voice detector; loudness alone decides what is speech")
+
+    def listener(self) -> Callable[[bytes], float | None]:
+        """A function for one session: chunk → chance (0–1) of a voice, or None (then loudness decides)."""
+        model = self._model
+        if model is not None:
+            try:
+                model.reset()
+            except Exception:
+                log.exception("the voice detector could not be reset")
+                model = None
+
+        def voice(chunk: bytes) -> float | None:
+            nonlocal model
+            if model is None:
+                return None
+            try:
+                return model.voice(chunk)
+            except Exception:  # never lose the session over it
+                log.exception("the voice detector failed; loudness decides from here on")
+                model = None
+                return None
+
+        return voice
+
+
+_DETECTOR = _Detector()
+
+
 class _Audio:
     """One PortAudio (PyAudio) instance for the app's life (T1.25, ADR-017).
 
@@ -107,14 +160,45 @@ class _Audio:
         """Start PortAudio ahead of the first Ctrl + Alt (called once, soon after the app starts)."""
         self._start()
 
-    def open(self) -> _MicStream:
+    def microphones(self) -> dict[str, int]:
+        """Name → device index of every microphone of Windows' normal sound system."""
+        pa = self._start()
+        host = pa.get_default_host_api_info()
+        found: dict[str, int] = {}
+        for i in range(host["deviceCount"]):
+            info = pa.get_device_info_by_host_api_device_index(host["index"], i)
+            name = str(info["name"]).strip()
+            if info["maxInputChannels"] > 0 and name and name not in found:
+                found[name] = info["index"]
+        return found
+
+    def _device(self, name: str) -> dict[str, int]:
+        """The microphone chosen in Settings; Windows' own choice if none, or if it is unplugged now."""
+        if not name:
+            return {}
+        try:
+            index = self.microphones().get(name)
+        except Exception:
+            log.exception("could not list the microphones")
+            index = None
+        if index is None:
+            log.info("the chosen microphone is not connected; using Windows' default")
+            return {}
+        return {"input_device_index": index}
+
+    def open(self, name: str = "") -> _MicStream:
         import pyaudio
 
         for attempt in (1, 2):
             pa = self._start()
             try:
                 stream = pa.open(
-                    format=pyaudio.paInt16, channels=1, rate=SAMPLE_RATE, input=True, frames_per_buffer=CHUNK
+                    format=pyaudio.paInt16,
+                    channels=1,
+                    rate=SAMPLE_RATE,
+                    input=True,
+                    frames_per_buffer=CHUNK,
+                    **self._device(name),
                 )
                 return _MicStream(stream)
             except Exception:
@@ -138,9 +222,10 @@ _AUDIO = _Audio()
 
 
 def warm_up() -> None:
-    """Start the sound system in the background, so the first Ctrl + Alt opens the mic quickly."""
+    """Start the sound system and the voice detector in the background, ahead of the first Ctrl + Alt."""
 
     def run() -> None:
+        _DETECTOR.load()
         if not _MIC_LOCK.acquire(timeout=MIC_WAIT):
             return  # a session is using the microphone: it starts PortAudio itself
         try:
@@ -154,11 +239,14 @@ def warm_up() -> None:
 
 
 class Phrase(sr.AudioData):
-    """One phrase of microphone audio, with how many seconds of it were speech."""
+    """One phrase of microphone audio, how many seconds of it were speech, and how loud the room was."""
 
-    def __init__(self, frame_data: bytes, sample_rate: int, sample_width: int, voiced_seconds: float) -> None:
+    def __init__(
+        self, frame_data: bytes, sample_rate: int, sample_width: int, voiced_seconds: float, noisy: bool = False
+    ) -> None:
         super().__init__(frame_data, sample_rate, sample_width)
         self.voiced_seconds = voiced_seconds
+        self.noisy = noisy
 
 
 def prepared(audio: sr.AudioData) -> sr.AudioData:
@@ -168,11 +256,19 @@ def prepared(audio: sr.AudioData) -> sr.AudioData:
     return sr.AudioData(audio_prep.prepare(audio.frame_data, audio.sample_rate), audio.sample_rate, 2)
 
 
+def _worth_a_retry(exc: Exception) -> bool:
+    """A hiccup of the net or of Google's server, yes; a refusal (HTTP 4xx) would only be refused again."""
+    cause = exc.__cause__ or exc.__context__
+    code = getattr(cause, "code", None)
+    return not (isinstance(code, int) and 400 <= code < 500)
+
+
 class Session:
-    def __init__(self, language: str, timing: Timing, translate: bool = False) -> None:
+    def __init__(self, language: str, timing: Timing, translate: bool = False, microphone: str = "") -> None:
         self.id = next(_ids)
         self.language = language
         self.timing = timing
+        self.microphone = microphone  # the name chosen in Settings; "" = Windows' default
         self.translate = translate  # Bangla → English (T1.11)
         self.translate_failed = False  # tell the user once per session, not for every phrase
         self.stop_mode: str | None = None  # None while running, else "finish" / "cancel"
@@ -186,9 +282,11 @@ class VoiceEngine:
     def __init__(self, post: Callable[[tuple], None]) -> None:
         self._post = post
         self.session: Session | None = None
+        self._test_stop: threading.Event | None = None  # set to end a running microphone test
 
-    def start(self, language: str, timing: Timing, translate: bool = False) -> Session:
-        session = Session(language, timing, translate)
+    def start(self, language: str, timing: Timing, translate: bool = False, microphone: str = "") -> Session:
+        self.stop_test()  # the user speaks now: the test gives the microphone back
+        session = Session(language, timing, translate, microphone)
         self.session = session
         audio_q: queue.Queue[sr.AudioData | None] = queue.Queue()
         threading.Thread(target=self._recognise, args=(session, audio_q), name="recognise", daemon=True).start()
@@ -206,6 +304,66 @@ class VoiceEngine:
             self.session.stop_mode = "cancel"
             self.session.cancelled.set()
 
+    # ------------------------------------------------------------ Settings: which microphone, how well it hears
+    def list_microphones(self) -> None:
+        """Post ("mics", names). Asks Windows afresh, so a headset plugged in just now is in the list."""
+
+        def run() -> None:
+            names: list[str] = []
+            if _MIC_LOCK.acquire(timeout=MIC_WAIT):
+                try:
+                    _AUDIO.reset()
+                    names = list(_AUDIO.microphones())
+                except Exception:
+                    log.exception("could not list the microphones")
+                finally:
+                    _MIC_LOCK.release()
+            self._post(("mics", names))
+
+        threading.Thread(target=run, name="list-mics", daemon=True).start()
+
+    def test_microphone(self, microphone: str = "") -> None:
+        """Listen for a few seconds and post how well the voice is heard. Nothing is kept or sent."""
+        self.stop_test()
+        stop = self._test_stop = threading.Event()
+
+        def run() -> None:
+            verdict = None
+            locked = _MIC_LOCK.acquire(timeout=MIC_WAIT)
+            try:
+                if locked and not stop.is_set():
+                    source = _AUDIO.open(microphone)
+                    try:
+                        verdict = self._run_test(source, stop)
+                    finally:
+                        source.close()
+            except Exception:
+                log.exception("microphone test failed")
+                verdict = mic_test.SILENT
+            finally:
+                if locked:
+                    _MIC_LOCK.release()
+                self._post(("mic_test", "end", None if stop.is_set() else verdict))
+
+        threading.Thread(target=run, name="mic-test", daemon=True).start()
+
+    def _run_test(self, source, stop: threading.Event) -> str | None:
+        test = mic_test.MicTest(CHUNK / source.SAMPLE_RATE)
+        clean, voice = audio_prep.HighPass(source.SAMPLE_RATE), _DETECTOR.listener()
+        for i in range(round(mic_test.SECONDS * source.SAMPLE_RATE / CHUNK)):
+            if stop.is_set():
+                return None
+            data = clean.process(source.stream.read(CHUNK))
+            level = rms16(data)
+            test.feed(level, voice(data))
+            if i % 3 == 0:
+                self._post(("mic_test", "level", test.meter(level), test.hearing))
+        return test.verdict()
+
+    def stop_test(self) -> None:
+        if self._test_stop is not None:
+            self._test_stop.set()
+
     # ------------------------------------------------------------ threads
     def _capture(self, session: Session, audio_q: queue.Queue[sr.AudioData | None]) -> None:
         reason = "error"
@@ -216,7 +374,7 @@ class VoiceEngine:
             if session.stop_mode is not None:  # cancelled or finished while waiting: don't open the mic
                 reason = session.stop_mode
                 return
-            source = _AUDIO.open()
+            source = _AUDIO.open(session.microphone)
             try:
                 reason = self._listen(session, source, audio_q)
             finally:
@@ -241,7 +399,8 @@ class VoiceEngine:
         rate, width = source.SAMPLE_RATE, source.SAMPLE_WIDTH
         seg = Segmenter(CHUNK / rate, session.timing)
         # Hum, rumble and DC offset below the voice are removed before anything else (T1.19).
-        voice = audio_prep.HighPass(rate)
+        clean = audio_prep.HighPass(rate)
+        voice = _DETECTOR.listener()
         heard = False  # "শুনছি…" only once the microphone really delivers sound (T1.25)
         level_tick = 0
         while True:
@@ -250,9 +409,9 @@ class VoiceEngine:
             if session.stop_mode == "finish":
                 tail = seg.flush()
                 if tail:
-                    audio_q.put(Phrase(tail, rate, width, seg.last_voiced_seconds))
+                    audio_q.put(Phrase(tail, rate, width, seg.last_voiced_seconds, seg.gate.noisy()))
                 return "finish"
-            data = voice.process(source.stream.read(source.CHUNK))
+            data = clean.process(source.stream.read(source.CHUNK))
             if not heard:
                 heard = True
                 self._post(("state", session.id, "listening"))
@@ -260,15 +419,20 @@ class VoiceEngine:
             level = rms16(data)
             if session.noise_hits:
                 session.noise_hits -= 1
-                seg.bump_threshold()
-            for event in seg.feed(data, level):
+                seg.noise_heard()
+            for event in seg.feed(data, level, voice(data)):
                 if event[0] == SPEECH:
                     self._post(("state", session.id, "hearing"))
                 elif event[0] == PHRASE:
-                    audio_q.put(Phrase(event[1], rate, width, event[2]))
+                    audio_q.put(Phrase(event[1], rate, width, event[2], seg.gate.noisy()))
                     self._post(("state", session.id, "listening"))
                 elif event[0] == DISCARD:  # a click or cough: back from "hearing" to "listening"
                     self._post(("state", session.id, "listening"))
+                elif event[0] == NOISY:
+                    log.info("sound without a breath for a minute: ending the session")
+                    self._post(("noisy", session.id))
+                elif event[0] == LIMIT:
+                    log.info("the session reached its time limit")
             level_tick += 1
             if level_tick % 3 == 0:
                 self._post(("level", session.id, min(1.0, level / 3000.0)))
@@ -285,11 +449,11 @@ class VoiceEngine:
                 if session.cancelled.is_set() or failed:
                     continue
                 try:
-                    text = google_speech.recognize(prepared(audio), session.language, REQUEST_TIMEOUT)
+                    text = self._ask_google(session, prepared(audio))
                 except sr.UnknownValueError:
                     if getattr(audio, "voiced_seconds", 0.0) >= UNCLEAR_MIN_VOICED:
                         if not session.cancelled.is_set():
-                            self._post(("unclear", session.id))
+                            self._post(("unclear", session.id, getattr(audio, "noisy", False)))
                     else:  # a short burst nobody could understand: probably noise
                         session.noise_hits += 1
                     continue
@@ -306,6 +470,18 @@ class VoiceEngine:
                     self._post(self._final_text(session, text))
         finally:
             self._post(("done", session.id))
+
+    def _ask_google(self, session: Session, audio: sr.AudioData) -> str:
+        """Google's text for one phrase. A net hiccup is tried once more: speech must not be lost to it (T1.28)."""
+        try:
+            return google_speech.recognize(audio, session.language, REQUEST_TIMEOUT)
+        except sr.UnknownValueError:
+            raise  # an answer: nothing understood
+        except Exception as exc:
+            if not _worth_a_retry(exc) or session.cancelled.wait(RETRY_WAIT):
+                raise
+            log.info("recognition request failed (%s: %s); asking once more", type(exc).__name__, exc)
+        return google_speech.recognize(audio, session.language, RETRY_TIMEOUT)
 
     def _final_text(self, session: Session, text: str) -> tuple:
         """The event for one phrase: English if translation is on and works, else the Bangla."""

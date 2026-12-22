@@ -1,17 +1,21 @@
 # Third-party software in Baklipi.exe
 
 The app bundles the following third-party software. Each component keeps its own licence. This file ships with
-every build artifact and release. Audited 2026-11-27 (T1.08); updated 2026-12-10 for 1.2.0 (T1.10: GPL FLAC removed).
+every build artifact and release. Audited 2026-11-27 (T1.08); updated 2026-12-10 for 1.2.0 (T1.10: GPL FLAC removed)
+and 2026-12-22 for 1.5.0 (T1.27: Silero VAD).
 
 | Component | Version (CI) | Licence | Use in the app | Note |
 |---|---|---|---|---|
 | Python runtime | 3.12 | PSF-2.0 | runs the app | permissive |
 | Tcl/Tk (tkinter) | 8.6 | Tcl/Tk licence (BSD-style) | floating panel | permissive |
-| SpeechRecognition | 3.17.0 | BSD-3-Clause | microphone, Google request | permissive |
+| SpeechRecognition | 3.18.0 | BSD-3-Clause | microphone, Google request | permissive |
 | PyAudio (+ PortAudio) | 0.2.14 | MIT | microphone input | permissive |
 | pyperclip | 1.11 | BSD-3-Clause | clipboard | permissive |
 | pystray | 0.19.5 | **LGPL-3.0** | tray icon and menu | unmodified, used as a library; licence: https://www.gnu.org/licenses/lgpl-3.0.html, source: https://github.com/moses-palmer/pystray |
-| Pillow | 13.0 | MIT-CMU (HPND) | tray icon and smooth panel drawing | permissive |
+| Pillow | 13.0.0 | MIT-CMU (HPND) | tray icon and smooth panel drawing | permissive |
+| silero-vad-lite | 0.4.0 | MIT | runs the voice detector (T1.27) | permissive; https://github.com/daanzu/py-silero-vad-lite |
+| Silero VAD model (`silero_vad.onnx`) | inside silero-vad-lite | MIT, © Silero Team | tells a human voice from noise, on the user's computer | permissive; its licence file is bundled in the exe |
+| ONNX Runtime | inside silero-vad-lite | MIT, © Microsoft Corporation | runs the model | permissive |
 | six, typing-extensions, audioop-lts, standard-aifc | — | MIT / PSF-2.0 | library dependencies | permissive |
 
 Speech recognition itself runs on Google's servers (an online service, not bundled software). See README → প্রাইভেসি.

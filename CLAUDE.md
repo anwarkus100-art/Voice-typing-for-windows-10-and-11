@@ -16,6 +16,8 @@ button (one click on/off, orange when on, T1.18), ⚙ Settings (all options + Ab
 the panel says "চালু হচ্ছে…" (grey mic) until the microphone delivers sound, then "শুনছি…" (T1.25). A new user's first
 launch shows a welcome window with the orange Ctrl + Alt keys; Settings starts with the same shortcut (T1.24). Every
 7 days the app reads `https://arsolutionbd.com/baklipi/update.json` and tells about a new version once (T1.22).
+Since 1.5.0 a small speech model on the user's computer (Silero VAD) tells the voice from noise, so listening ends by itself in a
+noisy room too (T1.27); the panel is see-through glass and Settings has cards, a microphone choice and a microphone test (T1.26).
 Tagline: "বাক্‌লিপি — বাংলা ভয়েস টাইপিং" (T1.20). It behaves like Gboard voice typing.
 Engine: Google's free web speech API. The roadmap and the reasoning behind the timings are in
 `PLAN.md`; keep its checkboxes up to date when you finish a phase item.
@@ -26,12 +28,10 @@ where helpful.
 
 ## Start here in a new session
 Read `docs/STATUS.md` (done / not done / next task ID), then this file and `PLAN.md`.
-Version 1.4.0 (T1.20–T1.25, ADR-018) is built; its list is at the top of `PLAN.md` (📋). Still open: the bKash number +
-QR (after the owner's trade licence), uploading `docs/website/baklipi/update.json`, the laptop test (short list of 12 first).
-**Next (plan accepted, ADR-020; code waits for "বানাও"): 1.4.1** without the bKash number: T1.27 step 1 (in noise the session never
-ends by itself, R31; 5-minute limit) plus, proposed, T1.28–T1.31 (PLAN.md 🔊 🧰); then the first release (T1.32: no `main` yet).
-**1.5.0** after the bKash number: T1.26 (ADR-019, PLAN.md 🪟, mockup `docs/mockups/T1.26-modern-look.png`; show a new picture with
-the real transparency first) + T1.23 + T1.27 steps 2–4 (Silero VAD). Business numbers are in `docs/MARKET-ANALYSIS.md` §12–14.
+Version **1.5.0** (T1.26–T1.31, ADR-021) is built: everything planned except the bKash number. Still open: the laptop test (short list
+of 12 first, then A72–A91), the first release (T1.32: no `main` yet, needs the owner's OK), then uploading
+`docs/website/baklipi/update.json`; the bKash number + QR (T1.23, after the owner's trade licence; the Donate card is built but hidden).
+Business numbers are in `docs/MARKET-ANALYSIS.md` §12–14.
 
 ## Engineering protocol (owner's standard, same as RxHisab, D20)
 `ENGINEERING_PROTOCOL.md` is the owner's company-wide standard. Follow it for every task:
@@ -98,29 +98,36 @@ Read `docs/owner/ABOUT-ME.md` (written for the Android app Rizo Reader; where it
 | Path | Role |
 |---|---|
 | `bangla_voice/app.py` | Controller: Tk main loop, event dispatch, session lifecycle, `--self-test` entry |
-| `bangla_voice/segmenter.py` | **Pure.** VAD and phrase cutting, initial/silence timeouts (`Timing`) |
+| `bangla_voice/voice_detect.py` | **Pure** `SpeechGate`: is this 32 ms chunk the user speaking? (room noise, own voice level); `SileroDetector`: the speech model (T1.27) |
+| `bangla_voice/segmenter.py` | **Pure.** Phrase cutting, initial/silence timeouts, breath and 5-minute limits (`Timing`) |
+| `bangla_voice/mic_test.py` | **Pure.** The microphone test in Settings: verdicts, texts, which microphones to offer (T1.27) |
 | `bangla_voice/chord.py` | **Pure.** Ctrl+Alt chord state machine |
 | `bangla_voice/text_processing.py` | **Pure.** Spoken punctuation commands, spacing, Bangla digits |
 | `bangla_voice/settings.py` | **Pure.** `settings.json` load/sanitize/save, `timing_from()` |
-| `bangla_voice/engine.py` | `_AUDIO`: one PyAudio for the app's life; capture thread (mic → voice filter → Segmenter) and recognition thread (prepared phrase → Google) per session |
+| `bangla_voice/engine.py` | `_AUDIO`: one PyAudio for the app's life, `_DETECTOR`: the speech model; capture thread (mic → voice filter → model → Segmenter) and recognition thread (prepared phrase → Google) per session |
 | `bangla_voice/audio_prep.py` | **Pure.** 100 Hz high-pass voice filter (every chunk), quiet-phrase boost, short-phrase padding (T1.19) |
 | `bangla_voice/google_speech.py` | Google free API request: raw PCM `audio/l16` over HTTPS, library's URL builder and parser (no FLAC) |
 | `bangla_voice/translator.py` | Bangla → English via Google Translate's free endpoint (HTTPS, stdlib `urllib`); commands applied in Bangla first |
 | `bangla_voice/winhook.py` | `WH_KEYBOARD_LL` hook: chord detection, swallows Enter/Esc during a session |
 | `bangla_voice/winapi.py` | ctypes Win32 wrappers (SendInput, window styles, mutex…); no-ops off Windows |
 | `bangla_voice/inserter.py` | `Typist` thread: clipboard paste or Unicode typing; `ForegroundTracker` |
-| `bangla_voice/panel.py` | Floating no-focus Tk panel (one-line bar, orange mic, drag, theme, › row with বাং ⇄ EN, ⚙, ?); only the Tk thread calls it |
-| `bangla_voice/panel_layout.py` | **Pure.** Panel position (corner, off-screen fallback), › row geometry, click vs drag, mic/⚙/⇄ click rules, colours, words |
+| `bangla_voice/panel.py` | Floating no-focus glass panel: two Tk canvases (bar, › row), clicks by spot name; only the Tk thread calls it |
+| `bangla_voice/panel_layout.py` | **Pure.** Panel position (corner, off-screen fallback), where every button sits (`bar_spots`, `row_spots`), glass alpha, click vs drag, mic/⚙/⇄ click rules, colours, words |
 | `bangla_voice/about.py` | **Pure.** About texts: "A&R Solution BD.", version, privacy, shortcut and welcome texts; `WEBSITE_URL` (https only) |
 | `bangla_voice/updates.py` | Update news (T1.22): pure parsing/limits/once-per-version rules + `fetch()` (stdlib `urllib`, allowed https hosts only) |
 | `bangla_voice/welcome_window.py` | First-launch welcome window and the orange [Ctrl] + [Alt] keys (`shortcut_keys`, also in Settings) (T1.24) |
-| `bangla_voice/settings_window.py` | Settings window (tray options + About + help + Donate); posts the tray's events; takes focus |
-| `bangla_voice/panel_art.py` | **Pure.** Pillow 4× supersampled microphone button (Windows icon font or drawn) and the rounded "বাং ⇄ EN" pill |
+| `bangla_voice/look.py` | **Pure.** Colours and sizes of the Settings window, light and dark (T1.26) |
+| `bangla_voice/ui_kit.py` | Cards, switches, side-by-side buttons, links, scroller, tooltip for the app's windows (T1.26) |
+| `bangla_voice/settings_window.py` | Settings window (tray options, microphone, About, Donate, "Developed by" link last); posts the tray's events; takes focus |
+| `bangla_voice/panel_art.py` | **Pure.** Pillow 4× supersampled pictures: microphone button, glass, rounded cards, pill, keys, switches |
 | `bangla_voice/support.py`, `donate.py` | bKash Donate: number + texts (pure), and the Tk window; hidden until `BKASH_NUMBER` set |
 | `bangla_voice/tray.py`, `icon.py`, `autostart.py` | pystray menu, Pillow icon, HKCU Run key |
 | `bangla_voice/selftest.py` | `--self-test in.wav out.json`: raw PCM + HTTPS Google path check used by CI |
 | `hooks/hook-speech_recognition.py` | PyInstaller hook: bundle only `version.txt` (no pocketsphinx, no GPL FLAC) |
+| `hooks/hook-silero_vad_lite.py` | PyInstaller hook: the speech model's DLL, `.onnx` and licence |
 | `tools/windows_smoke_test.py` | Windows-only smoke test run in CI |
+| `tools/mutation_check.py`, `tools/screenshots.py` | Deliberate bugs the tests must catch (in parallel, on copies); pictures of the real windows (CI artifact "screenshots") |
+| `tools/google_noise_test.py`, `noise-test.yml` | Manual workflow: real Google on Bangla speech in noise (T1.27) |
 | `.github/workflows/build.yml` | Windows CI: lint, audit, tests, smoke test, self-test of source and exe, start-up/memory budget, artifact, release on `v*` tags, weekly run |
 | `docs/` | `STATUS.md`, `RISKS.md`, `TEST-PLAN.md`, `DECISIONS.md`, `RELEASE-AUDIT-*.md`, `features/`, `owner/`, `website/` (files for arsolutionbd.com) |
 
@@ -181,6 +188,13 @@ Windows-specific code actually executes.
 - **Microphone device (T1.25):** only `engine._AUDIO` touches PyAudio, always under `_MIC_LOCK` (fix log #8). It is
   created once (warmed 1.5 s after start), each session opens and closes one stream; the mic stays closed while idle.
   A failed open re-creates PyAudio once (R29). Never go back to `sr.Microphone` (it started PortAudio twice per session).
+- **Voice or noise (T1.27):** `SpeechGate` decides, not a fixed threshold. Measure the room on every chunk, also while the user speaks
+  (fix log #10). The model may be missing or fail at any time: `voice=None` must always work. Its numbers were tuned on real Bangla speech
+  (`docs/features/T1.27.md`); don't change them by feel. No noise removal before Google: measured, it does not help reliably. The microphone test
+  and a session never run together (`engine.start` stops the test); nothing of the test is kept or sent.
+- **Glass (T1.26):** transparency only through `winapi.set_alpha` (Tk's `-alpha` may recreate the window and lose the no-focus styles); solid when
+  Windows' transparency effects are off. Every word on the glass keeps 4.5:1 over any background (a test checks it).
+- **Clipboard (T1.30):** write only through `winapi.set_private_clipboard` when typing, so dictated text stays out of Win + V.
 - **Update news (T1.22):** only `updates.fetch()` goes to the network, from a background thread, at most every 7 days;
   https and `ALLOWED_HOSTS` only, no personal data, never downloads or runs anything, told once per version, never
   while the user speaks. The file's source is `docs/website/baklipi/update.json` (the owner uploads it).
@@ -199,7 +213,7 @@ Windows-specific code actually executes.
 
 - Keep pure modules free of OS-specific imports, and add tests for every behaviour change (timings,
   chord rules, voice commands).
-- New runtime dependencies go in `requirements.txt`; dev/build-only ones go in `requirements-dev.txt`.
+- New runtime dependencies go in `requirements.txt`; dev/build-only ones go in `requirements-dev.txt`. Exact versions (`==`) only (T1.31).
 - Keep `.bat` files with CRLF line endings.
 
 ## সংশোধনের খাতা (মালিকের নির্দেশ → কারণ → কীভাবে ঠিক → যাচাই)
@@ -267,6 +281,22 @@ Windows-specific code actually executes.
 - যাচাই: আগে টেস্ট লিখে লাল দেখা (`test_a_quick_word_spoken_during_calibration_is_not_lost`: শুধু "timeout"), তারপর ঠিক করে
   সবুজ; আস্তে বলা শব্দের টেস্ট (median এর mutation এটা ধরে)। mutation ২টা। ল্যাপটপে: A52, A53।
 - সম্পর্ক: R4 (কথা শুরু/শেষ ভুল বোঝা)। নতুন ঝুঁকি R26।
+
+### #10 · 2026-12-22 · কথার মাঝে ফ্যান বা অন্য শব্দ শুরু হলে শোনা আর নিজে থামত না, মাইক খোলা থাকত (T1.27, HIGH, R31)
+- নির্দেশ: "স্পেশালি শব্দের মধ্যে যেন মানুষের গলা ভালোভাবে চিনতে পারে"
+- কারণ: নকল অডিও দিয়ে `segmenter.py` চালিয়ে পাওয়া। "জোরে" মানেই "কথা" ধরা হতো, আর ঘরের শব্দ মাপা হতো শুধু চুপ থাকার সময়। কথার মাঝে শব্দ
+  শুরু হলে চুপ থাকার সময়টা আর আসত না। T1.19 এর পরে লম্বা অস্পষ্ট শব্দে threshold ও বাড়ত না।
+- ঠিক: `voice_detect.SpeechGate` (ঘর সবসময় মাপা, নিজের গলার চেয়ে অনেক দুর্বল গলা বাদ) + Silero মডেল; `segmenter.py`: ৬০ সেকেন্ড দম না পেলে "শব্দ বেশি"
+  বলে শেষ, সর্বোচ্চ ৫ মিনিট।
+- যাচাই: আগে টেস্ট লিখে পুরনো কোডে ১২টা লাল দেখা, তারপর সবুজ। আসল বাংলা কথা + শব্দের ৩৪৪টা মিশ্রণে: নিজে শেষ ৪৬% → ৮৯%, কথা থাকে ১০০%।
+  mutation ১৩টা। ল্যাপটপে: A72–A76। সীমা: নিজের গলার সমান জোরের টিভি আলাদা করা যায় না।
+- সম্পর্ক: #9 (শব্দ মাপা), R4, R26।
+
+### #11 · 2026-12-22 · "মুখে দাড়ি আছে" লেখা হতো "মুখে। আছে" (T1.29)
+- নির্দেশ: "তোমার সবগুলো পরিকল্পনা গ্রহণ করলাম"
+- কারণ: বিশ্লেষণের সময় আসল `process_transcript` চালিয়ে পাওয়া। "দাড়ি", "কমা", "কোলন" সবসময় চিহ্ন হতো, সাধারণ শব্দ হলেও।
+- ঠিক: `text_processing._is_ordinary_word`: শুধু পরিষ্কার পাশের শব্দ থাকলে শব্দ থাকে, বাকি সব আগের মতো চিহ্ন। বাক্যের শেষের "দাড়ি" সবসময় "।"।
+- যাচাই: ২৮টা বাক্যের টেস্ট (আগে ১২টা লাল), mutation ২টা। ল্যাপটপে: A82।
 
 ## History
 - 2026-11-27: T0.01 first version (Ctrl+Shift+B, settings window). PLAN.md and CLAUDE.md added.
@@ -477,3 +507,8 @@ Windows-specific code actually executes.
   (1.5.0), at most 5 minutes per session. The other corrections are now planned (PLAN.md 🧰): T1.28 retry once, T1.29 দাড়ি/কমা/কোলন as ordinary
   words (draft rule tried on 15 sentences: 8 → 12 right), T1.30 dictated text out of Win + V, T1.31 pinned versions, T1.32 `main` + first
   release; T1.26 gets a new picture first. Short list of 12 laptop tests in `docs/TEST-PLAN.md` §4. Stale Pro/v1.1.0 lines fixed. No code. Next ID T1.33.
+- 2026-12-22: Owner: "বিকাশ নাম্বারটা ছাড়া বাদবাকি সব সংশোধন করে নতুন অ্যাপ রেডি করো কোড লেখো , স্পেশালি শব্দের মধ্যে যেন মানুষের গলা ভালোভাবে চিনতে পারে". Built
+  1.5.0 (ADR-021): T1.27 (`voice_detect.py` with Silero VAD, session always ends, "শব্দ বেশি", microphone choice and test; fix log #10), T1.26 (glass panel
+  on two canvases, ⚙ only with a tooltip, off-white Settings with cards in `ui_kit.py`/`look.py`, "Developed by" link; Donate card hidden), T1.28 (retry once), T1.29
+  (fix log #11), T1.30 (private clipboard), T1.31 (exact versions, one-step settings save). Measured: ended by itself in noise 46 % → 89 %, speech kept
+  100 %; Google's word errors unchanged (noise removal did not help, so it is not done). 314 unit tests, mutation 71/71. Next ID T1.33.

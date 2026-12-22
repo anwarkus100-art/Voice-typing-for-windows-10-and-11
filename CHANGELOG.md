@@ -3,7 +3,47 @@
 Versions follow Semantic Versioning (`MAJOR.MINOR.PATCH`). Newest first.
 Git tag `vX.Y.Z` builds the exe and attaches it to a GitHub Release.
 
-## 1.4.0 — not released yet (waits for the owner's laptop test, `docs/TEST-PLAN.md` §4, A57–A71)
+## 1.5.0 — not released yet (waits for the owner's laptop test, `docs/TEST-PLAN.md` §4, A72–A91)
+### Added / যোগ হয়েছে
+- **The app tells a human voice from noise (T1.27, ADR-021).** A small speech model (Silero VAD, MIT) runs on the
+  computer itself and answers "is this a voice?" 30 times a second. Fans, running water, dishes, machines and typing no
+  longer count as speech, so listening ends by itself 4 s after you stop, also in a noisy room. A voice much weaker than
+  yours (a television further away) is left out too. Nothing this model hears leaves the computer. If it cannot be loaded,
+  the app works on by loudness alone.
+  অ্যাপ এখন মানুষের গলা আর শব্দ আলাদা করে। ফ্যান, পানি, বাসন, মেশিন বা কীবোর্ডের শব্দে শোনা আর আটকে থাকে না।
+- **"শব্দ বেশি"** on the panel when Google could not understand you because the room is loud, or when voices all around never
+  pause for a minute (T1.27).
+  চারপাশে শব্দ বেশি হলে প্যানেলে "শব্দ বেশি" দেখায়।
+- **Settings → মাইক্রোফোন (T1.27):** choose which microphone to use, and a 6-second **microphone test** with a level bar and one
+  plain sentence: clear, too soft, too noisy, or no sound at all. The test keeps and sends nothing.
+  সেটিংসে কোন মাইক, আর "মাইক পরীক্ষা": আপনার গলা কতটা পরিষ্কার শোনা যায়, এক বাক্যে বলে।
+- **A net hiccup is tried once more** before "নেট নেই" is shown, so a phrase is not lost to it (T1.28).
+  নেট এক মুহূর্ত আটকালে অ্যাপ নিজে আরেকবার চেষ্টা করে।
+- ⚙ has a small **"সেটিংস"** tooltip (T1.26).
+### Changed / বদলেছে
+- **New look (T1.26, ADR-019):** the panel is light see-through glass (solid when Windows' "Transparency effects" are off);
+  the open row shows only the ⚙ sign. The Settings window is warm off-white (dark in dark mode) with rounded cards, orange
+  switches and side-by-side buttons, and ends with **"Developed by A&R Solution BD."**, the name being the link to the website.
+  প্যানেল হালকা স্বচ্ছ কাঁচের মতো। সেটিংস নতুন সাজে: অফ-হোয়াইট, গোল কোণার কার্ড, কমলা সুইচ, সবার নিচে "Developed by A&R Solution BD."
+- **"দাড়ি", "কমা", "কোলন" as ordinary words (T1.29):** "মুখে দাড়ি আছে", "দাম কমা দরকার" and "কোলন ক্যান্সার" are now written as said.
+  At the end of a sentence, or anywhere the words around it don't say otherwise, they are punctuation as before.
+  "মুখে দাড়ি আছে" বললে এখন "মুখে। আছে" হয় না।
+- **Dictated text stays out of Win + V** (Windows' clipboard history) and off your other devices (T1.30).
+  বলে লেখা কথা আর Win + V এর তালিকায় জমা হয় না।
+- One session listens for at most 5 minutes and ends at a pause, never in the middle of a word (T1.27, owner, ADR-020).
+  একবারে সর্বোচ্চ ৫ মিনিট শোনে, কথার মাঝখানে কাটে না।
+### Fixed / ঠিক হয়েছে
+- In noise that started while you were speaking, listening never ended by itself (fix log #10).
+  কথা বলার মাঝে ফ্যান বা অন্য শব্দ শুরু হলে শোনা আর নিজে থামত না।
+- Settings are saved in one step, so a crash or power cut while saving cannot empty them.
+  সেভ করার সময় কম্পিউটার বন্ধ হলেও সেটিংস হারায় না।
+- The exe is built with exact library versions, so the tested exe is the shipped exe (T1.31).
+### Not changed / বদলায়নি
+- Google still turns the speech into text, and the audio sent to it is prepared as in 1.4.0. Measured on 360 real requests with
+  Bangla speech in noise, removing the noise before sending did not help reliably, so the app does not do it (T1.27).
+- Donate stays hidden until the bKash number is set; its new card is ready (T1.23, T1.26).
+
+## 1.4.0 — not released (superseded by 1.5.0)
 ### Added / যোগ হয়েছে
 - **Welcome window on the first launch** with big orange **[Ctrl] + [Alt]** keys and four short lines on how to speak.
   It replaces the tray notification that Windows often hides. Pressing Ctrl + Alt closes it and starts listening

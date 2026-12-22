@@ -5,12 +5,19 @@ import math
 import queue
 import threading
 import time
+import urllib.error
 from array import array
 
+import pytest
 import speech_recognition as sr
 
 from bangla_voice import audio_prep, engine
 from bangla_voice.segmenter import Timing
+
+
+@pytest.fixture(autouse=True)
+def _short_retry_wait(monkeypatch):
+    monkeypatch.setattr(engine, "RETRY_WAIT", 0.01)  # half a second for real; the tests need not wait
 
 
 def _run_recognise(monkeypatch, outcomes, cancel=False):
@@ -18,7 +25,7 @@ def _run_recognise(monkeypatch, outcomes, cancel=False):
     calls = iter(outcomes)
 
     def fake_recognize(audio, language, timeout):
-        assert language == "bn-BD" and timeout == engine.REQUEST_TIMEOUT
+        assert language == "bn-BD" and timeout in (engine.REQUEST_TIMEOUT, engine.RETRY_TIMEOUT)
         result = next(calls)
         if isinstance(result, BaseException):
             raise result
@@ -50,7 +57,9 @@ def test_unclear_audio_counts_as_noise(monkeypatch):
 
 
 def test_network_error_reports_once_and_finishes(monkeypatch):
-    posted, session = _run_recognise(monkeypatch, [sr.RequestError("offline"), "skipped"])
+    posted, session = _run_recognise(
+        monkeypatch, [sr.RequestError("offline"), sr.RequestError("still offline"), "skipped"]
+    )
     assert posted == [("error", session.id, engine.NET_ERROR), ("done", session.id)]
     assert session.stop_mode == "finish"
 
@@ -60,7 +69,7 @@ def test_unexpected_error_still_finishes_session(monkeypatch):
     # raised an exception the thread did not catch, so "done" never came and the panel
     # stayed on "লিখছি…" with Enter swallowed system-wide.
     for exc in (ValueError("bad json"), http.client.IncompleteRead(b"")):
-        posted, session = _run_recognise(monkeypatch, [exc, "later"])
+        posted, session = _run_recognise(monkeypatch, [exc, exc, "later"])
         assert posted[-1] == ("done", session.id)
         assert ("error", session.id, engine.NET_ERROR) in posted
 
@@ -132,7 +141,7 @@ class _FakeMic:
     active = peak = 0
     lock = threading.Lock()
 
-    def __init__(self):
+    def __init__(self, name=""):
         with _FakeMic.lock:
             _FakeMic.active += 1
             _FakeMic.peak = max(_FakeMic.peak, _FakeMic.active)
@@ -205,14 +214,14 @@ def _phrase(seconds, voiced, amplitude=1000):
 
 def test_a_clear_word_google_did_not_understand_asks_to_say_it_again(monkeypatch):
     posted, session, _ = _recognise_phrases(monkeypatch, [_phrase(1.0, voiced=0.5)], sr.UnknownValueError())
-    assert ("unclear", session.id) in posted
+    assert ("unclear", session.id, False) in posted
     # It was speech, not noise: the microphone must not get less sensitive.
     assert session.noise_hits == 0
 
 
 def test_a_short_burst_google_did_not_understand_is_noise(monkeypatch):
     posted, session, _ = _recognise_phrases(monkeypatch, [_phrase(1.0, voiced=0.15)], sr.UnknownValueError())
-    assert ("unclear", session.id) not in posted
+    assert not [e for e in posted if e[0] == "unclear"]
     assert session.noise_hits == 1
 
 
@@ -220,7 +229,7 @@ def test_no_say_it_again_after_esc(monkeypatch):
     posted, session, seen = _recognise_phrases(
         monkeypatch, [_phrase(1.0, voiced=0.5)], sr.UnknownValueError(), cancel=True
     )
-    assert not seen and ("unclear", session.id) not in posted
+    assert not seen and not [e for e in posted if e[0] == "unclear"]
 
 
 def test_google_gets_a_short_quiet_word_padded_and_raised(monkeypatch):
@@ -392,3 +401,200 @@ def test_no_microphone_at_all_is_an_error_not_a_loop(monkeypatch):
     else:
         raise AssertionError("opening should fail")
     assert _FakePyAudio.started == 2 and _FakePyAudio.fail_opens == 3
+
+
+# ---------- T1.28: a hiccup of the net must not lose what was said ----------
+def _http_error(code):
+    """What speech_recognition raises for an HTTP error: a RequestError with the HTTPError behind it."""
+    try:
+        try:
+            raise urllib.error.HTTPError("https://www.google.com", code, "x", None, None)
+        except urllib.error.HTTPError as e:
+            raise sr.RequestError(f"recognition request failed: {e.reason}")  # noqa: B904 (as the library does)
+    except sr.RequestError as exc:
+        return exc
+
+
+def _recognise_with_net(monkeypatch, outcomes, on_call=lambda session: None):
+    calls = []
+    outcomes = iter(outcomes)
+
+    def fake_recognize(audio, language, timeout):
+        calls.append(timeout)
+        on_call(session)
+        result = next(outcomes)
+        if isinstance(result, BaseException):
+            raise result
+        return result
+
+    monkeypatch.setattr(engine.google_speech, "recognize", fake_recognize)
+    monkeypatch.setattr(engine, "RETRY_WAIT", 0.01)
+    posted = []
+    session = engine.Session("bn-BD", Timing())
+    audio_q = queue.Queue()
+    audio_q.put(_phrase(1.0, voiced=0.8))
+    audio_q.put(None)
+    engine.VoiceEngine(posted.append)._recognise(session, audio_q)
+    return posted, session, calls
+
+
+def test_a_short_net_problem_is_tried_once_more(monkeypatch):
+    for problem in (TimeoutError("slow"), sr.RequestError("recognition connection failed"), _http_error(503)):
+        posted, session, calls = _recognise_with_net(monkeypatch, [problem, "আমি ভাত খাই"])
+        assert posted == [("text", session.id, "আমি ভাত খাই"), ("done", session.id)]
+        assert calls == [engine.REQUEST_TIMEOUT, engine.RETRY_TIMEOUT]
+
+
+def test_no_net_at_all_tells_the_user_after_the_second_try(monkeypatch):
+    posted, session, calls = _recognise_with_net(monkeypatch, [OSError("offline"), OSError("offline"), "never"])
+    assert posted == [("error", session.id, engine.NET_ERROR), ("done", session.id)]
+    assert len(calls) == 2
+
+
+def test_a_refusal_is_not_asked_again(monkeypatch):
+    for code in (400, 403, 429):
+        posted, session, calls = _recognise_with_net(monkeypatch, [_http_error(code), "never"])
+        assert len(calls) == 1 and ("error", session.id, engine.NET_ERROR) in posted
+
+
+def test_not_understood_is_an_answer_not_a_net_problem(monkeypatch):
+    posted, session, calls = _recognise_with_net(monkeypatch, [sr.UnknownValueError(), "never"])
+    assert len(calls) == 1 and ("unclear", session.id, False) in posted
+
+
+def test_esc_while_waiting_to_try_again_asks_nothing_more(monkeypatch):
+    posted, session, calls = _recognise_with_net(
+        monkeypatch, [TimeoutError("slow"), "never"], on_call=lambda session: session.cancelled.set()
+    )
+    assert len(calls) == 1 and not [e for e in posted if e[0] == "text"]
+    assert posted[-1] == ("done", session.id)
+
+
+# ---------- T1.27: the speech model in the engine ----------
+class _FakeModel:
+    """A speech model that calls everything louder than 2000 a voice; can break after some chunks."""
+
+    def __init__(self, works_for=10**9, voice=0.95):
+        self.resets, self.left, self.value = 0, works_for, voice
+
+    def reset(self):
+        self.resets += 1
+
+    def voice(self, chunk):
+        self.left -= 1
+        if self.left < 0:
+            raise ValueError("broken model")
+        return self.value if max(array("h", chunk)) > 2000 else 0.02
+
+
+def _listen_with(monkeypatch, model, script, timing=None):
+    monkeypatch.setattr(engine._DETECTOR, "_model", model)
+    posted, audio_q = [], queue.Queue()
+    session = engine.Session("bn-BD", timing or Timing(initial_timeout=3.0))
+    reason = engine.VoiceEngine(posted.append)._listen(session, _ScriptedSource(script), audio_q)
+    return reason, posted, list(audio_q.queue), session
+
+
+def test_the_model_decides_what_is_speech(monkeypatch):
+    loud = [(0.5, 0), (1.0, 6000), (1.0, 0)]
+    model = _FakeModel()
+    _, _, phrases, _ = _listen_with(monkeypatch, model, loud)
+    assert len(phrases) == 1 and phrases[0].voiced_seconds > 0.8 and model.resets == 1
+    # The same loud sound, but the model says it is no voice (typing): nothing goes to Google.
+    _, posted, phrases, _ = _listen_with(monkeypatch, _FakeModel(voice=0.05), loud)
+    assert not phrases and "hearing" not in [e[2] for e in posted if e[0] == "state"]
+
+
+def test_without_the_model_or_when_it_breaks_loudness_decides(monkeypatch):
+    for model in (None, _FakeModel(works_for=0), _FakeModel(works_for=20)):
+        _, posted, phrases, session = _listen_with(monkeypatch, model, [(0.5, 0), (1.0, 6000), (1.0, 0)])
+        assert len(phrases) == 1, model
+        assert not [e for e in posted if e[0] == "error"]
+
+
+def test_a_missing_model_package_never_stops_the_app(monkeypatch):
+    def missing(rate):
+        raise ImportError("no silero_vad_lite")
+
+    monkeypatch.setattr(engine, "SileroDetector", missing)
+    detector = engine._Detector()
+    detector.load()
+    assert detector.listener()(bytes(1024)) is None
+
+
+def test_a_crowd_tells_the_panel_and_types_what_was_said(monkeypatch):
+    timing = Timing(breathless_limit=5.0, max_phrase_seconds=2.0)
+    reason, posted, phrases, session = _listen_with(monkeypatch, _FakeModel(), [(0.3, 0), (30.0, 6000)], timing)
+    assert reason == "timeout" and ("noisy", session.id) in posted
+    assert len(phrases) >= 2
+
+
+# ---------- T1.27 step 4: choosing and testing the microphone ----------
+class _ManyMics(_FakePyAudio):
+    names = [("Microsoft Sound Mapper - Input", 2), ("Speakers", 0), ("Headset (USB)", 1), ("মাইক্রোফোন", 1)]
+    opened = []
+
+    def get_default_host_api_info(self):
+        return {"index": 0, "deviceCount": len(self.names)}
+
+    def get_device_info_by_host_api_device_index(self, host, i):
+        return {"index": 10 + i, "name": self.names[i][0], "maxInputChannels": self.names[i][1]}
+
+    def open(self, **kwargs):
+        _ManyMics.opened.append(kwargs.pop("input_device_index", None))
+        return super().open(**kwargs)
+
+
+def test_the_chosen_microphone_is_opened_and_an_unplugged_one_is_replaced(monkeypatch):
+    audio = _fake_pyaudio(monkeypatch)
+    monkeypatch.setattr(__import__("pyaudio"), "PyAudio", _ManyMics)
+    _ManyMics.opened.clear()
+    assert list(audio.microphones()) == ["Microsoft Sound Mapper - Input", "Headset (USB)", "মাইক্রোফোন"]
+    for name in ("", "Headset (USB)", "মাইক্রোফোন", "gone"):
+        audio.open(name).close()
+    assert _ManyMics.opened == [None, 12, 13, None]
+
+
+def _wait_for(events, kind, seconds=5):
+    seen = []
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        try:
+            seen.append(events.get(timeout=0.2))
+        except queue.Empty:
+            continue
+        if seen[-1][:2] == kind:
+            return seen
+    raise AssertionError(f"{kind} never came: {seen}")
+
+
+def test_the_microphone_test_reports_a_level_and_a_verdict(monkeypatch):
+    monkeypatch.setattr(engine._DETECTOR, "_model", _FakeModel())
+    monkeypatch.setattr(engine._AUDIO, "open", lambda name="": _TestSource([(1.0, 0), (3.0, 6000)]))
+    events = queue.Queue()
+    engine.VoiceEngine(events.put).test_microphone()
+    seen = _wait_for(events, ("mic_test", "end"))
+    assert seen[-1][2] == "good"
+    levels = [e for e in seen if e[1] == "level"]
+    assert any(e[2] > 0.5 and e[3] for e in levels) and not levels[0][3]
+
+
+def test_speaking_stops_a_running_microphone_test(monkeypatch):
+    monkeypatch.setattr(engine._AUDIO, "open", _FakeMic)
+    _FakeMic.active = _FakeMic.peak = 0
+    events = queue.Queue()
+    eng = engine.VoiceEngine(events.put)
+    eng.test_microphone()
+    time.sleep(0.05)
+    session = eng.start("bn-BD", Timing())
+    seen = _wait_for(events, ("mic_test", "end"))
+    assert seen[-1][2] is None  # stopped: no verdict about the microphone
+    _wait_for(events, ("state", session.id))
+    eng.cancel()
+    _wait_for(events, ("done", session.id))
+    assert _FakeMic.peak == 1  # never both at once (fix log #8)
+
+
+class _TestSource(_ScriptedSource):
+    def close(self):
+        pass

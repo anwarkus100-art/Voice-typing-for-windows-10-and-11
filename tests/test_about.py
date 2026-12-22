@@ -8,7 +8,8 @@ from bangla_voice import __version__, about
 def test_company_name_is_exactly_what_the_owner_asked_for():
     # Owner: "এ এন্ড আর সলিউশন বিডি … বিডির পাশে একটা ডট চিহ্ন থাকবে"
     assert about.COMPANY == "A&R Solution BD."
-    assert about.COMPANY in about.MADE_BY
+    # Owner (T1.26, ADR-019): the last line of Settings; the name itself is the link, no address written out.
+    assert about.DEVELOPED_BY == "Developed by"
 
 
 def test_version_is_shown():
@@ -46,13 +47,9 @@ def test_configured_website_is_valid_or_empty():
     assert about.WEBSITE_URL == "" or about.is_valid_website(about.WEBSITE_URL)
 
 
-def test_link_text_is_short():
-    assert about.website_label("https://example.com/") == "example.com"
-    assert about.website_label("https://example.com/about") == "example.com/about"
-
-
 def test_privacy_line_names_both_google_services():
     assert "HTTPS" in about.PRIVACY and "Google Translate" in about.PRIVACY
+    assert "আমাদের ওয়েবসাইট" in about.PRIVACY and "arsolutionbd" not in about.PRIVACY  # owner, T1.26
 
 
 def test_the_words_people_search_for_stand_next_to_the_name():
@@ -69,7 +66,6 @@ def test_the_about_link_is_the_owners_website():
     # Owner (2026-12-13): "https://arsolutionbd.com/ … এটা ডোমেইন আমার কেনা আছে"
     assert about.WEBSITE_URL == "https://arsolutionbd.com"
     assert about.website_enabled()
-    assert about.website_label(about.WEBSITE_URL) == "arsolutionbd.com"
 
 
 def test_the_shortcut_is_taught_with_the_real_keys():
@@ -83,4 +79,5 @@ def test_the_shortcut_is_taught_with_the_real_keys():
 
 
 def test_privacy_line_mentions_the_update_check():
-    assert "arsolutionbd.com" in about.PRIVACY and "৭ দিনে একবার" in about.PRIVACY
+    # The address itself is not written out in Settings any more (owner, T1.26): "our website".
+    assert "আমাদের ওয়েবসাইট" in about.PRIVACY and "৭ দিনে একবার" in about.PRIVACY

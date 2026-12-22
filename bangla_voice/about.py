@@ -19,12 +19,12 @@ WEBSITE_URL = "https://arsolutionbd.com"
 TITLE = f"{APP_NAME} ({APP_NAME_EN}) — {APP_TAGLINE}"
 VERSION_LINE = f"ভার্সন {__version__}"
 TAGLINE = "Windows 10 আর 11 এর জন্য বাংলা ভয়েস টাইপিং। পুরো ফ্রি।"
-MADE_BY_PREFIX = "তৈরি করেছে:"
-MADE_BY = f"{MADE_BY_PREFIX} {COMPANY}"
+# At the very bottom of the Settings window; the company's name itself is the link (owner, T1.26, ADR-019).
+DEVELOPED_BY = "Developed by"
 PRIVACY = (
     "প্রাইভেসি: আপনার কণ্ঠ শুধু লেখায় রূপান্তরের জন্য এনক্রিপ্ট করে (HTTPS) Google এ যায়। "
     "অনুবাদ চালু থাকলে লেখাটাও Google Translate এ যায়। বাক্‌লিপি আপনার কথা বা লেখা কোথাও জমা রাখে না। "
-    "৭ দিনে একবার arsolutionbd.com থেকে নতুন ভার্সনের খবর দেখে; এতে আপনার কোনো তথ্য যায় না (উপরে বন্ধ করা যায়)।"
+    "৭ দিনে একবার আমাদের ওয়েবসাইট থেকে নতুন ভার্সনের খবর দেখে; এতে আপনার কোনো তথ্য যায় না (উপরে বন্ধ করা যায়)।"
 )
 
 # The shortcut, taught at once (owner, T1.24, ADR-016): the first-launch welcome window and the
@@ -57,9 +57,3 @@ def is_valid_website(url: str) -> bool:
 def website_enabled(url: str | None = None) -> bool:
     """Show the link only when the owner has set a valid address."""
     return is_valid_website(WEBSITE_URL if url is None else url)
-
-
-def website_label(url: str) -> str:
-    """What the user reads: "example.com" for "https://example.com/"."""
-    label = url.strip().removeprefix("https://")
-    return label.removesuffix("/")

@@ -51,7 +51,7 @@ _VERSION = re.compile(r"\d{1,4}\.\d{1,4}\.\d{1,4}")
 SETTINGS_LINE = "নতুন ভার্সন আছে: {version}"
 DOWNLOAD_WORD = "ডাউনলোড"
 DEFAULT_MESSAGE = f"{APP_NAME} এর নতুন ভার্সন {{version}} এসেছে। সেটিংস → সম্পর্কে থেকে ডাউনলোড করুন।"
-CHECK_LABEL = "নতুন ভার্সনের খবর নিন (৭ দিনে একবার)"
+CHECK_TITLE, CHECK_HOW_OFTEN = "নতুন ভার্সনের খবর নিন", "৭ দিনে একবার"
 
 
 @dataclass(frozen=True)

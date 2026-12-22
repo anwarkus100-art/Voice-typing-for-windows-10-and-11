@@ -17,6 +17,10 @@ MENU_LABEL = "❤ সাপোর্ট করুন (Donate)"
 TITLE = "সাপোর্ট করুন"
 MESSAGE = f"{APP_NAME} পুরো ফ্রি। ভালো লাগলে bKash এ Send Money করে সাপোর্ট করতে পারেন।"
 STEPS = f'bKash অ্যাপ → Send Money → এই নম্বর → টাকার পরিমাণ → Reference এ লিখুন "{APP_NAME_EN}"'
+# The Donate card in Settings (owner's choice "ক", T1.26, ADR-019), hidden like the menu item.
+CARD_TITLE = f"❤ {APP_NAME}র পাশে থাকুন"
+CARD_TEXT = f"{APP_NAME} সবার জন্য ফ্রি। আপনাদের ডোনেশনেই ওয়েবসাইট, ডোমেইন আর নতুন ফিচারের খরচ চলে।"
+COPY, COPIED, NOT_COPIED = "কপি", "কপি হয়েছে ✓", "কপি হয়নি"
 OPTIONAL = "ডোনেট না করলেও অ্যাপের সব কিছু আগের মতোই চলবে।"  # owner's words (T1.23)
 
 _BD_MOBILE = re.compile(r"01[3-9][0-9]{8}")  # ASCII digits only (\d would also match ০-৯)
