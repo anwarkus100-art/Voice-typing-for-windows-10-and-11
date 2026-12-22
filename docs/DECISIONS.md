@@ -220,3 +220,7 @@ Owner decisions and the reasoning behind them. Changing one needs the owner's OK
 - **Why:** dividing by -1 in Pillow's `ImageMath` on a crafted picture crashes the program. No fixed Pillow exists (13.0.0 is the newest; older
   ones have it too). The app draws its own pictures only: it never uses `ImageMath` and never opens a picture file. `tests/test_security.py` keeps it so.
 - **Ends:** when a fixed Pillow is out: upgrade, remove `--ignore-vuln` and close R34. Look at it before every release.
+
+## ADR-023 — Company name without the final dot
+- **Date:** 2026-12-22 · **Decided by:** owner ("পরবর্তী সংস্করণে বিডির লাস্টে ডট বাদ দিবা")
+- **Decision:** from the next version the app writes **"A&R Solution BD"**, not "A&R Solution BD." (T1.33). Older changelog entries keep the old spelling.
