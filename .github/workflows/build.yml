@@ -38,7 +38,10 @@ jobs:
           python -m ruff format --check .
 
       - name: Dependency security audit (pip-audit)
-        run: python -m pip_audit -r requirements.txt
+        # One exception, decided by the owner on 2026-12-22 (ADR-022, R34): Pillow's ImageMath can crash on a crafted
+        # picture and there is no fixed Pillow yet. The app never uses ImageMath or opens picture files
+        # (tests/test_security.py checks it). Remove the exception as soon as a fixed version is out.
+        run: python -m pip_audit -r requirements.txt --ignore-vuln CVE-2026-137940
 
       - name: Unit tests
         run: python -m pytest -q tests

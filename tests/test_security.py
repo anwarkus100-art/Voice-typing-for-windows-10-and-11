@@ -43,3 +43,13 @@ def test_recognised_text_is_never_logged():
         for line in path.read_text(encoding="utf-8").splitlines():
             if re.search(r"\blog\.\w+\(", line):
                 assert not re.search(r"\b(text|raw|transcript)\b", line), f"{path.name}: {line.strip()}"
+
+
+def test_the_part_of_pillow_with_a_known_hole_is_never_used():
+    # CVE-2026-137940 (ADR-022): a crafted picture can crash Pillow's ImageMath, and there is no fix yet. The
+    # owner allowed this one exception in pip-audit because the app only draws its own pictures.
+    for path in [*(ROOT / "bangla_voice").glob("*.py"), ROOT / "run.pyw"]:
+        code = path.read_text(encoding="utf-8")
+        assert "ImageMath" not in code and "Image.open" not in code, path.name
+    workflow = (ROOT / ".github" / "workflows" / "build.yml").read_text(encoding="utf-8")
+    assert workflow.count("--ignore-vuln") == 1 and "--ignore-vuln CVE-2026-137940" in workflow

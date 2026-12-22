@@ -207,6 +207,8 @@ Windows-specific code actually executes.
   translation ("trial period" must not become "trial .").
 - **Windowed exe has no stdout/stderr.** Log to `%APPDATA%\BanglaVoiceTyping\app.log`; never `print`.
 - **Elevated apps** can't receive input from a non-elevated process (UIPI). Expected, not a bug.
+- **pip-audit has one exception (ADR-022):** CVE-2026-137940 in Pillow's `ImageMath`. Never use `ImageMath` or open picture files; remove the
+  exception when a fixed Pillow is out. Any other exception needs the owner's decision.
 - **Never commit API keys.**
 
 ## Conventions

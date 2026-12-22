@@ -51,7 +51,8 @@
    For each new release, change `"version"` in that file.
 4. **bKash number and QR (T1.23):** after the owner's trade licence. Then set `BKASH_NUMBER` in `bangla_voice/support.py` (the Donate card in Settings
    and the tray item appear by themselves) and add the QR screenshot (PLAN.md 💳 T1.23; never generate our own QR).
-5. Watch only: PLAN.md 🐞 খ-4 (hold 0.4 s for Bijoy users) if the owner sees the problem; "ক্লিক করে বলুন" with "EN" uses
+5. **Pillow exception (ADR-022, R34):** CI ignores CVE-2026-137940 only. When a fixed Pillow is out, upgrade and remove `--ignore-vuln` from `build.yml`.
+6. Watch only: PLAN.md 🐞 খ-4 (hold 0.4 s for Bijoy users) if the owner sees the problem; "ক্লিক করে বলুন" with "EN" uses
    97 of 98 px (falls back to a smaller font by itself; check at 125/150 %, A27); R26 if the mic tuning feels worse;
    R29 if a headset is not picked up; R33 if soft speech is dropped after a loud start; R32 if `app.log` says "no voice detector".
 

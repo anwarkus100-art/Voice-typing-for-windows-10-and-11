@@ -213,3 +213,10 @@ Owner decisions and the reasoning behind them. Changing one needs the owner's OK
   - The "no pause for a minute" guard asks for a 0.4 s breath, not a 1 s pause.
   - The panel is 86 % solid instead of ~92 %: that is where the glass shows and every word still has 4.5:1 contrast.
 - **Consequence:** the exe grows by about 7 MB and the app by about 45 MB of memory (Silero VAD).
+
+## ADR-022 — One exception in the security audit: CVE-2026-137940 in Pillow
+- **Date:** 2026-12-22 · **Decided by:** owner (asked before the build; answer: "হ্যাঁ, শুধু এটাকে ছাড় দাও")
+- **Decision:** `pip-audit` in CI ignores this one entry; everything else still stops the build.
+- **Why:** dividing by -1 in Pillow's `ImageMath` on a crafted picture crashes the program. No fixed Pillow exists (13.0.0 is the newest; older
+  ones have it too). The app draws its own pictures only: it never uses `ImageMath` and never opens a picture file. `tests/test_security.py` keeps it so.
+- **Ends:** when a fixed Pillow is out: upgrade, remove `--ignore-vuln` and close R34. Look at it before every release.
