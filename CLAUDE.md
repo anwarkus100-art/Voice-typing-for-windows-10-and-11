@@ -514,3 +514,6 @@ Windows-specific code actually executes.
   on two canvases, ⚙ only with a tooltip, off-white Settings with cards in `ui_kit.py`/`look.py`, "Developed by" link; Donate card hidden), T1.28 (retry once), T1.29
   (fix log #11), T1.30 (private clipboard), T1.31 (exact versions, one-step settings save). Measured: ended by itself in noise 46 % → 89 %, speech kept
   100 %; Google's word errors unchanged (noise removal did not help, so it is not done). 314 unit tests, mutation 71/71. Next ID T1.33.
+- 2026-12-22: Owner allowed one audit exception (ADR-022, R34): Pillow CVE-2026-137940 has no fix and the app never uses that part; a test guards it.
+  CI green for 1.5.0 (`2ea4460`, run 51098653564): 314 unit + 1 skip, mutation 71/71, every smoke check, the speech model in source and exe, Google and
+  "I eat rice.", cold start 2.29 s, 86.9 MB, exe 28.4 MB. The CI pictures could not be downloaded from the dev container (artifact host blocked).

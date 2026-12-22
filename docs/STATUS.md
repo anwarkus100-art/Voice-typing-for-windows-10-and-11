@@ -1,6 +1,6 @@
 # Project status and how to continue (handoff)
 
-**Last updated:** 2026-12-22 (1.5.0 built on the owner's word: everything except the bKash number, T1.26–T1.31, ADR-021). Before: 2026-12-15 (1.4.0, CI green `ebb5461`). When a new session starts, read this file first, then `CLAUDE.md` and `PLAN.md`.
+**Last updated:** 2026-12-22 (1.5.0 built on the owner's word: everything except the bKash number, T1.26–T1.31, ADR-021; CI green `2ea4460`, run 51098653564). Before: 2026-12-15 (1.4.0, CI green `ebb5461`). When a new session starts, read this file first, then `CLAUDE.md` and `PLAN.md`.
 
 ## মালিকের জন্য সংক্ষেপ (বাংলা)
 - **বাক্‌লিপি (Baklipi)** ভার্সন **1.5.0** (1.4.0 এর সব কিছু + নিচের নতুন অংশ)। GitHub Actions Windows এ নিজে টেস্ট করে `Baklipi.exe` বানায়।
@@ -39,7 +39,7 @@
 | Formatted clipboard → type mode (T1.13) | `winapi.clipboard_state`, `inserter.must_type` | 2 unit tests; mutation #10; smoke test |
 | Text insertion | `inserter.py`, `winapi.py` | Bangla pasted and typed into a real text box in CI, clipboard restored |
 | Tray, settings, auto-start | `tray.py`, `settings.py`, `autostart.py` | unit tests; exe runs in CI without errors |
-| CI and quality gates | `.github/workflows/build.yml` | lint, format, pip-audit, 214 unit tests, mutation 47/47, smoke, self-tests, start-up/memory budget, FLAC scan, weekly run. Last green: `ebb5461` (1.4.0, run 49485248722), cold start 1.83 s, 61 MB, exe 22.1 MB |
+| CI and quality gates | `.github/workflows/build.yml` | lint, format, pip-audit (one exception, ADR-022), 315 unit tests, mutation 71/71, smoke, pictures, self-tests, start-up/memory budget, FLAC scan, weekly run. Last green: `2ea4460` (1.5.0, run 51098653564), cold start 2.29 s (budget 10 s; target < 2 s, watch: A18), 86.9 MB, exe 28.4 MB |
 | Process docs | `ENGINEERING_PROTOCOL.md`, `docs/` | risk table, test plan, ADRs, CHANGELOG, release audit, feature notes |
 
 ## Not done / waiting for the owner
