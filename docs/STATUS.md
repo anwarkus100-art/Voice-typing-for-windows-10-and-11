@@ -1,6 +1,6 @@
 # Project status and how to continue (handoff)
 
-**Last updated:** 2026-12-15 (1.4.0: T1.20 tagline + website, T1.21 rounded বাং ⇄ EN + ✕ place, T1.22 update news every 7 days, T1.23 Donate text, T1.24 welcome window + shortcut in Settings, T1.25 "চালু হচ্ছে…" → "শুনছি…" with one PyAudio; built on the owner's "বিকাশ নাম্বার ছাড়া… তৈরি করো", ADR-018; CI green `ebb5461`, run 49485248722). Before: 2026-12-13 (1.3.1, CI green `ad03141`). When a new session starts, read this file first, then `CLAUDE.md` and `PLAN.md`.
+**Last updated:** 2026-12-22 (analysis + noise plan T1.27, no code; weekly CI green 2026-12-21). App code: 2026-12-15 (1.4.0: T1.20 tagline + website, T1.21 rounded বাং ⇄ EN + ✕ place, T1.22 update news every 7 days, T1.23 Donate text, T1.24 welcome window + shortcut in Settings, T1.25 "চালু হচ্ছে…" → "শুনছি…" with one PyAudio; built on the owner's "বিকাশ নাম্বার ছাড়া… তৈরি করো", ADR-018; CI green `ebb5461`, run 49485248722). Before: 2026-12-13 (1.3.1, CI green `ad03141`). When a new session starts, read this file first, then `CLAUDE.md` and `PLAN.md`.
 
 ## মালিকের জন্য সংক্ষেপ (বাংলা)
 - **বাক্‌লিপি (Baklipi)** ভার্সন **1.4.0** (1.3.1 এর সব কিছু + নিচের নতুন অংশ)। GitHub Actions Windows এ নিজে টেস্ট করে `Baklipi.exe` বানায়।
@@ -10,7 +10,7 @@
   ৭ দিনে একবার নতুন ভার্সনের খবর।
 - **আপনার কাজ:** (১) `docs/website/baklipi/update.json` ফাইলটা ওয়েবসাইটে `baklipi` ফোল্ডারে তুলুন, যাতে
   `https://arsolutionbd.com/baklipi/update.json` খোলে। (২) ল্যাপটপে পরীক্ষা (`docs/TEST-PLAN.md` §৪, A1–A71; নতুন A57–A71)। এটা না হলে রিলিজ হবে না।
-- ডাউনলোড: GitHub → Actions → run 49485248722 → Artifacts → `Baklipi-windows` (২০২৬-১২-২৯ পর্যন্ত থাকবে)।
+- ডাউনলোড: GitHub → Actions → run 50780630556 (২০২৬-১২-২১, একই 1.4.0) → Artifacts → `Baklipi-windows` (২০২৭-০১-০৪ পর্যন্ত থাকবে)।
 - বিকাশ নম্বর আর QR (ট্রেড লাইসেন্সের পরে) দিলে Donate অপশন চালু হবে (এখন লুকানো)।
 - নতুন সেশনে Claude কে শুধু বলবেন: "`docs/STATUS.md` পড়ে কাজ শুরু করো।"
 
@@ -56,14 +56,18 @@
    option 2 glass, a "সেটিংস" tooltip on ⚙, the name as the link, and the modern Settings window exactly as mockup no. 5
    (`docs/mockups/T1.26-modern-look.png`); added 2026-12-16: off-white `#F5F2EC` Settings and an orange-tinted Donate card
    above "বন্ধ করুন" with the owner's chosen text (PLAN.md 🪟 part 5). Built in 1.5.0 **after the bKash number arrives** (with T1.23); no code now.
-6. Watch only: PLAN.md 🐞 খ-4 (hold 0.4 s for Bijoy users) if the owner sees the problem; "ক্লিক করে বলুন" with "EN" uses
+6. **T1.27 (plan only, 2026-12-22): noise.** 🔴 Found (simulated audio, not yet on the laptop): in steady noise that starts while speaking,
+   very loud rooms, or with TV/people nearby, the session never ends by itself; the mic stays open and room sound goes to Google every
+   20 s until the user stops it (R31, blocks a public release). Plan in PLAN.md 🔊 T1.27: step 1 fix without a package (suggested as
+   1.4.1 now), step 2 Silero VAD (MIT), step 3 real-Google noise A/B in CI, step 4 mic picker. Waiting for 3 answers and "বানাও".
+7. Watch only: PLAN.md 🐞 খ-4 (hold 0.4 s for Bijoy users) if the owner sees the problem; "ক্লিক করে বলুন" with "EN" uses
    97 of 98 px (falls back to a smaller font by itself; check at 125/150 %, A27); R26 if the mic tuning feels worse;
    R29 if a headset is not picked up.
 
 ## How to continue (for Claude)
 - Follow `ENGINEERING_PROTOCOL.md`. For each task: feature note in `docs/features/<ID>.md`, task ID in the commit
   message, CI green, CHANGELOG entry, History line in `CLAUDE.md`.
-- Next task ID: **T1.27**.
+- Next task ID: **T1.28**.
 - Rizo Reader rules also apply (see CLAUDE.md "মালিকের নিয়ম"): plan in PLAN.md before code, code only on the
   owner's word, a fix-log entry for every fix, and CLAUDE.md, PLAN.md and STATUS.md always updated together.
 - After pushing, read the CI logs. CI is the only place the Windows code runs.

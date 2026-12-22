@@ -465,3 +465,9 @@ Windows-specific code actually executes.
   honest wording without "server" (the app has none). No code.
 - 2026-12-16: Owner accepted all three (off-white `#F5F2EC`/`#FCFAF6`, the Donate card above "বন্ধ করুন", text "ক": "বাক্‌লিপি সবার
   জন্য ফ্রি। আপনাদের ডোনেশনেই ওয়েবসাইট, ডোমেইন আর নতুন ফিচারের খরচ চলে।"). Saved in ADR-019, PLAN.md 🪟 part 5, STATUS. No code.
+- 2026-12-22: Owner (analysis and plan only, "নতুন কোন কোড লিখবা না"): is everything right, what can improve, and a plan to understand
+  speech in noise. T1.27 in PLAN.md 🔊. Found by feeding simulated audio to `segmenter.py`: in noise that starts mid-speech, a very loud
+  room, or TV/people/typing nearby, the session never ends (noise is measured only while silent; since T1.19 long unclear phrases no longer
+  raise the threshold), so the mic stays open (R31, red). Suggested: step 1 fix as 1.4.1 before the bKash number, then Silero VAD (MIT),
+  a real-Google noise test, a mic picker; no noise removal before Google (Google's own advice). Three questions open; other findings were
+  told in chat and go in the plan on the owner's word. No code. Next ID T1.28.
