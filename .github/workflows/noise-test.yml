@@ -1,0 +1,27 @@
+name: Bangla in noise (real Google)
+
+# By hand only (T1.27 step 3): it downloads several hundred MB of open Bangla speech and noise and asks Google a
+# few hundred times. Run it when the audio sent to Google changes, never on every push.
+on:
+  workflow_dispatch:
+    inputs:
+      phrases:
+        description: "Number of Bangla phrases"
+        default: "24"
+
+permissions:
+  contents: read
+
+jobs:
+  noise:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: python -m pip install SpeechRecognition==3.18.0 numpy==2.5.5
+      - run: python tools/google_noise_test.py
+        env:
+          PHRASES: ${{ inputs.phrases }}
