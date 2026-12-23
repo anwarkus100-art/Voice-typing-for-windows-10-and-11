@@ -224,3 +224,8 @@ Owner decisions and the reasoning behind them. Changing one needs the owner's OK
 ## ADR-023 — Company name without the final dot
 - **Date:** 2026-12-22 · **Decided by:** owner ("পরবর্তী সংস্করণে বিডির লাস্টে ডট বাদ দিবা")
 - **Decision:** from the next version the app writes **"A&R Solution BD"**, not "A&R Solution BD." (T1.33). Older changelog entries keep the old spelling.
+
+## ADR-024 — One click opens the row; the help gets its own off-white window (next version)
+- **Date:** 2026-12-23 · **Decided by:** owner ("এক ক্লিকেই… ওপেন হবে", "সাদা চোখে অনেক লাগে… অফ হোয়াইট")
+- **Decision:** (1) a single click on › always opens or closes the row (T1.34). (2) The "?" help leaves the Windows message box for a window of
+  ours in the Settings style, off-white (T1.35). Both wait for the owner's word to build.

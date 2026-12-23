@@ -32,7 +32,9 @@ Version **1.5.0** (T1.26–T1.31, ADR-021) is built: everything planned except t
 of 12 first, then A72–A91), the first release (T1.32: no `main` yet, needs the owner's OK), then uploading
 `docs/website/baklipi/update.json`; the bKash number + QR (T1.23, after the owner's trade licence; the Donate card is built but hidden).
 Business numbers are in `docs/MARKET-ANALYSIS.md` §12–14.
-**For the next version (T1.33, owner, not coded yet):** the company name loses its final dot: "A&R Solution BD" (not "BD.").
+**For the next version (owner, not coded yet):** T1.33 the company name loses its final dot: "A&R Solution BD" (not "BD."); T1.34 one click on › must
+open the row (likely cause: 4 px of mouse movement turns a click into a drag); T1.35 the "?" help becomes our own off-white, modern window
+(today it is the Windows message box). Details in PLAN.md.
 
 ## Engineering protocol (owner's standard, same as RxHisab, D20)
 `ENGINEERING_PROTOCOL.md` is the owner's company-wide standard. Follow it for every task:
@@ -519,3 +521,6 @@ Windows-specific code actually executes.
   CI green for 1.5.0 (`2ea4460`, run 51098653564): 314 unit + 1 skip, mutation 71/71, every smoke check, the speech model in source and exe, Google and
   "I eat rice.", cold start 2.29 s, 86.9 MB, exe 28.4 MB. The CI pictures could not be downloaded from the dev container (artifact host blocked).
 - 2026-12-22: Owner (next version, note only): no dot after "BD" in the company name: "A&R Solution BD". T1.33 in PLAN.md ✏️ and ADR-023. No code. Next ID T1.34.
+- 2026-12-23: Owner (next version, note only): the › arrow needs 1–3 clicks (T1.34; from the code: a click that moves ≥ 4 px counts as a drag and is
+  lost, not confirmed on the laptop) and the "?" help should be modern and off-white instead of stark white (T1.35; it is `messagebox.showinfo`, so it
+  needs its own window). ADR-024, PLAN.md. No code. Next ID T1.36.
