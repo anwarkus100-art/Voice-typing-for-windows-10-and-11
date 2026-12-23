@@ -229,3 +229,4 @@ Owner decisions and the reasoning behind them. Changing one needs the owner's OK
 - **Date:** 2026-12-23 · **Decided by:** owner ("এক ক্লিকেই… ওপেন হবে", "সাদা চোখে অনেক লাগে… অফ হোয়াইট")
 - **Decision:** (1) a single click on › always opens or closes the row (T1.34). (2) The "?" help leaves the Windows message box for a window of
   ours in the Settings style, off-white (T1.35). Both wait for the owner's word to build.
+- **Added the same day:** the help must be modern, in sections, with very little text; a sample picture comes before the code.

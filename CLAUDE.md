@@ -524,3 +524,5 @@ Windows-specific code actually executes.
 - 2026-12-23: Owner (next version, note only): the › arrow needs 1–3 clicks (T1.34; from the code: a click that moves ≥ 4 px counts as a drag and is
   lost, not confirmed on the laptop) and the "?" help should be modern and off-white instead of stark white (T1.35; it is `messagebox.showinfo`, so it
   needs its own window). ADR-024, PLAN.md. No code. Next ID T1.36.
+- 2026-12-23: Owner asked for a sample picture of the help window with modern sections and much less text (T1.35). Sent `docs/mockups/T1.35-help.png`
+  (1: three step cards + symbol chips; 2: big keys + one line; suggested 1). Waiting for the pick; no app code.

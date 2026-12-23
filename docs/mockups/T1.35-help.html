@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="bn"><head><meta charset="utf-8"><title>T1.35 সাহায্য জানালা: নমুনা</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0 }
+  body { font-family: "Segoe UI", "Nirmala UI", "Noto Sans Bengali UI", "Noto Sans", sans-serif; background: #c9ced6;
+         color: #1b1b1b; display: flex; gap: 28px; padding: 22px; align-items: flex-start; width: 916px }
+  .col { width: 422px }
+  .tag { font-size: 19px; font-weight: 700; margin: 0 0 10px; text-align: center }
+  .win { background: #f5f2ec; border: 1px solid #9a968e; border-radius: 9px; overflow: hidden;
+         box-shadow: 0 14px 34px rgba(0,0,0,.22) }
+  .bar { display: flex; justify-content: space-between; padding: 9px 14px; font-size: 13px; color: #1b1b1b }
+  .body { padding: 8px 18px 18px }
+  h1 { font-size: 21px; font-weight: 700; margin: 2px 0 14px }
+  .card { background: #fcfaf6; border: 1px solid #e4dfd5; border-radius: 10px }
+  .label { font-size: 12.5px; font-weight: 700; color: #625d55; margin: 16px 2px 7px }
+  .keys { display: flex; align-items: center; justify-content: center; gap: 8px }
+  .key { background: #ca5010; color: #fff; font-weight: 700; border-radius: 7px; padding: 6px 17px 8px;
+         box-shadow: inset 0 -3px 0 #8f380b; font-size: 18px }
+  .plus { font-size: 20px; font-weight: 700; color: #625d55 }
+  .steps { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 9px }
+  .step { padding: 13px 6px 12px; text-align: center; position: relative }
+  .num { position: absolute; top: 7px; left: 9px; font-size: 12px; font-weight: 700; color: #b0440a }
+  .icon { height: 46px; display: flex; align-items: center; justify-content: center; margin-bottom: 8px }
+  .mic { width: 42px; height: 42px; border-radius: 50%; background: #ca5010; display: flex; align-items: center;
+         justify-content: center }
+  .step p { font-size: 14px; font-weight: 600; line-height: 1.45 }
+  .step .key { font-size: 13px; padding: 4px 8px 6px; border-radius: 6px }
+  .step .keys { gap: 4px } .step .plus { font-size: 14px }
+  .chips { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 7px }
+  .chip { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; font-size: 13px }
+  .chip b { color: #b0440a; font-size: 20px; line-height: 1; min-width: 15px; text-align: center }
+  .row { display: flex; align-items: center; justify-content: space-between; padding: 11px 13px; font-size: 13.5px }
+  .row + .row { border-top: 1px solid #ece7dd }
+  .cap { display: inline-block; border: 1px solid #c9c3b8; border-bottom-width: 3px; border-radius: 6px;
+         background: #fff; font-size: 12.5px; font-weight: 700; padding: 1px 9px 2px }
+  .tip { background: linear-gradient(90deg, #fdeadd, #fcf7f1); border: 1px solid #f0d2be; border-radius: 10px;
+         padding: 11px 13px; font-size: 13.5px; margin-top: 16px }
+  .foot { display: flex; justify-content: space-between; align-items: center; margin-top: 16px }
+  .small { font-size: 12px; color: #625d55 }
+  .btn { background: #ca5010; color: #fff; border-radius: 7px; padding: 8px 24px; font-weight: 700; font-size: 14px }
+  .hero { background: linear-gradient(90deg, #fdeadd, #fcf7f1); border: 1px solid #f0d2be; border-radius: 12px;
+          text-align: center; padding: 22px 10px 18px }
+  .hero .key { font-size: 27px; padding: 9px 27px 12px } .hero .plus { font-size: 27px }
+  .flow { margin-top: 15px; font-size: 16px; font-weight: 600 }
+  .flow i { font-style: normal; color: #b0440a; font-weight: 700; margin: 0 5px }
+</style></head><body>
+<svg width="0" height="0" style="position:absolute"><defs>
+  <symbol id="m" viewBox="0 0 24 24"><g fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round">
+    <rect x="9" y="3" width="6" height="11" rx="3" fill="#fff"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6"/></g></symbol>
+  <symbol id="c" viewBox="0 0 24 24"><path d="M6 3l12 10h-6.2l3.4 7-2.8 1.3-3.3-7L6 18z" fill="#ca5010"/></symbol>
+</defs></svg>
+
+<div class="col"><div class="tag">১ নম্বর: তিন ধাপে</div>
+ <div class="win">
+  <div class="bar"><span>বাক্‌লিপি — সাহায্য</span><span>✕</span></div>
+  <div class="body">
+   <h1>কিভাবে ব্যবহার করবেন</h1>
+   <div class="steps">
+    <div class="card step"><span class="num">১</span><div class="icon"><svg width="34" height="34"><use href="#c"/></svg></div>
+      <p>লেখার জায়গায়<br>ক্লিক করুন</p></div>
+    <div class="card step"><span class="num">২</span><div class="icon"><div class="keys"><span class="key">Ctrl</span><span class="plus">+</span><span class="key">Alt</span></div></div>
+      <p>একসাথে<br>চাপুন</p></div>
+    <div class="card step"><span class="num">৩</span><div class="icon"><div class="mic"><svg width="24" height="24"><use href="#m"/></svg></div></div>
+      <p>“শুনছি…” এলে<br>বাংলায় বলুন</p></div>
+   </div>
+   <div class="label">মুখে বলুন, চিহ্ন বসবে</div>
+   <div class="chips">
+    <div class="card chip">দাঁড়ি<b>।</b></div><div class="card chip">কমা<b>,</b></div><div class="card chip">প্রশ্নবোধক<b>?</b></div>
+    <div class="card chip">বিস্ময়সূচক<b>!</b></div><div class="card chip">নতুন লাইন<b>↵</b></div><div class="card chip">নতুন প্যারা<b>¶</b></div>
+   </div>
+   <div class="label">শেষ করা</div>
+   <div class="card">
+    <div class="row"><span>চুপ থাকলে নিজেই থামে</span><span class="small">৪ সেকেন্ড</span></div>
+    <div class="row"><span>এখনই শেষ</span><span class="cap">Enter</span></div>
+    <div class="row"><span>বাতিল</span><span class="cap">Esc</span></div>
+   </div>
+   <div class="tip">শব্দ বেশি হলে মাইকের কাছে বলুন, বা ⚙ → <b>মাইক পরীক্ষা</b></div>
+   <div class="foot"><span class="small">ইন্টারনেট লাগবে</span><span class="btn">বন্ধ করুন</span></div>
+  </div>
+ </div>
+</div>
+
+<div class="col"><div class="tag">২ নম্বর: আরও কম লেখা</div>
+ <div class="win">
+  <div class="bar"><span>বাক্‌লিপি — সাহায্য</span><span>✕</span></div>
+  <div class="body">
+   <div class="hero">
+    <div class="keys"><span class="key">Ctrl</span><span class="plus">+</span><span class="key">Alt</span></div>
+    <div class="flow">ক্লিক করুন<i>→</i>চাপুন<i>→</i>বলুন</div>
+   </div>
+   <div class="label">চিহ্ন</div>
+   <div class="chips">
+    <div class="card chip">দাঁড়ি<b>।</b></div><div class="card chip">কমা<b>,</b></div><div class="card chip">প্রশ্নবোধক<b>?</b></div>
+    <div class="card chip">বিস্ময়সূচক<b>!</b></div><div class="card chip">নতুন লাইন<b>↵</b></div><div class="card chip">নতুন প্যারা<b>¶</b></div>
+   </div>
+   <div class="label">শেষ করা</div>
+   <div class="card"><div class="row"><span><span class="cap">Enter</span> &nbsp;শেষ</span><span><span class="cap">Esc</span> &nbsp;বাতিল</span></div></div>
+   <div class="foot"><span class="small">ইন্টারনেট লাগবে</span><span class="btn">বন্ধ করুন</span></div>
+  </div>
+ </div>
+</div>
+</body></html>

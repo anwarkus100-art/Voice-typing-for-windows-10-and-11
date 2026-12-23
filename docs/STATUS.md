@@ -53,7 +53,8 @@
    and the tray item appear by themselves) and add the QR screenshot (PLAN.md 💳 T1.23; never generate our own QR).
    - **T1.33 (next version, owner 2026-12-22):** the company name loses its final dot: "A&R Solution BD" (`about.py`, its test, README; ADR-023). Not coded yet.
    - **T1.34 (next version, owner 2026-12-23):** one click on › must open the row. Likely cause in `panel.py`: ≥ 4 px of movement makes the click a drag. Not coded.
-   - **T1.35 (next version):** the "?" help as our own modern, off-white window instead of the Windows message box (ADR-024). Not coded.
+   - **T1.35 (next version):** the "?" help as our own modern, off-white window instead of the Windows message box (ADR-024), with much less text.
+     Sample `docs/mockups/T1.35-help.png` sent 2026-12-23; waiting for the owner to pick 1 or 2. Not coded.
 5. **Pillow exception (ADR-022, R34):** CI ignores CVE-2026-137940 only. When a fixed Pillow is out, upgrade and remove `--ignore-vuln` from `build.yml`.
 6. Watch only: PLAN.md 🐞 খ-4 (hold 0.4 s for Bijoy users) if the owner sees the problem; "ক্লিক করে বলুন" with "EN" uses
    97 of 98 px (falls back to a smaller font by itself; check at 125/150 %, A27); R26 if the mic tuning feels worse;
