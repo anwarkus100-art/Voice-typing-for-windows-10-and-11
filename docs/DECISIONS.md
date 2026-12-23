@@ -230,3 +230,4 @@ Owner decisions and the reasoning behind them. Changing one needs the owner's OK
 - **Decision:** (1) a single click on › always opens or closes the row (T1.34). (2) The "?" help leaves the Windows message box for a window of
   ours in the Settings style, off-white (T1.35). Both wait for the owner's word to build.
 - **Added the same day:** the help must be modern, in sections, with very little text; a sample picture comes before the code.
+- **Picked the same day:** option 1 of `docs/mockups/T1.35-help.png` (three step cards, symbol chips, how to end, one noise tip).

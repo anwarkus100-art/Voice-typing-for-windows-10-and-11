@@ -34,7 +34,7 @@ of 12 first, then A72–A91), the first release (T1.32: no `main` yet, needs the
 Business numbers are in `docs/MARKET-ANALYSIS.md` §12–14.
 **For the next version (owner, not coded yet):** T1.33 the company name loses its final dot: "A&R Solution BD" (not "BD."); T1.34 one click on › must
 open the row (likely cause: 4 px of mouse movement turns a click into a drag); T1.35 the "?" help becomes our own off-white, modern window
-(today it is the Windows message box). Details in PLAN.md.
+with little text, built like option 1 in `docs/mockups/T1.35-help.png` (the owner's pick; today it is the Windows message box). Details in PLAN.md.
 
 ## Engineering protocol (owner's standard, same as RxHisab, D20)
 `ENGINEERING_PROTOCOL.md` is the owner's company-wide standard. Follow it for every task:
@@ -526,3 +526,4 @@ Windows-specific code actually executes.
   needs its own window). ADR-024, PLAN.md. No code. Next ID T1.36.
 - 2026-12-23: Owner asked for a sample picture of the help window with modern sections and much less text (T1.35). Sent `docs/mockups/T1.35-help.png`
   (1: three step cards + symbol chips; 2: big keys + one line; suggested 1). Waiting for the pick; no app code.
+- 2026-12-23: Owner picked help window option 1 ("তোমার পরামর্শ গ্রহণ করলাম… এক নাম্বারটা") for the next version (T1.35). No code now.
