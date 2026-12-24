@@ -231,3 +231,14 @@ Owner decisions and the reasoning behind them. Changing one needs the owner's OK
   ours in the Settings style, off-white (T1.35). Both wait for the owner's word to build.
 - **Added the same day:** the help must be modern, in sections, with very little text; a sample picture comes before the code.
 - **Picked the same day:** option 1 of `docs/mockups/T1.35-help.png` (three step cards, symbol chips, how to end, one noise tip).
+
+## ADR-025 — 1.6.0: the new help and the five findings, with our own build of the microphone library (T1.33–T1.38)
+- **Date:** 2026-12-24 · **Decided by:** owner ("help er জানালায় নতুন যে ছবি দিয়েছিল ওই ভার্সনটা… তৈরি করে না থাকলে এখন পোর্ট লেখ এবং তৈরি করো সব সমস্যার ঠিক করে"),
+  after the review of 2026-12-23 listed five problems and named the change of the microphone library.
+- **Decision:** one version **1.6.0** with T1.33–T1.35 and the five fixes (T1.36–T1.38). PyAudio 0.2.14 and PortAudio v19.7.0 stay, but CI builds
+  them from source with only Windows' ordinary sound system (MME) instead of taking the ready-made package, which can also reach the drivers (WDM-KS).
+- **Why not another library:** the same version and the same way of recording that already works on the owner's laptop is the smallest change.
+- **Test only:** `mic-test.yml` installs a virtual sound device (VB-CABLE, through LABSN/sound-ci-helpers at a fixed commit) on GitHub's throw-away
+  machine. It is never part of the app.
+- **Consequence:** the build takes a little longer. When PyAudio or PortAudio is upgraded, `tools/build_pyaudio.py` changes with `requirements.txt`
+  (a test checks it).

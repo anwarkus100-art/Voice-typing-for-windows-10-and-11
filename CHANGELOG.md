@@ -3,7 +3,32 @@
 Versions follow Semantic Versioning (`MAJOR.MINOR.PATCH`). Newest first.
 Git tag `vX.Y.Z` builds the exe and attaches it to a GitHub Release.
 
-## 1.5.0 — not released yet (waits for the owner's laptop test, `docs/TEST-PLAN.md` §4, A72–A91)
+## 1.6.0 — not released yet (waits for the owner's laptop test, `docs/TEST-PLAN.md` §4, A72–A99)
+### Changed / বদলেছে
+- **New "?" help window (T1.35, ADR-024):** three picture steps, the signs you can say, how to end, and one tip, with very little
+  text. Warm off-white like Settings (dark in dark mode), instead of Windows' white message box. Ctrl + Alt now works while it
+  is open: it closes and listening starts.
+  "?" এর নতুন জানালা: তিন ধাপের ছবি, মুখে বলার চিহ্ন, শেষ করার উপায়; অল্প লেখা, অফ-হোয়াইট। খোলা থাকলেও Ctrl + Alt কাজ করে।
+- **The app rests while it waits (T1.38):** it no longer looks for work 33 times a second. Measured on Linux: 1.2 % → 0.1 % of one
+  processor core.
+  বসে থাকার সময় অ্যাপ এখন প্রায় কোনো CPU নেয় না।
+- **The microphone library no longer talks to sound drivers (T1.37, ADR-025).** It is built from the same source with only Windows'
+  ordinary sound system, which the app has always recorded through. Opening Settings no longer restarts the sound system.
+  মাইকের লাইব্রেরি আর সাউন্ড ড্রাইভারের সাথে সরাসরি কথা বলে না; সেটিংস খুললে সাউন্ড সিস্টেম আর নতুন করে চালু হয় না।
+- The company name has no dot at the end: **A&R Solution BD** (T1.33, ADR-023).
+  কোম্পানির নামের শেষে আর ডট নেই।
+### Fixed / ঠিক হয়েছে
+- **One click on › opens the row (T1.34, fix log #13).** A click during which the finger slid a few pixels was taken for dragging the
+  panel. Buttons are also easier to hit, and a double click no longer opens and closes the row at once.
+  তীরে এক ক্লিকেই সারি খোলে।
+- **A microphone that goes silent no longer hangs the app (T1.36, fix log #12):** after an unplugged headset or a sleeping laptop the
+  panel stayed on "শুনছি…", Enter did nothing and every later try said "মাইক ব্যস্ত". Now listening ends within seconds, what you
+  had said is still typed, the panel says "মাইক চুপ", and the next Ctrl + Alt works.
+  মাইক খুলে গেলে বা ল্যাপটপ ঘুমালে অ্যাপ আর আটকে থাকে না।
+- A microphone plugged in after the app started is noticed at the next Ctrl + Alt (T1.37).
+  অ্যাপ চালুর পরে লাগানো মাইক পরের Ctrl + Alt এই ধরা পড়ে।
+
+## 1.5.0 — not released (superseded by 1.6.0)
 ### Added / যোগ হয়েছে
 - **The app tells a human voice from noise (T1.27, ADR-021).** A small speech model (Silero VAD, MIT) runs on the
   computer itself and answers "is this a voice?" 30 times a second. Fans, running water, dishes, machines and typing no

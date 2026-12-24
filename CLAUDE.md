@@ -11,8 +11,8 @@ speaks, each phrase is typed into the focused app after a ~1 s pause, and the se
 silence, or on Enter (finish) or Esc (cancel). The panel then stays on screen, waiting: a click on its mic
 or Ctrl + Alt speaks again; only ✕ hides it (T1.14). Optional, experimental: Bangla speech → English text
 (T1.11). The bar is one line: orange mic, word, › and ✕ (T1.17). The › opens one row: the "বাং ⇄ EN" translation
-button (one click on/off, orange when on, T1.18), ⚙ Settings (all options + About with "A&R Solution BD.") and ? Help
-(T1.16). The microphone audio is filtered so the app follows the voice, not the room (T1.19, 1.3.1). After Ctrl + Alt
+button (one click on/off, orange when on, T1.18), ⚙ Settings (all options + About with "A&R Solution BD") and ? Help
+(T1.16; our own window since 1.6.0, T1.35). The microphone audio is filtered so the app follows the voice, not the room (T1.19, 1.3.1). After Ctrl + Alt
 the panel says "চালু হচ্ছে…" (grey mic) until the microphone delivers sound, then "শুনছি…" (T1.25). A new user's first
 launch shows a welcome window with the orange Ctrl + Alt keys; Settings starts with the same shortcut (T1.24). Every
 7 days the app reads `https://arsolutionbd.com/baklipi/update.json` and tells about a new version once (T1.22).
@@ -28,13 +28,12 @@ where helpful.
 
 ## Start here in a new session
 Read `docs/STATUS.md` (done / not done / next task ID), then this file and `PLAN.md`.
-Version **1.5.0** (T1.26–T1.31, ADR-021) is built: everything planned except the bKash number. Still open: the laptop test (short list
-of 12 first, then A72–A91), the first release (T1.32: no `main` yet, needs the owner's OK), then uploading
+Version **1.6.0** (T1.33–T1.38, ADR-025) is built: the new "?" window, one click on ›, no dot after BD, and the five findings of the review of
+2026-12-23 (silent microphone, own build of the microphone library, Settings, idle CPU, Ctrl + Alt with the help open). Still open: the laptop
+test (short list of 12 first, then A92–A99, A72–A91), the first release (T1.32: no `main` yet, needs the owner's OK), then uploading
 `docs/website/baklipi/update.json`; the bKash number + QR (T1.23, after the owner's trade licence; the Donate card is built but hidden).
+The owner's laptop had two blue screens on 2026-12-23 (R38): the cause is unknown until they send the picture of Windows' Reliability history.
 Business numbers are in `docs/MARKET-ANALYSIS.md` §12–14.
-**For the next version (owner, not coded yet):** T1.33 the company name loses its final dot: "A&R Solution BD" (not "BD."); T1.34 one click on › must
-open the row (likely cause: 4 px of mouse movement turns a click into a drag); T1.35 the "?" help becomes our own off-white, modern window
-with little text, built like option 1 in `docs/mockups/T1.35-help.png` (the owner's pick; today it is the Windows message box). Details in PLAN.md.
 
 ## Engineering protocol (owner's standard, same as RxHisab, D20)
 `ENGINEERING_PROTOCOL.md` is the owner's company-wide standard. Follow it for every task:
@@ -118,6 +117,8 @@ Read `docs/owner/ABOUT-ME.md` (written for the Android app Rizo Reader; where it
 | `bangla_voice/panel_layout.py` | **Pure.** Panel position (corner, off-screen fallback), where every button sits (`bar_spots`, `row_spots`), glass alpha, click vs drag, mic/⚙/⇄ click rules, colours, words |
 | `bangla_voice/about.py` | **Pure.** About texts: "A&R Solution BD.", version, privacy, shortcut and welcome texts; `WEBSITE_URL` (https only) |
 | `bangla_voice/updates.py` | Update news (T1.22): pure parsing/limits/once-per-version rules + `fetch()` (stdlib `urllib`, allowed https hosts only) |
+| `bangla_voice/help_window.py` | The "?" window: three step cards, spoken signs, how to end (T1.35); its words are in `about.py` |
+| `bangla_voice/wake.py` | **Pure.** `Events` queue and `Waker`: wakes the Tk thread when something arrives (T1.38) |
 | `bangla_voice/welcome_window.py` | First-launch welcome window and the orange [Ctrl] + [Alt] keys (`shortcut_keys`, also in Settings) (T1.24) |
 | `bangla_voice/look.py` | **Pure.** Colours and sizes of the Settings window, light and dark (T1.26) |
 | `bangla_voice/ui_kit.py` | Cards, switches, side-by-side buttons, links, scroller, tooltip for the app's windows (T1.26) |
@@ -130,6 +131,8 @@ Read `docs/owner/ABOUT-ME.md` (written for the Android app Rizo Reader; where it
 | `hooks/hook-silero_vad_lite.py` | PyInstaller hook: the speech model's DLL, `.onnx` and licence |
 | `tools/windows_smoke_test.py` | Windows-only smoke test run in CI |
 | `tools/mutation_check.py`, `tools/screenshots.py` | Deliberate bugs the tests must catch (in parallel, on copies); pictures of the real windows (CI artifact "screenshots") |
+| `tools/build_pyaudio.py` | Builds PortAudio (MME only) and PyAudio from source in CI; `--check` finds driver access (T1.37) |
+| `tools/real_mic_test.py`, `mic-test.yml` | The real microphone code on Windows with a virtual sound device; stops the sound service on purpose (T1.36) |
 | `tools/google_noise_test.py`, `noise-test.yml` | Manual workflow: real Google on Bangla speech in noise (T1.27) |
 | `.github/workflows/build.yml` | Windows CI: lint, audit, tests, smoke test, self-test of source and exe, start-up/memory budget, artifact, release on `v*` tags, weekly run |
 | `docs/` | `STATUS.md`, `RISKS.md`, `TEST-PLAN.md`, `DECISIONS.md`, `RELEASE-AUDIT-*.md`, `features/`, `owner/`, `website/` (files for arsolutionbd.com) |
@@ -159,6 +162,8 @@ Windows-specific code actually executes.
 - **The keyboard hook callback must return fast.** Windows silently unhooks slow hooks. Never block
   or call SendInput inside it; use another thread. Ignore `LLKHF_INJECTED` events, which include
   our own Ctrl+V and mask key.
+- **Events (T1.38):** put them only through `App.events.put`; the `Waker` wakes Tk. No polling timers while idle: `App._tick` (0.5 s) is the only
+  one. Never open a modal window (`messagebox`) from an event: it stops Ctrl + Alt. After closing a window call `ui_kit.free_pictures`.
 - **Hotkey:** Ctrl+Alt fires on hold (0.25 s) or tap, never when another key joins in. Avoid
   `Ctrl+Shift` and `Alt+Shift`, which switch layouts for Avro/Bijoy users. Keep the `VK 0xE8` mask
   key so releasing Alt doesn't open menus.
@@ -191,6 +196,10 @@ Windows-specific code actually executes.
 - **Microphone device (T1.25):** only `engine._AUDIO` touches PyAudio, always under `_MIC_LOCK` (fix log #8). It is
   created once (warmed 1.5 s after start), each session opens and closes one stream; the mic stays closed while idle.
   A failed open re-creates PyAudio once (R29). Never go back to `sr.Microphone` (it started PortAudio twice per session).
+  Never call a blocking `stream.read` for more than `get_read_available()`: PortAudio waits for ever (fix log #12). Limits that must hold
+  whatever happens go by the clock, not by the sound that arrived.
+- **Microphone library (T1.37, ADR-025):** the exe holds our own build with MME only. Never ship the ready-made PyAudio wheel: it talks to the
+  sound drivers (WDM-KS). `tools/build_pyaudio.py` runs before `pip install`; CI checks the library inside the exe.
 - **Voice or noise (T1.27):** `SpeechGate` decides, not a fixed threshold. Measure the room on every chunk, also while the user speaks
   (fix log #10). The model may be missing or fail at any time: `voice=None` must always work. Its numbers were tuned on real Bangla speech
   (`docs/features/T1.27.md`); don't change them by feel. No noise removal before Google: measured, it does not help reliably. The microphone test
@@ -302,6 +311,24 @@ Windows-specific code actually executes.
 - কারণ: বিশ্লেষণের সময় আসল `process_transcript` চালিয়ে পাওয়া। "দাড়ি", "কমা", "কোলন" সবসময় চিহ্ন হতো, সাধারণ শব্দ হলেও।
 - ঠিক: `text_processing._is_ordinary_word`: শুধু পরিষ্কার পাশের শব্দ থাকলে শব্দ থাকে, বাকি সব আগের মতো চিহ্ন। বাক্যের শেষের "দাড়ি" সবসময় "।"।
 - যাচাই: ২৮টা বাক্যের টেস্ট (আগে ১২টা লাল), mutation ২টা। ল্যাপটপে: A82।
+
+### #12 · 2026-12-24 · মাইক থেকে শব্দ আসা বন্ধ হলে অ্যাপ আটকে থাকত (T1.36, HIGH, R35)
+- নির্দেশ: "তোমার কোড পর্যালোচনা করবা… কোন জায়গায় যদি কোন ফল পাও আমাকে জানাবা তারপরে সংশোধন করবা"; পরে "তৈরি করো সব সমস্যার ঠিক করে"
+- কারণ: PortAudio এর `ReadStream` শব্দ না এলে চিরকাল অপেক্ষা করে (সোর্স পড়ে আর নকল মাইকে চালিয়ে পাওয়া)। হেডসেট খুললে বা ল্যাপটপ ঘুমালে প্যানেল
+  "শুনছি…" তে আটকে থাকত, Enter কাজ করত না, আর `_MIC_LOCK` ছাড়ত না বলে পরে সবসময় "মাইক ব্যস্ত"। সব সময়সীমা শব্দ গুনত, ঘড়ি নয়।
+- ঠিক: `engine._MicStream.read` আগে দেখে কতটা শব্দ এসেছে; ৩ সে. (প্রথমবার ১০ সে.) কিছু না এলে `MicrophoneStalled`: বলা অংশ লেখা হয়, "মাইক চুপ", মাইক
+  বন্ধ, PortAudio নতুন করে। দ্বিতীয় পাহারা `App._watch` (ঘড়ি ধরে)।
+- যাচাই: আগে ৯টা টেস্ট লিখে লাল দেখা, তারপর সবুজ; mutation ৫টা; CI তে ভার্চুয়াল মাইকে আসল Windows সাউন্ড সার্ভিস বন্ধ করে (`mic-test.yml`):
+  সেখানে Windows চুপ না থেকে error দেয়, তাই error ও একই পথে (বলা অংশ লেখা হয়)। ল্যাপটপে: A95, A96।
+- সম্পর্ক: #5 (আটকে থাকা সেশন), #8 (`_MIC_LOCK`)।
+
+### #13 · 2026-12-24 · তীরে (›) এক ক্লিকে সারি খুলত না (T1.34)
+- নির্দেশ: "এক ক্লিকেই উপরের বাংলা টু ইংলিশ সেটিংস এবং অন্যান্য অপশন ওপেন হবে"
+- কারণ: কোড পড়ে পাওয়া (ল্যাপটপে মাপা নয়)। ক্লিকের সময় আঙুল ৪ পিক্সেল নড়লেই "প্যানেল টানা" ধরা হতো, ক্লিক বাদ যেত; স্ক্রিনের স্কেলও ধরা হতো না।
+  ডাবল-ক্লিক করলে খুলে সাথে সাথে বন্ধ হতো।
+- ঠিক: `panel_layout.is_drag` (বোতামে ১২ পিক্সেল, স্কেল সহ), যে বোতামে চাপা শুরু সেটাই ক্লিক, বোতামের জায়গা বারের পুরো উচ্চতা, ডাবল-ক্লিক একবার গোনা।
+- যাচাই: আগে টেস্ট লিখে তারপর কোড; mutation ২টা; smoke test এ ৮ পিক্সেল নড়া ক্লিক। ল্যাপটপে: A92।
+- সম্পর্ক: R24 (বোতাম ভুলে চাপা)।
 
 ## History
 - 2026-11-27: T0.01 first version (Ctrl+Shift+B, settings window). PLAN.md and CLAUDE.md added.
@@ -527,3 +554,10 @@ Windows-specific code actually executes.
 - 2026-12-23: Owner asked for a sample picture of the help window with modern sections and much less text (T1.35). Sent `docs/mockups/T1.35-help.png`
   (1: three step cards + symbol chips; 2: big keys + one line; suggested 1). Waiting for the pick; no app code.
 - 2026-12-23: Owner picked help window option 1 ("তোমার পরামর্শ গ্রহণ করলাম… এক নাম্বারটা") for the next version (T1.35). No code now.
+- 2026-12-23: Owner: the laptop had two blue screens in one day; asked for a review of what the code puts on the laptop. Found: no driver, no admin
+  rights, no leaks; five problems (silent microphone hangs a session, the library talks to sound drivers, Settings restarts the sound system,
+  ~38 wake-ups a second while idle, Ctrl + Alt dead while "?" is open). Asked for the picture of Reliability history. No code.
+- 2026-12-24: Owner: "help er জানালায় নতুন যে ছবি দিয়েছিল ওই ভার্সনটা… তৈরি করে না থাকলে এখন পোর্ট লেখ এবং তৈরি করো সব সমস্যার ঠিক করে". Built 1.6.0 (ADR-025):
+  T1.33 (no dot), T1.34 (one click, fix log #13), T1.35 (`help_window.py`, option 1), T1.36 (fix log #12), T1.37 (`tools/build_pyaudio.py`, MME only;
+  real-microphone workflow with a virtual sound device), T1.38 (`wake.py`; idle 1.2 % → 0.10 % of one core on Linux). 340 unit tests, mutation 85/85.
+  Next ID T1.39.

@@ -81,7 +81,7 @@ _MIC_LOCK = threading.Lock()
 
 
 class MicrophoneStalled(OSError):
-    """The microphone is open, but no sound arrives any more."""
+    """The microphone was open, but no sound arrives any more."""
 
 
 class _MicStream:
@@ -100,7 +100,15 @@ class _MicStream:
         self._heard = False
 
     def read(self, size: int) -> bytes:
-        """``size`` frames; b"" if ``stopped`` while waiting. Raises MicrophoneStalled if no sound comes."""
+        """``size`` frames; b"" if ``stopped`` while waiting. Raises MicrophoneStalled if no sound comes any more."""
+        try:
+            return self._read(size)
+        except MicrophoneStalled:
+            raise
+        except OSError as exc:  # Windows says so itself: unplugged, or its sound service stopped
+            raise MicrophoneStalled(f"the microphone is gone: {exc}") from exc
+
+    def _read(self, size: int) -> bytes:
         parts, last_sound = [], time.monotonic()
         while size:
             ready = self._stream.get_read_available()
@@ -425,11 +433,9 @@ class VoiceEngine:
             stalled = False
             try:
                 reason = self._listen(session, source, audio_q)
-            except MicrophoneStalled:
+            except MicrophoneStalled as exc:
                 stalled = True
-                log.warning(
-                    "the microphone went silent %.1f s after Ctrl + Alt", time.perf_counter() - session.started_at
-                )
+                log.warning("%s (%.1f s after Ctrl + Alt)", exc, time.perf_counter() - session.started_at)
                 self._post(("error", session.id, MIC_STALLED))
             finally:
                 try:

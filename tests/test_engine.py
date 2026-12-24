@@ -677,6 +677,21 @@ def test_words_said_before_the_microphone_went_silent_are_not_lost(monkeypatch, 
     assert len(heard) == 1 and ("text", session.id, "আমি") in seen
 
 
+@pytest.mark.parametrize("where", ["get_read_available", "read"])
+def test_a_microphone_that_vanishes_with_an_error_is_the_same_as_a_silent_one(monkeypatch, where):
+    # Measured on Windows (mic-test.yml): when the sound service stops, PortAudio answers "Unanticipated host error".
+    # The words already said were lost, and the user was told to look at the privacy settings.
+    def gone(*_args, **_kwargs):
+        raise OSError(-9999, "Unanticipated host error")
+
+    stream = _FakePyStream([512] * 3)
+    mic = engine._MicStream(stream)
+    mic.read(512)
+    setattr(stream, where, gone)
+    with pytest.raises(engine.MicrophoneStalled):  # then the tail is typed and MIC_STALLED shown, as above
+        mic.read(512)
+
+
 def test_a_slow_microphone_gets_longer_for_its_first_sound(monkeypatch, _impatient):
     # A Bluetooth headset may need a few seconds to start; that is not a microphone that went silent.
     stream = _FakePyStream([512] * 3)

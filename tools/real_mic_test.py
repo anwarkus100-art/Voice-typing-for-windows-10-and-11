@@ -92,6 +92,7 @@ until(("state", session.id, "listening"), 15)
 service("stop", "Audiosrv", "/y")
 stopped = time.monotonic()
 seen = until(("done", session.id), 20)
+assert ("error", session.id, engine.MIC_STALLED) in seen, "the wrong message"
 took = time.monotonic() - stopped
 print(f"      the session ended {took:.1f} s after the sound stopped")
 assert [event for event in seen if event[0] == "error"], "the user was not told"

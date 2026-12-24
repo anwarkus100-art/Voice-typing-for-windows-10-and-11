@@ -460,6 +460,12 @@ MUTATIONS = [
         "",
     ),
     (
+        "words are lost when Windows reports that the microphone is gone (T1.36)",
+        "bangla_voice/engine.py",
+        "        except OSError as exc:  # Windows says so itself",
+        "        except ZeroDivisionError as exc:  # Windows says so itself",
+    ),
+    (
         "Esc and Enter wait for a silent microphone (T1.36)",
         "bangla_voice/engine.py",
         "            elif self.stopped():",
