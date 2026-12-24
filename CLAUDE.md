@@ -568,3 +568,4 @@ Windows-specific code actually executes.
 - 2026-12-24: Owner (next version, plan only): the bar smaller and thinner, sideways and upright ("আর একটু ছোট আর চিকন… ১ সেন্টিমিটার পর্যন্ত"). T1.39 in PLAN.md 📏 with a
   picture of two sizes (`docs/mockups/T1.39-smaller-panel.png`): 1 = 204 × 42 (suggested, the words keep their size), 2 = 180 × 36 (smaller words); now 240 × 56.
   Waiting for the pick. No code. Next ID T1.40.
+- 2026-12-24: Owner picked size 1 for T1.39 (204 × 42, "৪.৬ সেন্টিমিটার চওড়া মাপটাই নিলাম, পরের ভার্সনে দিও"; ADR-026). Built with the next version on "বানাও". No code.

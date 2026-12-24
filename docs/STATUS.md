@@ -54,7 +54,7 @@
 4. **bKash number and QR (T1.23):** after the owner's trade licence. Then set `BKASH_NUMBER` in `bangla_voice/support.py` (the Donate card in Settings
    and the tray item appear by themselves) and add the QR screenshot (PLAN.md 💳 T1.23; never generate our own QR).
    - **T1.39 (next version, owner 2026-12-24):** the bar smaller and thinner. Two sizes in `docs/mockups/T1.39-smaller-panel.png` (suggested 1: 204 × 42 instead
-     of 240 × 56). Waiting for the owner's pick; not coded. Plan in PLAN.md 📏.
+     of 240 × 56). **Owner picked 1** (ADR-026); not coded, waits for "বানাও". Plan in PLAN.md 📏.
 5. **Pillow exception (ADR-022, R34):** CI ignores CVE-2026-137940 only. When a fixed Pillow is out, upgrade and remove `--ignore-vuln` from `build.yml`.
 6. Watch only: PLAN.md 🐞 খ-4 (hold 0.4 s for Bijoy users) if the owner sees the problem; "ক্লিক করে বলুন" with "EN" uses
    97 of 98 px (falls back to a smaller font by itself; check at 125/150 %, A27); R26 if the mic tuning feels worse;

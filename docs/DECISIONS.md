@@ -242,3 +242,7 @@ Owner decisions and the reasoning behind them. Changing one needs the owner's OK
   machine. It is never part of the app.
 - **Consequence:** the build takes a little longer. When PyAudio or PortAudio is upgraded, `tools/build_pyaudio.py` changes with `requirements.txt`
   (a test checks it).
+
+## ADR-026 — A smaller, thinner panel (T1.39, next version)
+- **Date:** 2026-12-24 · **Decided by:** owner ("৪.৬ সেন্টিমিটার চওড়া মাপটাই নিলাম, পরের ভার্সনে দিও")
+- **Decision:** option 1 of `docs/mockups/T1.39-smaller-panel.png`: the bar becomes 204 × 42 (was 240 × 56, ADR-013), the › row 34 high. Code waits for "বানাও".
