@@ -2,7 +2,8 @@
 
 Threads: Tk (this file, UI), keyboard hook, tray, capture, recognition, and
 typist. Only the Tk thread touches widgets. Every other thread just puts
-tuples on ``App.events``, which ``_pump`` drains.
+tuples on ``App.events``; the ``Waker`` thread then wakes the Tk thread, whose ``_drain`` handles
+them. While nothing happens the app rests: only ``_tick`` runs, twice a second (T1.38).
 """
 
 from __future__ import annotations
@@ -14,69 +15,48 @@ import sys
 import threading
 import time
 import tkinter as tk
-from tkinter import messagebox
 
-from . import APP_NAME, APP_NAME_EN, APP_TITLE, __version__, autostart, support, updates, winapi
+from . import APP_NAME, __version__, autostart, support, updates, winapi
 from . import settings as settings_mod
 from .donate import DonateWindow
 from .engine import VoiceEngine, warm_up
+from .help_window import HelpWindow
 from .inserter import ForegroundTracker, Typist
 from .panel import Panel
 from .panel_layout import NOISY_WORD, UNCLEAR_MS, UNCLEAR_WORD, mic_click_action, split_error, window_click_action
+from .segmenter import Timing
 from .settings_window import SettingsWindow
 from .text_processing import process_transcript, starts_with_closing_punctuation, tidy_spacing
 from .tray import Tray
+from .wake import Events, Waker
 from .welcome_window import WelcomeWindow
 from .winhook import KeyboardHook
 
 _IMPORTED_AT = time.perf_counter()
-WATCHDOG_MS = 60_000  # force-end a session this long after capture stopped (fix log #5)
+WATCHDOG_MS = 60_000  # force-end a session this long after Enter or after capture stopped (fix log #5, #12)
+# … and this long after Ctrl + Alt, whatever happens: by the clock, not by the sound that arrived (T1.36).
+SESSION_WATCHDOG_MS = round(Timing().session_limit * 1000) + WATCHDOG_MS
+TICK_MS = 500  # the only thing that runs while the app waits: which app is the user typing in? (T1.38)
 WARM_UP_MS = 1500  # start the sound system after start-up is measured, before the first Ctrl + Alt (T1.25)
 log = logging.getLogger("bangla_voice")
 
-HELP_TEXT = f"""{APP_TITLE} ({APP_NAME_EN}): কিভাবে ব্যবহার করবেন
-
-১. যেখানে লিখতে চান সেখানে ক্লিক করুন (Word, Chrome, WhatsApp, Facebook…)।
-২. Ctrl + Alt একসাথে চাপুন। স্ক্রিনের নিচে ডান কোণে ছোট প্যানেল আসবে।
-   প্যানেলটা মাউসে ধরে যেকোনো জায়গায় টেনে রাখা যায়; পরের বার সেখানেই আসবে।
-৩. প্যানেলে "শুনছি…" (কমলা মাইক) এলে বাংলায় বলুন। ধূসর মাইকে "চালু হচ্ছে…" মানে মাইক এখনো চালু হচ্ছে।
-   সাথে সাথে বা ২–৩ সেকেন্ড পরে শুরু করলেও চলবে।
-৪. প্রতিবার একটু থামলে (১ সেকেন্ড) সেই অংশটা লেখা হয়ে যাবে। আপনি বলতে থাকুন।
-৫. ৪ সেকেন্ড চুপ থাকলে শোনা থামবে। আগে থামাতে Enter, Ctrl + Alt বা প্যানেলের মাইকে ক্লিক।
-   চলতি কথা বাতিল করতে Esc।
-৬. প্যানেল স্ক্রিনে থেকে যায় ("ক্লিক করে বলুন")। আবার বলতে মাইকে ক্লিক করুন বা Ctrl + Alt চাপুন।
-   প্যানেল সরাতে ✕ চাপুন।
-
-বিরামচিহ্নের জন্য বলুন:
-দাঁড়ি → ।   কমা → ,   প্রশ্নবোধক → ?   বিস্ময়সূচক → !
-নতুন লাইন, নতুন অনুচ্ছেদ
-
-একটা শব্দ ঠিক করতে: ভুল শব্দটা মুছে Ctrl + Alt চাপুন, তারপর শব্দটা স্পষ্ট করে বলুন।
-প্যানেলে "আবার বলুন" দেখালে Google কথাটা বুঝতে পারেনি; আরেকবার একটু ধীরে বলুন।
-"শব্দ বেশি" দেখালে চারপাশে শব্দ বেশি: মাইকের কাছে এসে বলুন। শব্দের জায়গায় হেডসেট সবচেয়ে ভালো।
-   পাশে টিভি বা অন্যের কথা চললে শোনা নিজে না-ও থামতে পারে; কথা শেষে Enter চাপুন।
-
-প্যানেলের ✕ এর পাশের তীরে (›) ক্লিক করলে আরেকটা সারি খোলে (খোলা থাকলে তীর ‹):
-   বাং ⇄ EN: এক ক্লিকে অনুবাদ চালু, বোতাম কমলা হয়: বাংলায় বললে ইংরেজি লেখা হয় (পরীক্ষামূলক)।
-   আবার ক্লিক করলে বন্ধ, বাংলাই লেখা হয়। শুধু বাংলা থেকে ইংরেজি, উল্টোটা নয়।
-   চালু থাকলে প্যানেলে "EN" দেখায়। পাঠানোর আগে অনুবাদটা পড়ে নিন।
-   ⚙ সেটিংস: ভাষা, লেখার পদ্ধতি, কোন মাইক, মাইক পরীক্ষা ইত্যাদি।
-
-সেটিংস টাস্কবারের ডান কোণের মাইক আইকনে ডান-ক্লিক করেও পাওয়া যায়।
-ইন্টারনেট সংযোগ লাগবে (Google এর ফ্রি ভয়েস সার্ভিস)।"""
+WAKE = "<<BaklipiWake>>"
 
 
 class App:
     def __init__(self) -> None:
         self.settings = settings_mod.load()
-        self.events: queue.Queue[tuple] = queue.Queue()
+        self.events = Events()
         self.tracker = ForegroundTracker()
         self.typist = Typist(self.tracker)
         self.engine = VoiceEngine(self.events.put)
         self.session = None
         self.trailing_space = False
+        self._watchdogs: list[str] = []  # Tk timers of the running session
 
         self.root = tk.Tk()
+        self.root.bind(WAKE, lambda _e: self._drain())
+        self.waker = Waker(self.events, lambda: self.root.event_generate(WAKE, when="tail"))
         self.root.report_callback_exception = self._log_tk_error
         self.panel = Panel(
             self.root,
@@ -95,6 +75,7 @@ class App:
         self.donate = DonateWindow(self.root)
         self.settings_window = SettingsWindow(self.root, self.settings, self.events.put)
         self.welcome = WelcomeWindow(self.root)  # first launch only (T1.24)
+        self.help = HelpWindow(self.root)  # "?" (T1.35)
         self._update_running = False  # an update check is on its way (T1.22)
         self._update_note: str | None = None  # news held back while the user speaks
         self.pending_window: str | None = None  # "settings"/"help" asked for while speaking (T1.16)
@@ -106,8 +87,8 @@ class App:
             winapi.message_box("কীবোর্ড শর্টকাট (Ctrl + Alt) চালু করা গেল না।", APP_NAME, error=True)
         self.tray.start()
         self._first_run()
-        self.root.after(30, self._pump)
-        self.root.after(200, self._track_foreground)
+        self.waker.start()
+        self.root.after(0, self._tick)
         self.root.after(0, self._log_ready)
         self.root.after(WARM_UP_MS, warm_up)
         self.root.after(updates.FIRST_CHECK_MS, self._check_updates)
@@ -132,19 +113,22 @@ class App:
         self.root.after(1500, self.welcome.show)
 
     # ------------------------------------------------------------ event loop
-    def _pump(self) -> None:
-        try:
-            while True:
-                self._dispatch(self.events.get_nowait())
-        except queue.Empty:
-            pass
-        except Exception:
-            log.exception("event handling failed")
-        self.root.after(30, self._pump)
+    def _drain(self) -> None:
+        """Handle everything that arrived. May run inside itself while Windows shows a menu or a message."""
+        while True:
+            try:
+                event = self.events.get_nowait()
+            except queue.Empty:
+                return
+            try:
+                self._dispatch(event)
+            except Exception:
+                log.exception("event handling failed")
 
-    def _track_foreground(self) -> None:
+    def _tick(self) -> None:
+        self.root.after(TICK_MS, self._tick)
         self.tracker.poll()
-        self.root.after(200, self._track_foreground)
+        self._drain()  # normally nothing left to do; a safety net should the waker ever fail
 
     def _dispatch(self, event: tuple) -> None:
         kind = event[0]
@@ -173,8 +157,9 @@ class App:
 
     def _on_hotkey(self, name: str) -> None:
         if name == "chord":
-            if self.welcome.is_open():  # the user tries the shortcut at once: the window has done its job
-                self.welcome.close()  # (closed first, so nothing is typed into it; R28)
+            for window in (self.welcome, self.help):  # the user tries the shortcut: the window has done its job
+                if window.is_open():
+                    window.close()  # (closed first, so nothing is typed into it; R28)
             if self.session is None:
                 self._start_session()
             elif self.session.capturing:
@@ -209,7 +194,7 @@ class App:
                 self.panel.set_state("processing")
             # Safety net: if "done" never comes (it always should), don't keep Enter/Esc
             # swallowed forever. Phrases left: at most a few × 10 s request timeout.
-            self.root.after(WATCHDOG_MS, lambda: self._watchdog(sid))
+            self._watch(sid, WATCHDOG_MS)
         elif kind == "error":
             short, detail = split_error(event[2])
             self.panel.flash(short)
@@ -230,6 +215,7 @@ class App:
             microphone=self.settings["microphone"],
         )
         self.hook.capture_keys = True
+        self._watch(self.session.id, SESSION_WATCHDOG_MS)
         self.panel.set_badge(translate)
         self.panel.show("opening")  # "শুনছি…" comes with the microphone's first sound (T1.25)
 
@@ -270,7 +256,7 @@ class App:
         if name == "settings":
             self.settings_window.show()
         else:
-            self._show_help()
+            self.help.show()
 
     def _on_mic(self) -> None:
         """Click on the panel's microphone: speak again when waiting, finish when listening."""
@@ -284,6 +270,7 @@ class App:
         if self.session is not None and self.session.capturing:
             self.engine.finish()
             self.panel.set_state("processing")
+            self._watch(self.session.id, WATCHDOG_MS)
 
     def _cancel(self) -> None:
         """Esc: drop what was not typed yet; the panel stays, waiting (owner, ADR-011)."""
@@ -297,6 +284,10 @@ class App:
         self._cancel()
         self.panel.hide()
 
+    def _watch(self, sid: int, after_ms: int) -> None:
+        """Make sure that session ``sid`` is over in ``after_ms``, so Enter and Esc always come back to the user."""
+        self._watchdogs.append(self.root.after(after_ms, lambda: self._watchdog(sid)))
+
     def _watchdog(self, sid: int) -> None:
         if self.session is not None and self.session.id == sid:
             log.error("session %s did not finish in time; ending it", sid)
@@ -307,6 +298,9 @@ class App:
         # on screen costs nothing (owner's priorities 2 and 3). The panel stays until ✕.
         self.session = None
         self.hook.capture_keys = False
+        for job in self._watchdogs:
+            self.root.after_cancel(job)
+        self._watchdogs.clear()
         self.panel.set_state("idle")
         self._show_translation()  # a switch flipped while speaking now shows on the bar too
         if self.pending_window is not None:  # ⚙ or ? was clicked while speaking
@@ -375,8 +369,8 @@ class App:
 
     # ------------------------------------------------------------ Settings: the microphone (T1.27)
     def _on_microphone(self, action: str, name: str = "") -> None:
-        if action == "list":
-            self.engine.list_microphones()
+        if action in ("list", "refresh"):
+            self.engine.list_microphones(fresh=action == "refresh")
         elif action == "choose":
             self.settings["microphone"] = name
             settings_mod.save(self.settings)
@@ -424,21 +418,13 @@ class App:
                     self._update_note = note
         settings_mod.save(self.settings)
 
-    def _show_help(self) -> None:
-        top = tk.Toplevel(self.root)
-        top.withdraw()
-        top.attributes("-topmost", True)
-        text = HELP_TEXT
-        if support.donate_enabled():
-            text += f"\n\nভালো লাগলে সাপোর্ট করতে পারেন: মাইক আইকনে ডান-ক্লিক → {support.MENU_LABEL}"
-        messagebox.showinfo(APP_TITLE, text, parent=top)
-        top.destroy()
-
     def _log_tk_error(self, exc_type, exc, tb) -> None:
         log.error("Tk callback failed", exc_info=(exc_type, exc, tb))
 
     def quit(self) -> None:
+        self.waker.stop()
         self.welcome.close()
+        self.help.close()
         self.settings_window.close()
         self.donate.close()
         self.engine.stop_test()

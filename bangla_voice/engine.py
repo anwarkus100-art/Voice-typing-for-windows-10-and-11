@@ -9,6 +9,7 @@ The microphone (T1.25): one PortAudio instance (``_AUDIO``) lives as long as the
 session only opens the microphone stream instead of scanning every sound device first. The
 stream itself is open only while the user speaks. "listening" is posted when the first audio
 really arrives; until then the panel says "চালু হচ্ছে…" and nobody is invited to speak.
+A microphone that stops delivering sound (unplugged, the laptop slept) ends the session (T1.36).
 
 Noise (T1.27): one speech model (``_DETECTOR``) tells the capture thread for every 32 ms chunk
 whether it is a human voice. It runs on this computer. Without it loudness alone decides.
@@ -26,7 +27,7 @@ Events posted (all carry the session id so stale ones can be ignored):
     ("done", sid)                      all phrases recognised; session over
 
 For the Settings window (no session):
-    ("mics", [names])                  the microphones Windows offers
+    ("mics", [names] or None)          the microphones Windows offers; None = could not look now
     ("mic_test", "level", 0.0–1.0, hearing)   while the microphone test runs
     ("mic_test", "end", verdict)       ``mic_test`` verdict, or None if it was stopped or failed
 """
@@ -42,7 +43,7 @@ from collections.abc import Callable
 
 import speech_recognition as sr
 
-from . import audio_prep, google_speech, mic_test, translator
+from . import audio_prep, google_speech, mic_test, translator, winapi
 from .segmenter import DISCARD, LIMIT, NOISY, PHRASE, SPEECH, Segmenter, Timing, rms16
 from .voice_detect import SileroDetector
 
@@ -54,6 +55,11 @@ REQUEST_TIMEOUT = 10  # seconds for one Google request
 RETRY_WAIT, RETRY_TIMEOUT = 0.5, 6  # a short hiccup of the net: ask once more (T1.28)
 TRANSLATE_TIMEOUT = 5  # seconds for one translation; on failure the Bangla is typed
 MIC_WAIT = 5.0  # seconds a new session waits for the previous one to close the microphone
+LIST_WAIT = 1.0  # seconds the microphone list waits for a session to end; then the known list stays
+# How long an open microphone may deliver nothing. PortAudio itself would wait for ever (T1.36, fix log #12).
+FIRST_SOUND_SECONDS = 10.0  # a Bluetooth headset may need a few seconds to start
+STALL_SECONDS = 3.0  # after that sound comes every 32 ms, also from a silent room
+SOUND_POLL = CHUNK / SAMPLE_RATE / 2  # look for new sound twice per chunk (16 ms), only while listening
 # A phrase with at least this much speech that Google could not understand was a real word said
 # unclearly, not noise: ask the user to say it again and don't make the microphone less sensitive.
 UNCLEAR_MIN_VOICED = 0.3
@@ -61,6 +67,7 @@ UNCLEAR_MIN_VOICED = 0.3
 # First line = the short word on the panel; the rest = detail for a Windows notification.
 MIC_ERROR = "মাইক নেই\nমাইক্রোফোন পাওয়া যায়নি। Settings → Privacy → Microphone চালু আছে কিনা দেখুন।"
 NET_ERROR = "নেট নেই\nইন্টারনেট সংযোগ নেই, বা Google সাড়া দিচ্ছে না। একটু পরে আবার চেষ্টা করুন।"
+MIC_STALLED = "মাইক চুপ\nমাইক থেকে শব্দ আসা বন্ধ হয়ে গেছে। মাইক বা হেডসেট লাগানো আছে কিনা দেখুন, তারপর আবার Ctrl + Alt চাপুন।"
 MIC_BUSY = "মাইক ব্যস্ত\nআগের শোনা এখনো বন্ধ হচ্ছে। একটু পরে আবার চেষ্টা করুন।"
 TRANSLATE_ERROR = (
     "অনুবাদ হয়নি\nইংরেজিতে অনুবাদ করা গেল না, তাই বাংলাতেই লেখা হলো। নেট দেখুন, অথবা মাইক আইকনের মেনু থেকে অনুবাদ বন্ধ করুন।"
@@ -73,17 +80,43 @@ _ids = itertools.count(1)
 _MIC_LOCK = threading.Lock()
 
 
+class MicrophoneStalled(OSError):
+    """The microphone is open, but no sound arrives any more."""
+
+
 class _MicStream:
-    """An open microphone stream with the attributes ``_listen`` reads (like speech_recognition's source)."""
+    """An open microphone stream with the attributes ``_listen`` reads (like speech_recognition's source).
+
+    ``read`` never asks PortAudio for more than is there: its own wait has no end, so an unplugged
+    microphone kept the session, Enter and the microphone lock for ever (T1.36, fix log #12).
+    """
 
     SAMPLE_RATE, SAMPLE_WIDTH, CHUNK = SAMPLE_RATE, 2, CHUNK
 
     def __init__(self, pyaudio_stream) -> None:
         self._stream = pyaudio_stream
         self.stream = self
+        self.stopped: Callable[[], bool] = lambda: False  # Esc or Enter: don't wait for more sound
+        self._heard = False
 
     def read(self, size: int) -> bytes:
-        return self._stream.read(size, exception_on_overflow=False)
+        """``size`` frames; b"" if ``stopped`` while waiting. Raises MicrophoneStalled if no sound comes."""
+        parts, last_sound = [], time.monotonic()
+        while size:
+            ready = self._stream.get_read_available()
+            if ready > 0:
+                parts.append(self._stream.read(min(ready, size), exception_on_overflow=False))
+                size -= min(ready, size)
+                last_sound, self._heard = time.monotonic(), True
+            elif ready < 0:
+                raise OSError(f"PortAudio error {ready}")
+            elif self.stopped():
+                return b""
+            elif time.monotonic() - last_sound > (STALL_SECONDS if self._heard else FIRST_SOUND_SECONDS):
+                raise MicrophoneStalled("the microphone delivers no sound")
+            else:
+                time.sleep(SOUND_POLL)
+        return b"".join(parts)
 
     def close(self) -> None:
         try:
@@ -141,14 +174,21 @@ class _Audio:
     sound device), so words said right after Ctrl + Alt were lost. Now it starts once; a session
     only opens the stream. Every call must hold ``_MIC_LOCK`` (PortAudio is not thread-safe, fix
     log #8). If opening fails (a headset was unplugged, no microphone yet), PortAudio is started
-    again once and the open retried, so a newly plugged microphone is found (risk R29).
+    again once and the open retried, so a newly plugged microphone is found (risk R29). It also starts
+    again when Windows has other microphones than before: its list of them never changes by itself (T1.37).
     """
 
     def __init__(self) -> None:
         self._pa = None
+        self._known: tuple[int, int] | None = None  # the microphones when it started
 
     def _start(self):
+        now = winapi.microphones_now()
+        if self._pa is not None and now != self._known:
+            log.info("the microphones changed (%s, was %s); restarting the sound system", now, self._known)
+            self.reset()
         if self._pa is None:
+            self._known = now
             import pyaudio  # imported here: the pure tests run without it
 
             began = time.perf_counter()
@@ -305,14 +345,16 @@ class VoiceEngine:
             self.session.cancelled.set()
 
     # ------------------------------------------------------------ Settings: which microphone, how well it hears
-    def list_microphones(self) -> None:
-        """Post ("mics", names). Asks Windows afresh, so a headset plugged in just now is in the list."""
+    def list_microphones(self, fresh: bool = False) -> None:
+        """Post ("mics", names). ``fresh`` starts the sound system again, so a headset plugged in just now is
+        in the list: only when the user wants to change the microphone, not whenever Settings opens (T1.37)."""
 
         def run() -> None:
-            names: list[str] = []
-            if _MIC_LOCK.acquire(timeout=MIC_WAIT):
+            names: list[str] | None = None
+            if _MIC_LOCK.acquire(timeout=LIST_WAIT):
                 try:
-                    _AUDIO.reset()
+                    if fresh:
+                        _AUDIO.reset()
                     names = list(_AUDIO.microphones())
                 except Exception:
                     log.exception("could not list the microphones")
@@ -333,6 +375,7 @@ class VoiceEngine:
             try:
                 if locked and not stop.is_set():
                     source = _AUDIO.open(microphone)
+                    source.stopped = stop.is_set
                     try:
                         verdict = self._run_test(source, stop)
                     finally:
@@ -353,7 +396,10 @@ class VoiceEngine:
         for i in range(round(mic_test.SECONDS * source.SAMPLE_RATE / CHUNK)):
             if stop.is_set():
                 return None
-            data = clean.process(source.stream.read(CHUNK))
+            data = source.stream.read(CHUNK)
+            if not data:  # stopped while waiting for sound
+                return None
+            data = clean.process(data)
             level = rms16(data)
             test.feed(level, voice(data))
             if i % 3 == 0:
@@ -375,13 +421,23 @@ class VoiceEngine:
                 reason = session.stop_mode
                 return
             source = _AUDIO.open(session.microphone)
+            source.stopped = lambda: session.stop_mode is not None
+            stalled = False
             try:
                 reason = self._listen(session, source, audio_q)
+            except MicrophoneStalled:
+                stalled = True
+                log.warning(
+                    "the microphone went silent %.1f s after Ctrl + Alt", time.perf_counter() - session.started_at
+                )
+                self._post(("error", session.id, MIC_STALLED))
             finally:
                 try:
                     source.close()
                 except Exception:  # a device that vanished mid-session: start PortAudio afresh next time
                     log.exception("could not close the microphone")
+                    stalled = True
+                if stalled:
                     _AUDIO.reset()
         except Exception:  # no PyAudio, no microphone, device busy…
             log.exception("microphone capture failed")
@@ -407,11 +463,16 @@ class VoiceEngine:
             if session.stop_mode == "cancel":
                 return "cancel"
             if session.stop_mode == "finish":
-                tail = seg.flush()
-                if tail:
-                    audio_q.put(Phrase(tail, rate, width, seg.last_voiced_seconds, seg.gate.noisy()))
+                self._send_tail(seg, source, audio_q)
                 return "finish"
-            data = clean.process(source.stream.read(source.CHUNK))
+            try:
+                data = source.stream.read(source.CHUNK)
+            except MicrophoneStalled:
+                self._send_tail(seg, source, audio_q)  # what was already said still gets typed
+                raise
+            if not data:  # Esc or Enter while waiting for sound
+                continue
+            data = clean.process(data)
             if not heard:
                 heard = True
                 self._post(("state", session.id, "listening"))
@@ -438,6 +499,14 @@ class VoiceEngine:
                 self._post(("level", session.id, min(1.0, level / 3000.0)))
             if seg.finished:
                 return "timeout"
+
+    @staticmethod
+    def _send_tail(seg: Segmenter, source, audio_q: queue.Queue[sr.AudioData | None]) -> None:
+        """The phrase that was still being said goes to Google too."""
+        tail = seg.flush()
+        if tail:
+            noisy = seg.gate.noisy()
+            audio_q.put(Phrase(tail, source.SAMPLE_RATE, source.SAMPLE_WIDTH, seg.last_voiced_seconds, noisy))
 
     def _recognise(self, session: Session, audio_q: queue.Queue[sr.AudioData | None]) -> None:
         failed = False

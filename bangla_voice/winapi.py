@@ -510,6 +510,18 @@ def clipboard_is_private() -> bool:
 _mutex = None
 
 
+def microphones_now() -> tuple[int, int]:
+    """How many microphones Windows has and which one is its own choice. Costs nothing: no device is opened."""
+    if not IS_WINDOWS:
+        return 0, -1
+    winmm = ctypes.WinDLL("winmm")
+    mapper, preferred_get = wintypes.HANDLE(0xFFFFFFFF), 0x2015  # WAVE_MAPPER, DRVM_MAPPER_PREFERRED_GET
+    winmm.waveInMessage.argtypes = [wintypes.HANDLE, wintypes.UINT, ctypes.c_void_p, ctypes.c_void_p]
+    chosen, flags = wintypes.DWORD(0xFFFFFFFF), wintypes.DWORD()
+    winmm.waveInMessage(mapper, preferred_get, ctypes.byref(chosen), ctypes.byref(flags))
+    return winmm.waveInGetNumDevs(), ctypes.c_int32(chosen.value).value
+
+
 def acquire_single_instance(name: str) -> bool:
     """False if another copy of the app is already running."""
     global _mutex

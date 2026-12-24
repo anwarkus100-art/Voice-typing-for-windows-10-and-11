@@ -2,7 +2,8 @@
 
 Injects one deliberate bug at a time into a copy of the code, runs pytest there and expects RED.
 Fails if any bug goes unnoticed. Each processor works on its own copy, so the real files are never
-touched and the check stays quick. Run: python tools/mutation_check.py
+touched and the check stays quick. Run: python tools/mutation_check.py [words]
+With words, only the bugs whose name holds one of them (while working on them; CI always runs all).
 """
 
 import os
@@ -88,8 +89,8 @@ MUTATIONS = [
     (
         "every click drags the panel (T1.09)",
         "bangla_voice/panel_layout.py",
-        "return max(abs(dx), abs(dy)) >= threshold",
-        "return max(abs(dx), abs(dy)) >= 0",
+        "(BUTTON_DRAG_THRESHOLD if on_button else DRAG_THRESHOLD) * scale",
+        "0",
     ),
     (
         "mistyped bKash number shown to users (ADR-008)",
@@ -202,8 +203,8 @@ MUTATIONS = [
     (
         "the microphone hears hum and rumble again: no voice filter (T1.19)",
         "bangla_voice/engine.py",
-        "data = clean.process(source.stream.read(source.CHUNK))",
-        "data = source.stream.read(source.CHUNK)",
+        "            data = clean.process(data)\n            if not heard:",
+        "            if not heard:",
     ),
     (
         "a clear word Google missed makes the mic less sensitive, no 'আবার বলুন' (T1.19)",
@@ -440,6 +441,84 @@ MUTATIONS = [
         "if self.gate.own_level < WEAK_VOICE:",
         "if False:",
     ),
+    (
+        "a microphone that stops delivering sound hangs the session (T1.36, fix log #12)",
+        "bangla_voice/engine.py",
+        "            elif time.monotonic() - last_sound > (STALL_SECONDS if self._heard else FIRST_SOUND_SECONDS):",
+        "            elif False:",
+    ),
+    (
+        "asking PortAudio for more sound than it has (T1.36)",
+        "bangla_voice/engine.py",
+        "parts.append(self._stream.read(min(ready, size), exception_on_overflow=False))",
+        "parts.append(self._stream.read(size, exception_on_overflow=False))",
+    ),
+    (
+        "words said before the microphone went silent are lost (T1.36)",
+        "bangla_voice/engine.py",
+        "                self._send_tail(seg, source, audio_q)  # what was already said still gets typed\n",
+        "",
+    ),
+    (
+        "Esc and Enter wait for a silent microphone (T1.36)",
+        "bangla_voice/engine.py",
+        "            elif self.stopped():",
+        "            elif False:",
+    ),
+    (
+        "opening Settings restarts the sound system (T1.37)",
+        "bangla_voice/engine.py",
+        "                    if fresh:\n",
+        "                    if True:\n",
+    ),
+    (
+        "a microphone plugged in meanwhile is not noticed (T1.37)",
+        "bangla_voice/engine.py",
+        "if self._pa is not None and now != self._known:",
+        "if False:",
+    ),
+    (
+        "the microphone library talks to the sound drivers (T1.37)",
+        "tools/build_pyaudio.py",
+        '"PA_USE_WDMKS": "OFF"',
+        '"PA_USE_WDMKS": "ON"',
+    ),
+    (
+        "an event that comes while the window is being woken is forgotten (T1.38)",
+        "bangla_voice/wake.py",
+        "                self._wake()\n",
+        "                self._wake()\n                self._events.arrived.clear()\n",
+    ),
+    (
+        "events before the window is ready are dropped (T1.38)",
+        "bangla_voice/wake.py",
+        "                self._events.arrived.set()\n            except Exception",
+        "            except Exception",
+    ),
+    (
+        "a slightly shaky click on › is lost (T1.34, fix log #13)",
+        "bangla_voice/panel_layout.py",
+        "BUTTON_DRAG_THRESHOLD = 12",
+        "BUTTON_DRAG_THRESHOLD = 4",
+    ),
+    (
+        "a double click opens the row and closes it again (T1.34)",
+        "bangla_voice/panel_layout.py",
+        "return name == last and seconds < DOUBLE_CLICK_SECONDS",
+        "return False",
+    ),
+    (
+        "the help promises a sign that is not typed (T1.35)",
+        "bangla_voice/about.py",
+        '("বিস্ময়সূচক", "!"),',
+        '("বিস্ময়সূচক", "‼"),',
+    ),
+    (
+        "the dot after BD is back (T1.33)",
+        "bangla_voice/about.py",
+        'COMPANY = "A&R Solution BD"',
+        'COMPANY = "A&R Solution BD."',
+    ),
 ]
 
 
@@ -466,6 +545,8 @@ def run_one(name: str, rel: str, old: str, new: str, copies: "queue.Queue[pathli
 
 
 def main() -> int:
+    words = sys.argv[1:]
+    bugs = [bug for bug in MUTATIONS if not words or any(word in bug[0] for word in words)]
     workers = min(os.cpu_count() or 1, 8)
     with tempfile.TemporaryDirectory() as folder:
         copies: queue.Queue[pathlib.Path] = queue.Queue()
@@ -487,11 +568,11 @@ def main() -> int:
             return 1
         with ThreadPoolExecutor(workers) as pool:
             results = []
-            for line, caught in pool.map(lambda bug: run_one(*bug, copies), MUTATIONS):
+            for line, caught in pool.map(lambda bug: run_one(*bug, copies), bugs):
                 print(line, flush=True)
                 results.append(caught)
-    print(f"\n{sum(results)}/{len(MUTATIONS)} deliberate bugs caught by the tests.")
-    return 0 if all(results) else 1
+    print(f"\n{sum(results)}/{len(bugs)} deliberate bugs caught by the tests.")
+    return 0 if results and all(results) else 1
 
 
 if __name__ == "__main__":

@@ -23,6 +23,7 @@ from __future__ import annotations
 import faulthandler
 import gc
 import queue
+import subprocess
 import sys
 import threading
 import time
@@ -94,6 +95,7 @@ def _click(panel, name: str, on_row: bool | None = None) -> None:
     canvas = panel.drawer if on_row else panel.bar
     left, top, width, height = panel._spots[canvas][name]
     middle = (left + width // 2, top + height // 2)
+    panel._last_click = (None, 0.0)  # these clicks come one after the other, not as double clicks
     panel._on_press(_Event(500, 500, canvas, middle))
     panel._on_release(_Event(500, 500, canvas, middle))
 
@@ -301,6 +303,25 @@ def _panel():
     assert not panel.expanded and winapi.window_rect(panel._hwnd) == (left, top, right, bottom)
     assert "close" in panel._spots[panel.bar] and not panel.drawer.winfo_ismapped(), "✕ did not come back"
 
+    # T1.34 (fix log #13): the finger slides a few pixels while it presses: › still opens at the first click, and the
+    # panel stays where it is. A double click opens the row, too, instead of opening and closing it.
+    calls.clear()
+    x, y, width, height = panel._spots[panel.bar]["arrow"]
+    slide = panel._px(8)
+    panel._last_click = (None, 0.0)
+    panel._on_press(_Event(500, 500, panel.bar, (x + width // 2, y + height // 2)))
+    panel._on_motion(_Event(500 + slide, 500 - slide, panel.bar, (x + width // 2 + slide, y + height // 2 - slide)))
+    panel._on_release(_Event(500 + slide, 500 - slide, panel.bar, (x + width // 2 + slide, y + height // 2 - slide)))
+    root.update()
+    assert calls == [("drawer", True)] and panel.expanded, calls
+    assert winapi.window_rect(panel._hwnd) == opened, "the panel moved"
+    panel._on_press(_Event(500, 500, panel.bar, (x + 3, 2)))  # the second half of a double click, near the bar's edge
+    panel._on_release(_Event(500, 500, panel.bar, (x + 3, 2)))
+    assert panel.expanded and calls == [("drawer", True)], calls
+    _click(panel, "arrow")  # a new click closes it
+    root.update()
+    assert not panel.expanded and calls == [("drawer", True), ("drawer", False)], calls
+
     # Near the top of the screen the row opens below the bar instead (never off-screen).
     area = winapi.work_area()
     panel.hide()
@@ -371,6 +392,72 @@ def _hook():
     finally:
         winapi.is_key_down = real_is_key_down
         hook.stop()
+
+
+@check("the microphone library uses Windows' ordinary sound system only, never the drivers")
+def _no_driver_access():
+    import pyaudio
+
+    from bangla_voice import winapi
+
+    print("      microphones now (how many, Windows' choice):", winapi.microphones_now())
+    pa = pyaudio.PyAudio()
+    try:
+        ways = [pa.get_host_api_info_by_index(i)["name"] for i in range(pa.get_host_api_count())]
+    finally:
+        pa.terminate()
+    print("      PortAudio's ways to the microphone:", ways)
+    assert ways in ([], ["MME"]), ways  # [] on a machine without any sound device
+    subprocess.run([sys.executable, "tools/build_pyaudio.py", "--check"], check=True)  # noqa: S603
+
+
+@check("the app rests while nothing happens and wakes up at once for an event")
+def _rest_and_wake():
+    from bangla_voice import app as app_mod
+
+    app_mod.TICK_MS = 60_000  # without the safety net: only the waker may bring the events
+    app = app_mod.App()
+    app.welcome.show = lambda: None
+    waits, drains = [], []
+    real_dispatch, real_drain = app._dispatch, app._drain
+
+    def dispatch(event):
+        if event[0] == "ping":
+            waits.append(time.perf_counter() - event[1])
+        else:
+            real_dispatch(event)
+
+    def drain():
+        drains.append(1)
+        real_drain()
+
+    app._dispatch, app._drain = dispatch, drain
+
+    def work():
+        time.sleep(1.5)
+        drains.clear()
+        time.sleep(1.5)
+        resting = len(drains)  # nothing happened: nothing ran
+        for _ in range(20):
+            app.events.put(("ping", time.perf_counter()))
+            time.sleep(0.05)
+        # A window in front of the user (help) must not stop the events, as Windows' message box did.
+        app.events.put(("ui", "help"))
+        time.sleep(1)
+        app.events.put(("ping", time.perf_counter()))
+        time.sleep(0.3)
+        result.append((resting, app.help.is_open()))
+        app.events.put(("tray", "quit"))
+
+    result: list[tuple] = []
+    threading.Thread(target=work, daemon=True).start()
+    app.waker.start()
+    app.root.after(0, app._tick)
+    app.root.after(20_000, app.root.destroy)  # never hang CI
+    app.root.mainloop()
+    print(f"      drains while resting, help open: {result}; slowest event {max(waits, default=9) * 1000:.0f} ms")
+    assert result == [(0, True)], result
+    assert len(waits) == 21 and max(waits) < 0.5, waits
 
 
 @check("session without a usable microphone ends cleanly")
@@ -480,7 +567,7 @@ def _panel_stays():
         print("      settings shows:", texts[:4], [t for t in texts if "Solution" in t or "ভার্সন" in t])
         # T1.24: the shortcut is the very first thing in Settings.
         assert texts[0] == about.SHORTCUT_LABEL and texts[1:4] == ["Ctrl", "+", "Alt"], texts[:4]
-        # T1.26: the very last line is "Developed by A&R Solution BD."; the name is the link, no address written.
+        # T1.26: the very last line is "Developed by A&R Solution BD"; the name is the link, no address written.
         assert texts[-2].strip() == about.DEVELOPED_BY and texts[-1] == about.COMPANY, texts[-2:]
         assert not any("arsolutionbd.com" in t for t in texts), "the address is written out"
         import webbrowser
@@ -566,6 +653,28 @@ def _panel_stays():
             app.settings[key] = ""
         __import__("bangla_voice.settings").settings.save(app.settings)
         print("      step: update news told once, shown in Settings")
+
+        # T1.35: "?" opens our own window, in the colours of Settings. Ctrl + Alt works while it is open: it closes
+        # and the user speaks (until 1.5.0 Windows' message box kept the shortcut dead).
+        app._dispatch(("ui", "help"))
+        app.root.update()
+        shown = app.help.texts()
+        print("      help shows:", shown[:3], "…", shown[-2:])
+        assert app.help.is_open() and shown[0] == about.HELP_HEADING and about.CLOSE_WORD in shown, shown
+        rect = winapi.window_rect(int(app.help.top.wm_frame(), 16))
+        print(f"      help at {rect} on {area}")
+        assert rect[1] >= area[1] and rect[3] <= area[3], (rect, area)
+        app._dispatch(("tray", "help", None))  # from the tray: the same window
+        assert sum(1 for w in app.root.winfo_children() if w.winfo_class() == "Toplevel") == 1
+        app.help.top.event_generate("<Escape>")
+        app.root.update()
+        assert not app.help.is_open(), "Esc did not close the help window"
+        app._dispatch(("ui", "help"))
+        app.root.update()
+        app._dispatch(("hotkey", "chord"))
+        assert not app.help.is_open() and app.session is not None, "Ctrl + Alt did not work with the help open"
+        _run_app_until(app, lambda: app.session is None)
+        print("      step: help window")
 
         # ⚙ while speaking: finish first (focus stays in the user's app), open when the session ends.
         app._start_session()

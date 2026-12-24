@@ -27,6 +27,7 @@ Only the Tk thread may call this class.
 from __future__ import annotations
 
 import os
+import time
 import tkinter as tk
 import tkinter.font as tkfont
 from collections.abc import Callable
@@ -88,6 +89,8 @@ class Panel:
         self._hwnd = 0
         self._x = self._y = 0
         self._press: tuple[int, int, int, int] | None = None  # pointer x, y and window x, y at press
+        self._pressed: str | None = None  # the button under the mouse at press
+        self._last_click: tuple[str | None, float] = (None, 0.0)  # which button, and when
         self._dragging = False
         self._light: bool | None = None  # the Windows app theme the panel was last painted for
         self._palette = layout.DARK
@@ -405,6 +408,7 @@ class Panel:
     def _on_press(self, event: tk.Event) -> None:
         self.tooltip.hide()
         self._press = (event.x_root, event.y_root, self._x, self._y)
+        self._pressed = layout.spot_at(self._spots.get(event.widget, {}), event.x, event.y)
         self._dragging = False
 
     def _on_motion(self, event: tk.Event) -> None:
@@ -412,7 +416,7 @@ class Panel:
             return
         px, py, wx, wy = self._press
         dx, dy = event.x_root - px, event.y_root - py
-        if self._dragging or layout.is_drag(dx, dy):
+        if self._dragging or layout.is_drag(dx, dy, self._pressed is not None, self._px(100) / 100):
             self._dragging = True
             self._move(wx + dx, wy + dy)
 
@@ -425,9 +429,11 @@ class Panel:
             self.saved_pos = self._bar_pos()
             self.on_moved(*self.saved_pos)
             return
-        spots = self._spots.get(event.widget)
-        name = layout.spot_at(spots, event.x, event.y) if spots else None
-        if name is not None:  # released without dragging: a click on whatever is under the mouse
+        # Released without dragging: a click on the button where the press began, also when the finger slid
+        # to its edge meanwhile (T1.34, fix log #13).
+        name, now = self._pressed, time.monotonic()
+        last, self._last_click = self._last_click, (name, now)
+        if name is not None and not layout.is_second_of_double_click(last[0], name, now - last[1]):
             self._clicks[name]()
 
     # ------------------------------------------------------------ public API

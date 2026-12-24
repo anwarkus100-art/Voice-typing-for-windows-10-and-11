@@ -9,8 +9,8 @@ from urllib.parse import urlsplit
 
 from . import APP_NAME, APP_NAME_EN, APP_TAGLINE, __version__
 
-# Owner: "এ এন্ড আর সলিউশন বিডি … বিডির পাশে একটা ডট চিহ্ন থাকবে".
-COMPANY = "A&R Solution BD."
+# No dot at the end (owner, 2026-12-22, T1.33, ADR-023).
+COMPANY = "A&R Solution BD"
 
 # The owner's website (owner, 2026-12-13, ADR-015). An empty value hides the link line.
 # Only https:// addresses are ever shown or opened.
@@ -40,6 +40,25 @@ WELCOME_LINES = (
     "অ্যাপটা টাস্কবারের ডান কোণে (মাইক আইকন) চুপচাপ চলে। না দেখলে সেখানে ^ চিহ্নে ক্লিক করুন।",
 )
 WELCOME_OK = "বুঝেছি"
+
+# The "?" window (owner, T1.35): option 1 of docs/mockups/T1.35-help.png, as few words as possible.
+CLOSE_WORD = "বন্ধ করুন"
+HELP_TITLE = f"{APP_NAME} — সাহায্য"
+HELP_HEADING = "কিভাবে ব্যবহার করবেন"
+HELP_STEPS = ("লেখার জায়গায়\nক্লিক করুন", "একসাথে\nচাপুন", "“শুনছি…” এলে\nবাংলায় বলুন")
+HELP_SIGNS_LABEL = "মুখে বলুন, চিহ্ন বসবে"
+HELP_SIGNS = (
+    ("দাঁড়ি", "।"),
+    ("কমা", ","),
+    ("প্রশ্নবোধক", "?"),
+    ("বিস্ময়সূচক", "!"),
+    ("নতুন লাইন", "↵"),
+    ("নতুন প্যারা", "¶"),
+)
+HELP_END_LABEL = "শেষ করা"
+HELP_END = (("চুপ থাকলে নিজেই থামে", "৪ সেকেন্ড"), ("এখনই শেষ", "Enter"), ("বাতিল", "Esc"))
+HELP_TIP = "শব্দ বেশি হলে মাইকের কাছে বলুন, বা ⚙ → মাইক পরীক্ষা"
+HELP_NET = "ইন্টারনেট লাগবে"
 
 
 def is_valid_website(url: str) -> bool:

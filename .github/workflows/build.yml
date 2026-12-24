@@ -29,6 +29,8 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
+      - name: Build the microphone library without access to sound drivers (T1.37, ADR-025)
+        run: python tools/build_pyaudio.py
       - name: Install dependencies
         run: python -m pip install -r requirements-dev.txt
 
@@ -126,6 +128,11 @@ jobs:
           $hits = python -m PyInstaller.utils.cliutils.archive_viewer --list --recursive dist\Baklipi.exe | Select-String -Pattern "flac"
           if ($hits) { $hits; throw "flac found inside the exe" }
           "No FLAC program inside the exe."
+
+      - name: The microphone library inside the exe does not talk to sound drivers (T1.37)
+        run: |
+          python tools/build_pyaudio.py --check
+          python tools/build_pyaudio.py --check dist/Baklipi.exe
 
       - uses: actions/upload-artifact@v6
         with:

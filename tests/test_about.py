@@ -3,11 +3,13 @@
 import pytest
 
 from bangla_voice import __version__, about
+from bangla_voice.segmenter import Timing
+from bangla_voice.text_processing import process_transcript, to_bangla_digits
 
 
 def test_company_name_is_exactly_what_the_owner_asked_for():
     # Owner: "এ এন্ড আর সলিউশন বিডি … বিডির পাশে একটা ডট চিহ্ন থাকবে"
-    assert about.COMPANY == "A&R Solution BD."
+    assert about.COMPANY == "A&R Solution BD"
     # Owner (T1.26, ADR-019): the last line of Settings; the name itself is the link, no address written out.
     assert about.DEVELOPED_BY == "Developed by"
 
@@ -81,3 +83,27 @@ def test_the_shortcut_is_taught_with_the_real_keys():
 def test_privacy_line_mentions_the_update_check():
     # The address itself is not written out in Settings any more (owner, T1.26): "our website".
     assert "আমাদের ওয়েবসাইট" in about.PRIVACY and "৭ দিনে একবার" in about.PRIVACY
+
+
+# ---------- T1.35: the "?" window ----------
+def test_every_sign_in_the_help_really_works_when_spoken():
+    for spoken, shown in about.HELP_SIGNS:
+        typed = {"↵": "\n", "¶": "\n\n"}.get(shown, shown)
+        text = process_transcript(f"আমি {spoken}", "bn-BD")
+        assert text.strip(" ").endswith(typed), (spoken, text)
+
+
+def test_the_help_says_how_long_the_app_really_waits():
+    words, how = about.HELP_END[0]
+    assert how == f"{to_bangla_digits(str(round(Timing().silence_timeout)))} সেকেন্ড"
+    assert [how for _words, how in about.HELP_END[1:]] == ["Enter", "Esc"]
+
+
+def test_the_help_has_few_words():
+    # Owner: "অল্প লেখা দাও … এত লেখাপড়ার সময় করে মানুষের"
+    parts = [about.HELP_HEADING, *about.HELP_STEPS, about.HELP_SIGNS_LABEL, about.HELP_END_LABEL, about.HELP_TIP]
+    parts += (
+        [spoken for spoken, _sign in about.HELP_SIGNS] + [words for words, _how in about.HELP_END] + [about.HELP_NET]
+    )
+    assert sum(len(part.split()) for part in parts) <= 50
+    assert max(len(line) for step in about.HELP_STEPS for line in step.split("\n")) <= 15  # fits its card

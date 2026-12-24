@@ -1,5 +1,6 @@
 # Exact versions (T1.31): the exe that was tested is the exe that is built. Upgrade one at a time.
 SpeechRecognition==3.18.0
+# In CI tools/build_pyaudio.py builds this same version first, without access to sound drivers (T1.37).
 PyAudio==0.2.14
 pyperclip==1.11.0
 pystray==0.19.5

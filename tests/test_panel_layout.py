@@ -42,6 +42,25 @@ def test_click_versus_drag():
     assert pl.is_drag(0, -10)
 
 
+def test_a_click_on_a_button_may_shake_more():
+    # Owner (T1.34): › opened only at the 2nd or 3rd click. On a touchpad the finger slides a few pixels while it
+    # presses; 4 pixels already counted as dragging the panel, and the click was lost (fix log #13).
+    for dx, dy in ((4, 0), (6, 3), (-8, 5), (0, 11)):
+        assert not pl.is_drag(dx, dy, on_button=True), (dx, dy)
+    assert pl.is_drag(12, 0, on_button=True)  # the panel can still be dragged by a button
+    # On a 150 % display the same finger movement is 1.5 times as many pixels.
+    assert not pl.is_drag(16, 0, on_button=True, scale=1.5) and pl.is_drag(18, 0, on_button=True, scale=1.5)
+    assert not pl.is_drag(5, 0, scale=1.5) and pl.is_drag(6, 0, scale=1.5)
+
+
+def test_a_double_click_counts_once():
+    # People double-click out of habit: the row opened and closed again at once, as if nothing had happened.
+    assert pl.is_second_of_double_click("arrow", "arrow", 0.2)
+    assert not pl.is_second_of_double_click("arrow", "arrow", 0.6)  # a real second click closes the row
+    assert not pl.is_second_of_double_click("arrow", "settings", 0.2)  # › and then ⚙ quickly
+    assert not pl.is_second_of_double_click(None, "arrow", 0.0)
+
+
 def test_level_steps():
     assert pl.level_step(0.0) == 0
     assert pl.level_step(1.0) == pl.LEVEL_STEPS
@@ -270,6 +289,16 @@ def test_a_click_lands_on_the_button_under_the_mouse():
         left, top, width, height = spots[name]
         assert pl.spot_at(spots, left + width // 2, top + height // 2) is None
     assert pl.spot_at(spots, 0, 0) is None
+
+
+def test_the_whole_height_of_the_bar_belongs_to_the_button():
+    # T1.34: a click just above or below › did nothing; now everything over and under it is ›.
+    spots = pl.bar_spots(round)
+    for name in ("mic", "arrow", "close"):
+        middle = spots[name][0] + spots[name][2] // 2
+        assert pl.spot_at(spots, middle, 0) == name and pl.spot_at(spots, middle, pl.HEIGHT - 1) == name
+    row = pl.row_spots(round, 80)
+    assert pl.spot_at(row, row["help"][0] + 3, 0) == "help"
 
 
 def test_loud_room_word_is_short():

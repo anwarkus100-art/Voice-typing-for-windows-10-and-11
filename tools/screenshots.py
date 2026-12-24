@@ -1,4 +1,4 @@
-"""Pictures of the real panel and Settings window on Windows, for the owner to look at (T1.26).
+"""Pictures of the real panel, Settings and help windows on Windows, for the owner to look at (T1.26).
 
 CI runs this and keeps the pictures as the artifact "screenshots". It checks nothing: what must be
 right is checked in windows_smoke_test.py. Run: python tools/screenshots.py [folder]
@@ -15,6 +15,7 @@ sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace")
 from PIL import ImageGrab
 
 from bangla_voice import panel_layout, settings, support, winapi
+from bangla_voice.help_window import HelpWindow
 from bangla_voice.panel import Panel
 from bangla_voice.settings_window import SettingsWindow
 
@@ -92,6 +93,13 @@ def main() -> None:
             shot(root, box_w, f"{name}-bottom")
             window.testing = False
             window.close()
+        support.BKASH_NUMBER = ""
+        guide = HelpWindow(root)
+        guide.show()
+        settle(root)
+        left, top = guide.top.winfo_rootx(), guide.top.winfo_rooty()
+        shot(root, (left, top, left + guide.top.winfo_width(), top + guide.top.winfo_height()), f"help-{theme}")
+        guide.close()
         root.destroy()
 
 

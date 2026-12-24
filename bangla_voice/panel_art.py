@@ -122,11 +122,20 @@ def pill(width: int, height: int, radius: int, background: Image.Image | str, fi
     return on(background, rounded(width, height, radius, fill))
 
 
-def key_cap(width: int, height: int, radius: int, fill: str, shade: str, depth: int) -> Image.Image:
-    """A keyboard key: ``fill`` with a darker lower edge (RGBA)."""
+def key_cap(width: int, height: int, radius: int, fill: str, shade: str, depth: int, rim: int = 0) -> Image.Image:
+    """A keyboard key: ``fill`` with a darker lower edge, and a thin ``rim`` all around for a light key (RGBA)."""
     img = rounded(width, height, radius, shade)
-    img.alpha_composite(rounded(width, height - depth, radius, fill))
+    img.alpha_composite(rounded(width - 2 * rim, height - depth - rim, max(0, radius - rim), fill), (rim, rim))
     return img
+
+
+def pointer(size: int, fill: str) -> Image.Image:
+    """The mouse pointer, for "click where you want to write" (RGBA)."""
+    s = size * SUPERSAMPLE
+    img = Image.new("RGBA", (s, s), (*_rgb(fill), 0))
+    outline = ((6, 3), (18, 13), (11.8, 13), (15.2, 20), (12.4, 21.3), (9.1, 14.3), (6, 18))
+    ImageDraw.Draw(img).polygon([(x * s / 24, y * s / 24) for x, y in outline], fill=fill)
+    return img.resize((size, size), Image.LANCZOS)
 
 
 def toggle(width: int, height: int, is_on: bool, fill: str, knob: str) -> Image.Image:

@@ -348,8 +348,20 @@ class _FakePyAudio:
 
 
 class _FakePyStream:
+    """PyAudio's stream: ``ready`` frames can be read now; asking for more would block for ever (fix log #12)."""
+
+    def __init__(self, ready=(10**9,)):
+        self.ready, self.closed = list(ready), False
+
+    def get_read_available(self):
+        return self.ready[0] if self.ready else 0
+
     def read(self, size, exception_on_overflow=True):
         assert exception_on_overflow is False  # a busy laptop must not end the session with an overflow
+        assert size <= self.get_read_available(), "this read would never return"
+        self.ready[0] -= size
+        if not self.ready[0]:
+            self.ready.pop(0)
         return bytes(2 * size)
 
     def is_stopped(self):
@@ -359,7 +371,7 @@ class _FakePyStream:
         pass
 
     def close(self):
-        pass
+        self.closed = True
 
 
 def _fake_pyaudio(monkeypatch):
@@ -598,3 +610,140 @@ def test_speaking_stops_a_running_microphone_test(monkeypatch):
 class _TestSource(_ScriptedSource):
     def close(self):
         pass
+
+
+# ---------- T1.36: a microphone that stops delivering sound (fix log #12) ----------
+@pytest.fixture
+def _impatient(monkeypatch):
+    monkeypatch.setattr(engine, "FIRST_SOUND_SECONDS", 0.4)  # 10 s and 3 s for real
+    monkeypatch.setattr(engine, "STALL_SECONDS", 0.15)
+
+
+def _stalling_mic(monkeypatch, ready):
+    streams = []
+
+    def open_it(name=""):
+        streams.append(_FakePyStream(ready))
+        return engine._MicStream(streams[-1])
+
+    monkeypatch.setattr(engine._AUDIO, "open", open_it)
+    return streams
+
+
+def test_a_chunk_is_put_together_from_whatever_windows_has_ready():
+    # Never ask PortAudio for more than it has: its own wait has no end.
+    stream = _FakePyStream([200, 200, 112, 512])
+    mic = engine._MicStream(stream)
+    assert mic.read(512) == bytes(1024) and mic.read(512) == bytes(1024)
+    assert stream.ready == []
+
+
+def test_a_microphone_that_goes_silent_ends_the_session_and_is_closed(monkeypatch, _impatient):
+    # Unplugged, or the laptop slept: PortAudio waits for ever. The panel said "শুনছি…" for ever, Enter
+    # did nothing, and every later session said "মাইক ব্যস্ত" until the app was restarted.
+    streams = _stalling_mic(monkeypatch, [512] * 20)
+    events = queue.Queue()
+    eng = engine.VoiceEngine(events.put)
+    session = eng.start("bn-BD", Timing())
+    seen = _wait_for(events, ("done", session.id))
+    assert ("error", session.id, engine.MIC_STALLED) in seen
+    assert ("capture_end", session.id, "error") in seen
+    assert streams[0].closed and not engine._MIC_LOCK.locked() and engine._AUDIO._pa is None
+    second = eng.start("bn-BD", Timing())  # the next one has the microphone at once
+    seen = _wait_for(events, ("state", second.id))
+    assert not [e for e in seen if e[0] == "error"]
+    eng.cancel()
+    _wait_for(events, ("done", second.id))
+
+
+def test_words_said_before_the_microphone_went_silent_are_not_lost(monkeypatch, _impatient):
+    heard = []
+    monkeypatch.setattr(engine.google_speech, "recognize", lambda audio, *_: heard.append(audio) or "আমি")
+    monkeypatch.setattr(engine._DETECTOR, "_model", None)
+
+    class Talking(_ScriptedSource):
+        def read(self, size):
+            if not self.chunks:
+                raise engine.MicrophoneStalled("no sound")
+            return super().read(size)
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(engine._AUDIO, "open", lambda name="": Talking([(0.5, 0), (1.0, 6000)]))
+    events = queue.Queue()
+    session = engine.VoiceEngine(events.put).start("bn-BD", Timing())
+    seen = _wait_for(events, ("done", session.id))
+    assert len(heard) == 1 and ("text", session.id, "আমি") in seen
+
+
+def test_a_slow_microphone_gets_longer_for_its_first_sound(monkeypatch, _impatient):
+    # A Bluetooth headset may need a few seconds to start; that is not a microphone that went silent.
+    stream = _FakePyStream([512] * 3)
+    mic, began = engine._MicStream(stream), time.monotonic()
+    real = stream.get_read_available
+    stream.get_read_available = lambda: 0 if time.monotonic() - began < 0.25 else real()
+    assert mic.read(512) == bytes(1024)
+    mic.read(512), mic.read(512)
+    began_waiting = time.monotonic()
+    with pytest.raises(engine.MicrophoneStalled):
+        mic.read(512)
+    assert time.monotonic() - began_waiting < 0.35  # after the first sound it is noticed sooner
+
+
+def test_esc_and_enter_work_at_once_while_the_microphone_is_silent(monkeypatch):
+    # With the real, long limits: the session must not wait for them.
+    for stop, reason in (("cancel", "cancel"), ("finish", "finish")):
+        streams = _stalling_mic(monkeypatch, [])
+        events = queue.Queue()
+        eng = engine.VoiceEngine(events.put)
+        session = eng.start("bn-BD", Timing())
+        time.sleep(0.05)
+        began = time.monotonic()
+        getattr(eng, stop)()
+        seen = _wait_for(events, ("done", session.id))
+        assert time.monotonic() - began < 1, "waited for the microphone"
+        assert ("capture_end", session.id, reason) in seen and streams[0].closed
+
+
+def test_the_microphone_test_ends_when_no_sound_comes(monkeypatch, _impatient):
+    streams = _stalling_mic(monkeypatch, [512] * 5)
+    events = queue.Queue()
+    engine.VoiceEngine(events.put).test_microphone()
+    seen = _wait_for(events, ("mic_test", "end"))
+    assert seen[-1][2] == engine.mic_test.SILENT and streams[0].closed
+    assert not engine._MIC_LOCK.locked()
+
+
+# ---------- T1.37: Settings does not restart the sound system ----------
+def test_opening_settings_does_not_restart_the_sound_system(monkeypatch):
+    audio = _fake_pyaudio(monkeypatch)
+    monkeypatch.setattr(__import__("pyaudio"), "PyAudio", _ManyMics)
+    monkeypatch.setattr(engine, "_AUDIO", audio)
+    events = queue.Queue()
+    eng = engine.VoiceEngine(events.put)
+    audio.warm()
+    for fresh, starts in ((False, 1), (False, 1), (True, 2)):  # only "বদলান" looks for new microphones
+        eng.list_microphones(fresh)
+        assert "Headset (USB)" in events.get(timeout=5)[1]
+        assert _FakePyAudio.started == starts, fresh
+
+
+def test_the_microphone_list_is_kept_when_the_microphone_is_in_use(monkeypatch):
+    monkeypatch.setattr(engine, "LIST_WAIT", 0.05)
+    events = queue.Queue()
+    with engine._MIC_LOCK:  # a session is running
+        engine.VoiceEngine(events.put).list_microphones(True)
+        assert events.get(timeout=5) == ("mics", None)  # None = no news, not "there are no microphones"
+
+
+def test_a_microphone_plugged_in_meanwhile_is_noticed(monkeypatch):
+    # PortAudio's list is from when it started: a new headset shifts the numbers in it, so the wrong microphone
+    # could open. Settings no longer starts it afresh, so every session looks whether anything changed.
+    audio = _fake_pyaudio(monkeypatch)
+    now = [(1, 0)]
+    monkeypatch.setattr(engine.winapi, "microphones_now", lambda: now[0])
+    for change, starts in (((1, 0), 1), ((1, 0), 1), ((2, 0), 2), ((2, 1), 3), ((2, 1), 3)):
+        now[0] = change  # how many there are, and which one Windows uses
+        audio.open().close()
+        assert _FakePyAudio.started == starts, change

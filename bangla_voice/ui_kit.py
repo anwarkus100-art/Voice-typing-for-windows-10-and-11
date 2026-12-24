@@ -7,6 +7,7 @@ that can be clicked also works from the keyboard (Tab, then Space or Enter). Onl
 
 from __future__ import annotations
 
+import gc
 import sys
 import tkinter as tk
 import tkinter.font as tkfont
@@ -15,7 +16,7 @@ from collections.abc import Callable
 from PIL import Image, ImageTk
 
 from . import panel_art, winapi
-from .look import KEY_SHADE, ON, Look, segment_at
+from .look import KEY_SHADE, ON, Look, segment_at, view_height
 from .panel_layout import Palette, glyph_color, mix
 
 FONT = "Nirmala UI" if sys.platform == "win32" else "TkDefaultFont"
@@ -35,6 +36,12 @@ def texts(widget: tk.Misc) -> list[str]:
     for child in widget.winfo_children():
         found += texts(child)
     return [text for text in found if text]
+
+
+def free_pictures(root: tk.Misc) -> None:
+    """After a window closed: let Python throw its pictures away now, on this (Tk) thread. Otherwise that
+    happens at any time in any thread, also in the keyboard hook, which must never wait for Tk (T1.38)."""
+    root.after_idle(gc.collect)
 
 
 class Tooltip:
@@ -172,6 +179,20 @@ class Kit:
         label.bind("<Enter>", lambda _e: paint(str(label.cget("text")), bright))
         label.bind("<Leave>", lambda _e: paint(str(label.cget("text")), fill))
         return label
+
+    def key(self, parent: tk.Misc, name: str) -> tk.Label:
+        """A light keyboard key with ``name`` on it, e.g. [Enter]."""
+        look, font, background = self.look, self.font(9, "bold"), str(parent.cget("bg"))
+        width, height = font.measure(name) + 2 * self.px(9), font.metrics("linespace") + self.px(6)
+
+        def make() -> Image.Image:
+            cap = panel_art.key_cap(width, height, self.px(5), look.chosen, look.off, self.px(2), rim=self.px(1))
+            return panel_art.on(background, cap)
+
+        picture = self.picture(("light key", name, background), make)
+        return tk.Label(
+            parent, text=name, font=font, fg=look.text, bg=background, image=picture, compound="center", bd=0
+        )
 
     def switch(self, parent: tk.Misc, action: Callable[[], None]) -> Switch:
         return Switch(self, parent, action)
@@ -313,6 +334,21 @@ class Row(tk.Frame):
             self.sub.pack(anchor="w")
 
 
+class Tile(tk.Canvas):
+    """A small rounded card of a fixed size; words and pictures are drawn on it."""
+
+    def __init__(self, kit: Kit, parent: tk.Misc, width: int, height: int) -> None:
+        super().__init__(parent, width=width, height=height, bg=str(parent.cget("bg")), bd=0, highlightthickness=0)
+        self.wide = width
+        look = kit.look
+        shape = panel_art.rounded(width, height, kit.px(9), look.card, look.edge)
+        picture = kit.picture(("tile", width, height), lambda: panel_art.on(str(self.cget("bg")), shape))
+        self.create_image(0, 0, anchor="nw", image=picture)
+
+    def words(self, text: str, x: int, y: int, font: tkfont.Font, color: str, anchor: str = "center") -> None:
+        self.create_text(x, y, text=text, font=font, fill=color, anchor=anchor, justify="center")
+
+
 class WarmCard(tk.Canvas):
     """The warm, orange-tinted card (Ctrl + Alt at the top; Donate). Everything is drawn on it, line by line."""
 
@@ -417,3 +453,22 @@ class Scroller(tk.Frame):
         start = self.view.canvasy(0)
         if top < start or top + widget.winfo_height() > start + seen:
             self.view.yview_moveto(max(0, top - seen // 2) / height)
+
+
+def open_on_screen(kit: Kit, top: tk.Toplevel, scroller: Scroller, footer: tk.Frame, width: int, light: bool) -> None:
+    """Show a finished window in the middle of the screen. If it is too tall, the part above ``footer`` scrolls."""
+    top.update_idletasks()
+    area = winapi.work_area() or (0, 0, top.winfo_screenwidth(), top.winfo_screenheight())
+    fixed = footer.winfo_reqheight() + kit.px(40)  # and the title bar
+    height = view_height(scroller.height(), fixed, area[3] - area[1])
+    scroller.set_height(height)
+    x = area[0] + (area[2] - area[0] - width) // 2
+    y = area[1] + max(0, (area[3] - area[1] - height - fixed) // 3)
+    top.geometry(f"+{x}+{y}")
+    top.bind("<MouseWheel>", scroller.wheel)
+    top.bind("<FocusIn>", scroller.reveal)
+    top.deiconify()
+    if winapi.IS_WINDOWS:
+        top.update_idletasks()
+        winapi.style_title_bar(int(top.wm_frame(), 16), not light, kit.look.window)
+    top.focus_force()

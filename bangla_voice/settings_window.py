@@ -3,7 +3,7 @@
 Built like the accepted mockup no. 5 (``docs/mockups/T1.26-modern-look.png``, ADR-019): warm off-white,
 rounded cards, orange switches. At the very top: "শর্টকাট: [Ctrl] + [Alt]" (T1.24). Then "ভাষা ও লেখা",
 "মাইক্রোফোন" (which one, and a test of how well it hears; T1.27), "অ্যাপ" and "সম্পর্কে"; the Donate card
-once the bKash number is set. "বন্ধ করুন" and "Developed by A&R Solution BD." (the name is the link)
+once the bKash number is set. "বন্ধ করুন" and "Developed by A&R Solution BD" (the name is the link)
 always stay at the bottom; on a small screen the cards above them scroll.
 
 Every change is posted as the same event the tray menu sends, so both always behave the same way.
@@ -22,7 +22,7 @@ from collections.abc import Callable
 import pyperclip
 
 from . import APP_NAME, APP_TITLE, __version__, about, autostart, mic_test, panel_art, support, ui_kit, updates, winapi
-from .look import ON, WIDTH, look, view_height
+from .look import ON, WIDTH, look
 from .panel_layout import glyph_color
 from .settings import INSERT_BUTTONS, LANGUAGE_BUTTONS
 from .tray import DIGITS_LABEL, HELP_LABEL, INSERT_MODE_LABEL, LANGUAGE_LABEL
@@ -45,6 +45,7 @@ class SettingsWindow:
         self.website_link: tk.Label | None = None  # the company's name in the last line
         self.donate_card: ui_kit.WarmCard | None = None
         self.microphones: list[str] = []
+        self._menu_wanted = False  # "বদলান" was clicked: open the menu when the fresh list arrives
         self.testing = False
 
     def is_open(self) -> bool:
@@ -83,21 +84,7 @@ class SettingsWindow:
         footer = self._footer(top)
 
         self.refresh()
-        top.update_idletasks()
-        area = winapi.work_area() or (0, 0, top.winfo_screenwidth(), top.winfo_screenheight())
-        fixed = footer.winfo_reqheight() + kit.px(40)  # and the title bar
-        height = view_height(self.scroller.height(), fixed, area[3] - area[1])
-        self.scroller.set_height(height)
-        x = area[0] + (area[2] - area[0] - kit.px(WIDTH)) // 2
-        y = area[1] + max(0, (area[3] - area[1] - height - fixed) // 3)
-        top.geometry(f"+{x}+{y}")
-        top.bind("<MouseWheel>", self.scroller.wheel)
-        top.bind("<FocusIn>", self.scroller.reveal)
-        top.deiconify()
-        if winapi.IS_WINDOWS:
-            top.update_idletasks()
-            winapi.style_title_bar(int(top.wm_frame(), 16), not light, colors.window)
-        top.focus_force()
+        ui_kit.open_on_screen(kit, top, self.scroller, footer, kit.px(WIDTH), light)
         self._post(("mic", "list"))
 
     # ------------------------------------------------------------ parts
@@ -214,11 +201,11 @@ class SettingsWindow:
             button.set_text(support.NOT_COPIED)
 
     def _footer(self, top: tk.Misc) -> tk.Frame:
-        """ "বন্ধ করুন" and, last of all, "Developed by A&R Solution BD." with the name as the link (owner, T1.26)."""
+        """ "বন্ধ করুন" and, last of all, "Developed by A&R Solution BD" with the name as the link (owner, T1.26)."""
         kit, colors = self.kit, self.kit.look
         footer = tk.Frame(top, bg=colors.window)
         footer.pack(fill="x")
-        close = kit.button(footer, "বন্ধ করুন", self.close, strong=True)
+        close = kit.button(footer, about.CLOSE_WORD, self.close, strong=True)
         close.pack(anchor="e", padx=kit.px(18), pady=(kit.px(6), 0))
         line = tk.Frame(footer, bg=colors.window)
         line.pack(pady=(kit.px(2), kit.px(10)))
@@ -248,12 +235,23 @@ class SettingsWindow:
         self.mic_name.config(text=self.settings["microphone"] or mic_test.WINDOWS_CHOICE)
 
     # ------------------------------------------------------------ the microphone (T1.27)
-    def set_microphones(self, names: list[str]) -> None:
-        """The list from Windows arrived (asked for when the window opened)."""
-        self.microphones = names
+    def set_microphones(self, names: list[str] | None) -> None:
+        """The list from Windows arrived; None = the microphone is in use, so the known list stays."""
+        if names is not None:
+            self.microphones = names
+        if self._menu_wanted and self.is_open():
+            self.top.after_idle(self._microphone_menu)  # not from inside the app's event handling: a menu waits
+        self._menu_wanted = False
 
     def _choose_microphone(self) -> None:
+        """ "বদলান": look for microphones afresh (a headset plugged in just now), then show the menu."""
+        self._menu_wanted = True
+        self._post(("mic", "refresh"))
+
+    def _microphone_menu(self) -> None:
         """A plain Windows menu under "বদলান"."""
+        if not self.is_open():
+            return
         menu = tk.Menu(self.top, tearoff=False)
         chosen = tk.StringVar(menu, self.settings["microphone"])
         for name in ["", *mic_test.choices(self.microphones, self.settings["microphone"])]:
@@ -264,7 +262,6 @@ class SettingsWindow:
                 command=lambda name=name: self._post(("mic", "choose", name)),
             )
         menu.tk_popup(self.mic_button.winfo_rootx(), self.mic_button.winfo_rooty() + self.mic_button.winfo_height())
-        self._post(("mic", "list"))  # a headset plugged in just now is in the list next time
 
     def _toggle_test(self) -> None:
         self._post(("mic", "stop_test" if self.testing else "test"))
@@ -312,6 +309,9 @@ class SettingsWindow:
         if self.testing:
             self.testing = False
             self._post(("mic", "stop_test"))  # never keep the microphone open behind a closed window
+        self._menu_wanted = False
         if self.is_open():
             self.top.destroy()
-        self.top = None
+            ui_kit.free_pictures(self.root)
+        self.top = self.kit = None
+        self.switches, self.segments = {}, {}

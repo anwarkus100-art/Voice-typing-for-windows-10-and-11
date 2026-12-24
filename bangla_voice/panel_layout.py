@@ -14,7 +14,9 @@ WIDTH, HEIGHT = 240, 56  # 216 until 1.3.0; › and ✕ side by side need one mo
 DRAWER_HEIGHT = 40  # the extra row that the › arrow opens (translation, settings, help; T1.16)
 MIC_SIZE = 44  # the round microphone button, including room for the "hearing" ring
 MARGIN = 16  # gap between the panel and the screen corner
-DRAG_THRESHOLD = 4  # a press that moves less than this (pixels) is a click, not a drag
+DRAG_THRESHOLD = 4  # a press that moves less than this (pixels at 100 %) is a click, not a drag
+BUTTON_DRAG_THRESHOLD = 12  # … and on a button: a finger on a touchpad slides while it presses (T1.34)
+DOUBLE_CLICK_SECONDS = 0.35  # a second click on the same button this soon is a double click
 LEVEL_STEPS = 6  # the "hearing" ring has this many sizes (cached images, low CPU)
 PILL_RADIUS = 6  # rounded corners of "বাং ⇄ EN", like Windows 11 buttons (owner, T1.21)
 PILL_HEIGHT = 26
@@ -115,8 +117,14 @@ def resolve_position(
     return default_position(area, width, height, margin)
 
 
-def is_drag(dx: int, dy: int, threshold: int = DRAG_THRESHOLD) -> bool:
-    return max(abs(dx), abs(dy)) >= threshold
+def is_drag(dx: int, dy: int, on_button: bool = False, scale: float = 1.0) -> bool:
+    """Did the mouse move far enough to mean "move the panel"? ``on_button``: where the press began."""
+    return max(abs(dx), abs(dy)) >= (BUTTON_DRAG_THRESHOLD if on_button else DRAG_THRESHOLD) * scale
+
+
+def is_second_of_double_click(last: str | None, name: str, seconds: float) -> bool:
+    """A double click counts as one click, or › would open the row and close it again (T1.34)."""
+    return name == last and seconds < DOUBLE_CLICK_SECONDS
 
 
 def mic_click_action(session_active: bool, capturing: bool) -> str | None:
@@ -210,9 +218,13 @@ def row_spots(px: Callable[[float], int], switch_width: int, close_here: bool = 
 
 
 def spot_at(spots: dict[str, Spot], x: int, y: int) -> str | None:
-    """Which button is at (x, y)? None = the panel itself (drag it)."""
-    for name, (left, top, width, height) in spots.items():
-        if name not in ("word", "badge") and left <= x < left + width and top <= y < top + height:
+    """Which button is at (x, y)? None = the panel itself (drag it).
+
+    The buttons of a line stand side by side, so each one owns the line's whole height (T1.34).
+    ``y`` is on the canvas; negative while the mouse is held and has left it upwards.
+    """
+    for name, (left, _top, width, _height) in spots.items():
+        if name not in ("word", "badge") and left <= x < left + width and y >= 0:
             return name
     return None
 

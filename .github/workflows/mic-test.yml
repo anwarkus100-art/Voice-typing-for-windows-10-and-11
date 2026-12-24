@@ -1,0 +1,37 @@
+name: Real microphone test (virtual sound device)
+
+# GitHub's Windows machines have no microphone. This installs a virtual one (VB-CABLE, only on this throw-away test
+# machine, never in the app) and runs the app's own microphone code against it (T1.36, T1.37).
+on:
+  workflow_dispatch:
+  push:
+    paths: ["bangla_voice/engine.py", "tools/build_pyaudio.py", "tools/real_mic_test.py", ".github/workflows/mic-test.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mic-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  microphone:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: python tools/build_pyaudio.py
+      - run: python -m pip install -r requirements.txt
+      - uses: LABSN/sound-ci-helpers@19599c3a177e6420c061a473b5aa63d1bc73c925 # BSD-3-Clause
+      - name: Speech to play into the virtual microphone
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Speech
+          $s = New-Object System.Speech.Synthesis.SpeechSynthesizer
+          $s.SetOutputToWaveFile("$pwd\test-speech.wav")
+          $s.Speak("Hello world. This is a test of voice typing.")
+          $s.Dispose()
+      - run: python tools/real_mic_test.py test-speech.wav
