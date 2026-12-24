@@ -561,3 +561,7 @@ Windows-specific code actually executes.
   T1.33 (no dot), T1.34 (one click, fix log #13), T1.35 (`help_window.py`, option 1), T1.36 (fix log #12), T1.37 (`tools/build_pyaudio.py`, MME only;
   real-microphone workflow with a virtual sound device), T1.38 (`wake.py`; idle 1.2 % → 0.10 % of one core on Linux). 340 unit tests, mutation 85/85.
   Next ID T1.39.
+- 2026-12-24: CI green for 1.6.0 (`2397757`, run 51541295965): 340 unit + 1 skip, mutation 85/85, every smoke check (one click, help window, Ctrl + Alt with
+  the help open, app at rest), Google and "I eat rice.", exe without driver access, cold start 2.16 s, 85 MB, 28.4 MB. The first push (`306fd82`) was red: two
+  tests about the missing changelog entry and website file. `mic-test.yml` on a virtual microphone (run 51541296031): speech to text, Enter, sound service
+  stopped and started again. Not tried on a real laptop yet.
