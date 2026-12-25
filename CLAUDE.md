@@ -226,6 +226,8 @@ Windows-specific code actually executes.
 - **Elevated apps** can't receive input from a non-elevated process (UIPI). Expected, not a bug.
 - **pip-audit has one exception (ADR-022):** CVE-2026-137940 in Pillow's `ImageMath`. Never use `ImageMath` or open picture files; remove the
   exception when a fixed Pillow is out. Any other exception needs the owner's decision.
+- **Words about Google (T1.41, ADR-028):** the app's Bangla texts say "সার্ভার", never "Google" (a test checks it), but must keep saying that the voice
+  leaves the computer. The README names Google. A Microsoft Store copy needs more: the user's yes in the app (T1.42).
 - **Never commit API keys.**
 
 ## Conventions
@@ -582,3 +584,6 @@ Windows-specific code actually executes.
   does not start; a switch and "এখনই দেখুন" in Settings. CI lets the shipped exe update itself. 400 unit tests, mutation 99/99. Still to do: laptop test, release.
 - 2026-12-25: CI green for 1.7.0 (`207ed9f`, run 51739791234): 400 unit + 1 skip, mutation 99/99 (now its own job), every smoke check, the shipped exe updated itself
   and went back from two bad versions, Google speech, cold start 1.60 s, 85.8 MB, 28.4 MB. Translation was refused for GitHub's server in this run (HTTP 429, R22; only a warning). Not tried on a real laptop or from the real GitHub Releases yet.
+- 2026-12-25: Owner: no "Google" in the app's words, "এনক্রিপ্টেড হয়ে সার্ভারে যায়" instead. Built T1.41 into 1.7.0 (ADR-028; Settings and the no-internet message; the README keeps the name).
+  401 unit tests, mutation 100. Owner also asked what goes on the website now (nothing before the laptop test and the release, `docs/website/README.md`) and how to get
+  into the Microsoft Store: plan T1.42 in PLAN.md 🏪 (MSIX, self-update off, consent in the app, privacy page, Donate rule). No Store code. Next ID T1.43.

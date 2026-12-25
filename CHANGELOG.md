@@ -13,6 +13,9 @@ Git tag `vX.Y.Z` builds the exe and attaches it to a GitHub Release.
 - **Smaller, thinner panel (T1.39, ADR-026):** 204 × 42 instead of 240 × 56, a quarter thinner; the open row is lower too. The words keep their
   size (only "ক্লিক করে বলুন" gets a little smaller while translation is on), and a click still counts in the whole height of the bar.
   প্যানেল আরও ছোট আর চিকন; লেখা আগের মতোই বড়।
+- **"Server" instead of "Google" in the app's own words (T1.41, ADR-028):** the privacy line in Settings and the message without internet. The README
+  still names Google.
+  অ্যাপের লেখায় "Google" এর বদলে "সার্ভার"; README তে আগের মতোই Google এর নাম আছে।
 
 ## 1.6.0 — not released (superseded by 1.7.0)
 ### Changed / বদলেছে

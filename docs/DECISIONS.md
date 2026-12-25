@@ -259,3 +259,11 @@ Owner decisions and the reasoning behind them. Changing one needs the owner's OK
 - **Not done:** a signature with our own key (the key could be lost, and then nobody would ever get an update). Look at it again if the app gets many users.
 - **Consequence:** every release needs the exe on GitHub first and `update.json` on the website last (`docs/website/README.md`). The owner's GitHub
   account needs two-step login (R39).
+
+## ADR-028 — The app says "server"; the README says whose (T1.41, 1.7.0)
+- **Date:** 2026-12-25 · **Decided by:** owner ("গুগলে… এই শব্দটা বাদ দিয়ে দিতে হবে… লিখতে হবে এনক্রিটেড হয়ে সার্ভারে যাই"), then "আচ্ছা ঠিক আছে" to the proposal
+  to keep Google's name in the README.
+- **Decision:** the app's Bangla texts don't name Google. They still say that the voice, and with translation on the text, goes to a server.
+  The public README names Google and Google Translate.
+- **Limit:** for the Microsoft Store this is not enough: its policy 10.5 wants a privacy policy that says who gets the data, and the user's yes inside
+  the app before personal data goes to a third party (T1.42).
