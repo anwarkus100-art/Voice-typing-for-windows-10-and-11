@@ -591,3 +591,4 @@ Windows-specific code actually executes.
 - 2026-12-25: Owner: check the spelling everywhere and correct it before the website. T1.43 in 1.7.0: all 306 words of the app and 534 of README/INSTALL compared with two
   dictionaries and read; "কিভাবে" → "কীভাবে", "ফেরাও" → "ফেরান" (always "আপনি"), "বাক্‌লিপি এর" → "বাক্‌লিপির", "ইন্সটল" → "ইনস্টল", three outdated facts in INSTALL. 402 unit tests.
   Website: a download button with the `releases/latest/download/Baklipi.exe` link, not a zip or the exe itself; it works only after the first release. Next ID T1.44.
+  CI green (`9de94f5`, run 51748963887): 402 unit + 1 skip, mutation 100/100, all smoke checks, the five self-update cases, Google speech and "I eat rice.", 85.7 MB, 28.4 MB, cold start 2.95 s (1.71 s the run before with the same code except words, so probably the CI machine; watch, A18).
