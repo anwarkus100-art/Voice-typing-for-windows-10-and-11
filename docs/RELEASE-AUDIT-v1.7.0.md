@@ -21,7 +21,7 @@ Project: বাক্‌লিপি (Windows 10/11) · Version: 1.7.0 (প্�
 | 1 | Data Storage | ☑ `%APPDATA%\BanglaVoiceTyping\` এ শুধু `settings.json` আর `app.log`; কণ্ঠ বা লেখা কোথাও জমা হয় না (টেস্ট)। ☑ শুধু HTTPS। ☑ বলা লেখা Win + V তে জমে না (T1.30) |
 | 2 | AuthN/AuthZ | N/A: অ্যাকাউন্ট বা লগইন নেই |
 | 3 | API Keys & Secrets | ☑ আমাদের কোনো চাবি নেই (`test_no_secrets_in_repository`)। পেমেন্ট নেই; Donate লুকানো |
-| 4 | Security | ☑ HTTPS বাধ্যতামূলক। ☑ নিজে নিজে আপডেট: exe শুধু আমাদের GitHub Releases থেকে আর SHA-256 ওয়েবসাইট থেকে, দুটো না মিললে বসে না (R39)। ☑ `pip-audit`: একটা অনুমোদিত ছাড় (ADR-022, R34)। ☑ GPL নেই; `docs/THIRD-PARTY-LICENSES.md` রিলিজের সাথে। ☐ মালিকের GitHub এ দুই ধাপের লগইন (2FA) নিশ্চিত নয় |
+| 4 | Security | ☑ HTTPS বাধ্যতামূলক। ☑ নিজে নিজে আপডেট: exe শুধু আমাদের GitHub Releases থেকে আর SHA-256 ওয়েবসাইট থেকে, দুটো না মিললে বসে না (R39)। ☑ `pip-audit`: একটা অনুমোদিত ছাড় (ADR-022, R34)। ☑ GPL নেই; `docs/THIRD-PARTY-LICENSES.md` রিলিজের সাথে। ☑ মালিক GitHub এ দুই ধাপের লগইন (2FA) চালু করেছেন (প্রকাশের পরে, ২০২৬-১২-২৫, মালিকের কথা) |
 | 5 | Scalability | N/A: নিজের সার্ভার নেই। Google এর সীমা R2। exe GitHub থেকে নামে, ওয়েবসাইট থেকে নয় |
 | 6 | Performance | ☑ চালু হওয়া ১.৯৬ সে. (বাজেট ১০), মেমরি ৮৬ MB (বাজেট ২৫০), exe ২৮.৪ MB; বসে থাকলে CPU প্রায় শূন্য (T1.38) |
 | 7 | Error Monitoring | ☑ লোকাল `app.log` (ব্যক্তিগত লেখা নেই)। Crashlytics N/A: অনুমতি ছাড়া কিছু পাঠানো হয় না |
