@@ -43,12 +43,13 @@ DEFAULTS: dict = {
     "panel_y": None,
     # The panel's extra row (› arrow: translation, settings, help) stays open or closed (T1.16).
     "panel_expanded": False,
-    # New version / Pro news from the owner's website every 7 days (T1.22). The user can turn it off.
+    # Look on the owner's website once a day and install a new version (T1.22, T1.40). The user can turn it off.
     "update_check": True,
     "update_last_check": 0,  # Unix time of the last successful check; 0 = never
     "update_notified": "",  # the version the user was already told about (told once per version)
     "update_version": "",  # the newest version the website named, with its download page
     "update_page": "",
+    "update_failed": "",  # a version that did not work here: never tried again by itself (T1.40)
     "update_url": "",  # a new address for the file, if the file itself said so ("check_url")
 }
 

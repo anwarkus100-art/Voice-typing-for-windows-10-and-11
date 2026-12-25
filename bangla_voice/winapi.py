@@ -150,6 +150,7 @@ if IS_WINDOWS:
     kernel32.GlobalFree.restype = wintypes.HGLOBAL
     kernel32.CreateMutexW.argtypes = [ctypes.c_void_p, wintypes.BOOL, wintypes.LPCWSTR]
     kernel32.CreateMutexW.restype = wintypes.HANDLE
+    kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
 
 
 # ---------------------------------------------------------------- keyboard
@@ -529,6 +530,14 @@ def acquire_single_instance(name: str) -> bool:
         return True
     _mutex = kernel32.CreateMutexW(None, False, f"Local\\{name}")
     return ctypes.get_last_error() != 183  # ERROR_ALREADY_EXISTS
+
+
+def release_single_instance() -> None:
+    """Let another copy start: the new version takes over (T1.40)."""
+    global _mutex
+    if IS_WINDOWS and _mutex:
+        kernel32.CloseHandle(_mutex)
+    _mutex = None
 
 
 def message_box(text: str, title: str, error: bool = False) -> None:

@@ -1,4 +1,7 @@
-"""T1.22: news of a new version from the owner's website, every 7 days, told once, never auto-downloaded."""
+"""T1.22, T1.40: once a day the app looks on the owner's website for a new version.
+
+Installing it is in ``test_self_update.py``.
+"""
 
 import json
 
@@ -21,13 +24,14 @@ def test_the_file_is_on_the_owners_website_over_https():
     assert updates.is_allowed_url(updates.UPDATE_URL)
 
 
-def test_checked_every_seven_days():
-    # Owner: "এত তাড়াহুড়া নাই" → 7 days.
-    assert updates.CHECK_EVERY == 7 * DAY
+def test_checked_once_a_day():
+    # Owner (T1.40): "প্রতিদিন একবার করে"; it was every 7 days until 1.6.0.
+    assert updates.CHECK_EVERY == DAY
+    assert updates.RETRY_MS <= 3600 * 1000  # looks at the clock often enough for "once a day" to be true
     now = 1_800_000_000
     assert updates.is_due(0, now)  # never checked
-    assert not updates.is_due(now - 6 * DAY, now)
-    assert updates.is_due(now - 7 * DAY, now)
+    assert not updates.is_due(now - DAY + 60, now)
+    assert updates.is_due(now - DAY, now)
     assert updates.is_due(now + DAY, now)  # the clock was set back: check rather than wait for years
 
 
@@ -59,6 +63,7 @@ def test_without_a_message_a_default_text_names_the_version():
         _file(version=None),
         _file(version="9"),
         _file(version="9.0.0; rm"),
+        _file(version="৯.০.০"),
         _file(url=None),
         _file(url="http://arsolutionbd.com/download"),  # unencrypted
         _file(url="https://evil.example.com/Baklipi.exe"),  # not an allowed site
@@ -129,3 +134,56 @@ def test_the_example_file_for_the_website_is_valid():
     path = Path(__file__).resolve().parent.parent / "docs" / "website" / "baklipi" / "update.json"
     update = updates.parse(path.read_text(encoding="utf-8"))
     assert update is not None and update.version == __version__
+
+
+# ---------- T1.40: what the file must hold before the app installs anything ----------
+SHA = "0123456789abcdef" * 4
+
+
+def test_the_fingerprint_of_the_exe_is_read():
+    assert updates.parse(_file(sha256=SHA.upper())).sha256 == SHA
+    assert updates.parse(_file()).sha256 is None  # only news, nothing to install
+
+
+@pytest.mark.parametrize("bad", ["", SHA[:-1], SHA + "0", "g" * 64, 5, None, [SHA], SHA + "\n"])
+def test_a_strange_fingerprint_means_news_only(bad):
+    update = updates.parse(_file(sha256=bad))
+    assert update is not None and update.sha256 is None
+
+
+def test_the_exe_comes_only_from_our_own_releases():
+    # The address is built inside the app: whoever controls the website cannot send another program.
+    assert updates.download_url("1.8.0") == (
+        "https://github.com/anwarkus100-art/voice-typing-for-windows-10-and-11/releases/download/v1.8.0/Baklipi.exe"
+    )
+    with pytest.raises(ValueError):
+        updates.download_url("1.8.0/../../../evil/x")
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://github.com/somebody-else/tool/releases/latest",
+        "https://raw.githubusercontent.com/somebody-else/tool/main/update.json",
+        "https://github.com/anwarkus100-art/voice-typing-for-windows-10-and-11/../../somebody-else/tool",
+        "https://github.com/anwarkus100-art/voice-typing-for-windows-10-and-11/%2e%2e/%2e%2e/somebody-else/tool",
+        "https://github.com/",
+    ],
+)
+def test_only_our_own_part_of_github_is_allowed(url):
+    assert not updates.is_allowed_url(url)
+
+
+def test_our_own_part_of_github_is_allowed():
+    assert updates.is_allowed_url(PAGE)
+    assert updates.is_allowed_url("https://github.com/anwarkus100-art/Voice-typing-for-windows-10-and-11/releases")
+
+
+def test_settings_say_what_happens():
+    assert "দিনে একবার" in updates.CHECK_HOW_OFTEN
+    assert updates.state_text("newest") == "এটাই সবচেয়ে নতুন ভার্সন"
+    assert updates.state_text("getting", "1.8.0", 40) == "নতুন ভার্সন 1.8.0 নামছে… ৪০%"
+    assert __version__ in updates.state_text("")
+    for state in updates.STATES:
+        text = updates.state_text(state, "1.8.0", 5)
+        assert text and "{" not in text

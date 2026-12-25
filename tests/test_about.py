@@ -82,7 +82,8 @@ def test_the_shortcut_is_taught_with_the_real_keys():
 
 def test_privacy_line_mentions_the_update_check():
     # The address itself is not written out in Settings any more (owner, T1.26): "our website".
-    assert "আমাদের ওয়েবসাইট" in about.PRIVACY and "৭ দিনে একবার" in about.PRIVACY
+    assert "আমাদের ওয়েবসাইট" in about.PRIVACY and "দিনে একবার" in about.PRIVACY
+    assert "নামিয়ে বসায়" in about.PRIVACY  # the app installs new versions itself (T1.40): say so
 
 
 # ---------- T1.35: the "?" window ----------

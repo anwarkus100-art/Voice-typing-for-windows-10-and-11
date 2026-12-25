@@ -21,8 +21,11 @@ class DonateWindow:
         self.root = root
         self.top: tk.Toplevel | None = None
 
+    def is_open(self) -> bool:
+        return self.top is not None and self.top.winfo_exists()
+
     def show(self, number: str) -> None:
-        if self.top is not None and self.top.winfo_exists():
+        if self.is_open():
             self.top.deiconify()
             self.top.lift()
             self.top.focus_force()
@@ -60,6 +63,6 @@ class DonateWindow:
             button.config(text="কপি হয়নি")
 
     def close(self) -> None:
-        if self.top is not None and self.top.winfo_exists():
+        if self.is_open():
             self.top.destroy()
         self.top = None

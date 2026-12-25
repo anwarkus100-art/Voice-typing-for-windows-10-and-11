@@ -47,6 +47,8 @@ class SettingsWindow:
         self.microphones: list[str] = []
         self._menu_wanted = False  # "বদলান" was clicked: open the menu when the fresh list arrives
         self.testing = False
+        self._update_text = ""  # what "এখনই দেখুন" found (T1.40); "" = nothing yet
+        self._offer_download = False  # the app could not install the new version itself
 
     def is_open(self) -> bool:
         return self.top is not None and self.top.winfo_exists()
@@ -142,6 +144,16 @@ class SettingsWindow:
         self._switch(card, "autostart", "Windows চালু হলে নিজে চালু হবে", "", ("tray", "autostart"))
         event = ("tray", "toggle", "update_check")
         self._switch(card, "update_check", updates.CHECK_TITLE, updates.CHECK_HOW_OFTEN, event)
+        if not self._update_text:
+            news = updates.available(self.settings)  # known from an earlier day
+            self._offer_download = news is not None
+            self._update_text = updates.state_text("news", news[0]) if news else updates.state_text("")
+        row = card.row(updates.NOW_TITLE, self._update_text, room=100)
+        self.update_words = row.sub
+        self.update_button = self.kit.link(row.right, updates.NOW_WORD, 9, lambda: self._post(("look_for_update",)))
+        self.update_button.pack()
+        self.download_link = self.kit.link(row.right, updates.DOWNLOAD_WORD, 9, self._open_update_page)
+        self.update_state(self._update_text, self._offer_download)
         row = card.row("প্যানেল আগের জায়গায় ফেরাও", room=80)
         self.kit.link(row.right, "ফেরাও", 9, lambda: self._post(("tray", "reset_panel"))).pack()
 
@@ -163,10 +175,6 @@ class SettingsWindow:
         kit.label(name, f" · ভার্সন {__version__}", 10, colors.text).pack(side="left")
         wrap = self._card_width - size - help_button.winfo_reqwidth() - kit.px(60)
         kit.label(words, about.TAGLINE, 9, colors.sub, wrap=wrap).pack(anchor="w")
-        news = updates.available(self.settings)
-        if news is not None:  # the owner's website named a newer version (T1.22)
-            row = card.row(updates.SETTINGS_LINE.format(version=news[0]), room=90)
-            kit.link(row.right, updates.DOWNLOAD_WORD, 9, self._open_update_page).pack()
         row = card.row(room=0)
         kit.label(row.left, about.PRIVACY, 8, colors.sub, wrap=self._card_width - kit.px(34)).pack(anchor="w")
 
@@ -291,11 +299,23 @@ class SettingsWindow:
         self.meter.pack_forget()
         self.test_words.config(text=mic_test.TEXTS.get(verdict, mic_test.READY_TEXT))
 
+    # ------------------------------------------------------------ a new version (T1.40)
+    def update_state(self, text: str, offer: bool = False) -> None:
+        """What is happening right now, next to "এখনই দেখুন". ``offer``: a download link, when the app can't do it."""
+        self._update_text, self._offer_download = text, offer
+        if not self.is_open():
+            return
+        self.update_words.config(text=text)
+        if offer:
+            self.download_link.pack(anchor="e")
+        else:
+            self.download_link.pack_forget()
+
     # ------------------------------------------------------------ links
     def _open_update_page(self) -> None:
         news = updates.available(self.settings)  # https and an allowed site, checked again right before opening
         if news is not None:
-            webbrowser.open(news[1])  # only the page; the app never downloads anything itself
+            webbrowser.open(news[1])  # the page in the browser, for when the app could not install it itself
 
     def _open_website(self) -> None:
         if about.website_enabled():  # https only, checked again right before opening

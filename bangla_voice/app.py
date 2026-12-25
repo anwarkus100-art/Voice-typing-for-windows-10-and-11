@@ -10,13 +10,15 @@ from __future__ import annotations
 
 import logging
 import logging.handlers
+import os
 import queue
 import sys
 import threading
 import time
 import tkinter as tk
+from pathlib import Path
 
-from . import APP_NAME, __version__, autostart, support, updates, winapi
+from . import APP_NAME, __version__, autostart, self_update, support, updates, winapi
 from . import settings as settings_mod
 from .donate import DonateWindow
 from .engine import VoiceEngine, warm_up
@@ -37,6 +39,7 @@ WATCHDOG_MS = 60_000  # force-end a session this long after Enter or after captu
 # … and this long after Ctrl + Alt, whatever happens: by the clock, not by the sound that arrived (T1.36).
 SESSION_WATCHDOG_MS = round(Timing().session_limit * 1000) + WATCHDOG_MS
 TICK_MS = 500  # the only thing that runs while the app waits: which app is the user typing in? (T1.38)
+TOLD_MS = 1500  # after an update: when the tray icon is there
 WARM_UP_MS = 1500  # start the sound system after start-up is measured, before the first Ctrl + Alt (T1.25)
 log = logging.getLogger("bangla_voice")
 
@@ -44,7 +47,8 @@ WAKE = "<<BaklipiWake>>"
 
 
 class App:
-    def __init__(self) -> None:
+    def __init__(self, start: self_update.Start | None = None) -> None:
+        self.start = start or self_update.Start()  # what the version before this one said (T1.40)
         self.settings = settings_mod.load()
         self.events = Events()
         self.tracker = ForegroundTracker()
@@ -76,7 +80,11 @@ class App:
         self.settings_window = SettingsWindow(self.root, self.settings, self.events.put)
         self.welcome = WelcomeWindow(self.root)  # first launch only (T1.24)
         self.help = HelpWindow(self.root)  # "?" (T1.35)
-        self._update_running = False  # an update check is on its way (T1.22)
+        self._update_running = False  # looking for a new version, or fetching it (T1.22, T1.40)
+        self._update_asked = False  # the user clicked "এখনই দেখুন" and waits for the answer
+        self._update_ready: self_update.Ready | None = None  # waits for a quiet moment
+        self._last_speech = float("-inf")  # when the user last spoke (time.monotonic)
+        self.next_version: tuple[self_update.Ready, bool] | None = None  # main() installs it after run()
         self._update_note: str | None = None  # news held back while the user speaks
         self.pending_window: str | None = None  # "settings"/"help" asked for while speaking (T1.16)
         self.hook = KeyboardHook(self.events.put)
@@ -91,12 +99,29 @@ class App:
         self.root.after(0, self._tick)
         self.root.after(0, self._log_ready)
         self.root.after(WARM_UP_MS, warm_up)
-        self.root.after(updates.FIRST_CHECK_MS, self._check_updates)
+        self.root.after(updates.FIRST_CHECK_MS, self._first_check)
         self.root.mainloop()
 
     def _log_ready(self) -> None:
         # CI reads this line to measure start-up time.
         log.info("ready in %.0f ms (version %s)", (time.perf_counter() - _IMPORTED_AT) * 1000, __version__)
+        self_update.confirm_start()
+        self.root.after(TOLD_MS, self._after_update)
+
+    def _after_update(self) -> None:
+        """This version was just installed, or a newer one failed and we are back: say so once (T1.40)."""
+        if self.start.show_panel and not self.panel.visible:
+            self.panel.show("idle")
+        if self.start.updated == __version__:
+            self.settings["update_failed"] = ""
+            self.tray.notify(updates.DONE_NOTE.format(version=__version__))
+        elif self.start.failed:
+            self.settings["update_failed"] = self.start.failed
+            self._show_update("failed", self.start.failed)
+            self._tell_news()
+        else:
+            return
+        settings_mod.save(self.settings)
 
     def _first_run(self) -> None:
         try:
@@ -129,6 +154,8 @@ class App:
         self.root.after(TICK_MS, self._tick)
         self.tracker.poll()
         self._drain()  # normally nothing left to do; a safety net should the waker ever fail
+        if self._update_ready is not None and self._quiet():
+            self._install()  # ends the app: nothing may follow here
 
     def _dispatch(self, event: tuple) -> None:
         kind = event[0]
@@ -143,6 +170,8 @@ class App:
                 self._end_session()
         elif kind == "update":
             self._on_update(*event[1:])
+        elif kind == "look_for_update":
+            self._on_update_click()
         elif kind == "mic":
             self._on_microphone(*event[1:])
         elif kind == "mics":
@@ -297,6 +326,7 @@ class App:
         # Enter/Esc go back to the user's app and the microphone is already closed: waiting
         # on screen costs nothing (owner's priorities 2 and 3). The panel stays until ✕.
         self.session = None
+        self._last_speech = time.monotonic()
         self.hook.capture_keys = False
         for job in self._watchdogs:
             self.root.after_cancel(job)
@@ -381,16 +411,31 @@ class App:
             self.settings_window.test_started()
             self.engine.test_microphone(self.settings["microphone"])
 
-    # ------------------------------------------------------------ update news (T1.22)
+    # ------------------------------------------------------------ a new version (T1.22, T1.40)
+    def _first_check(self) -> None:
+        self_update.clean_up(Path(sys.executable), failed=self.settings["update_failed"])
+        self._check_updates()
+
     def _check_updates(self) -> None:
-        """Every 6 hours: if 7 days have passed, read update.json from the owner's website in the background."""
+        """Every hour: if a day has passed, look for a new version in the background."""
         self.root.after(updates.RETRY_MS, self._check_updates)  # the app runs for days in the tray
-        if not self.settings["update_check"] or self._update_running:
-            return
-        if not updates.is_due(self.settings["update_last_check"], time.time()):
+        if self.settings["update_check"] and updates.is_due(self.settings["update_last_check"], time.time()):
+            self._look_for_update()
+
+    def _on_update_click(self) -> None:
+        """ "এখনই দেখুন" in Settings."""
+        self._update_asked = True
+        if self._update_ready is not None:
+            self._install()
+        else:
+            self._look_for_update()
+
+    def _look_for_update(self) -> None:
+        if self._update_running or self._update_ready is not None:
             return
         url = updates.check_address(self.settings)
         self._update_running = True
+        self._show_update("looking")
 
         def run() -> None:
             try:
@@ -401,27 +446,100 @@ class App:
 
         threading.Thread(target=run, name="update-check", daemon=True).start()
 
-    def _on_update(self, outcome: str, update: updates.Update | None) -> None:
-        self._update_running = False
-        if outcome != "ok":
-            return
+    def _on_update(self, outcome: str, detail=None) -> None:
+        if outcome == "ok":
+            self._on_update_file(detail)
+        elif outcome == "failed":  # offline, or the website did not answer
+            self._update_over("offline")
+        elif outcome == "progress":
+            self._show_update("getting", *detail)
+        elif outcome == "ready":
+            self._update_running, self._update_ready = False, detail
+            self._show_update("ready", detail.version)
+            if self._update_asked and self.session is None:  # the user waits for it: now, not in a quiet moment
+                self._install()
+        elif outcome == "not_ready":
+            version, works = detail
+            if not works:
+                self.settings["update_failed"] = version
+            self._update_over("failed", version)
+            self._tell_news()
+            settings_mod.save(self.settings)
+
+    def _on_update_file(self, update: updates.Update | None) -> None:
         self.settings["update_last_check"] = int(time.time())
-        if update is not None:
+        if update is None:
+            self._update_over("offline")
+        elif not updates.is_newer(update.version):
+            self._update_over("newest")
+        else:
             updates.remember(self.settings, update)
-            if updates.should_notify(update, self.settings["update_notified"]):
-                self.settings["update_notified"] = update.version  # told once per version
-                note = updates.notification(update)
-                log.info("new version %s announced", update.version)
-                if self.session is None:
-                    self.tray.notify(note)
-                else:  # never while the user speaks
-                    self._update_note = note
+            if self_update.wanted(update, self.settings, self._update_asked) and self_update.can_install():
+                self._get_update(update)
+            else:
+                self._update_over("news", update.version)
+                self._tell_news(update)
         settings_mod.save(self.settings)
+
+    def _update_over(self, state: str, version: str = "") -> None:
+        self._update_running = self._update_asked = False
+        self._show_update(state, version)
+
+    def _show_update(self, state: str, version: str = "", percent: int = 0) -> None:
+        self.settings_window.update_state(
+            updates.state_text(state, version, percent), offer=state in ("news", "failed")
+        )
+
+    def _get_update(self, update: updates.Update) -> None:
+        """Download, verify and try the new version while the app goes on working."""
+        self._update_running = True
+        log.info("getting version %s", update.version)
+        self._show_update("getting", update.version)
+
+        def run() -> None:
+            try:
+                ready = self_update.prepare(
+                    update, lambda percent: self.events.put(("update", "progress", (update.version, percent)))
+                )
+                self.events.put(("update", "ready", ready))
+            except Exception as exc:
+                log.warning("version %s is not installed: %s: %s", update.version, type(exc).__name__, exc)
+                works = not isinstance(exc, self_update.DoesNotWorkHere)
+                self.events.put(("update", "not_ready", (update.version, works)))
+
+        threading.Thread(target=run, name="update-download", daemon=True).start()
+
+    def _quiet(self) -> bool:
+        windows = (self.settings_window, self.help, self.welcome, self.donate)
+        since = time.monotonic() - self._last_speech
+        return self_update.may_install(self.session is not None, any(w.is_open() for w in windows), since)
+
+    def _install(self) -> None:
+        """End the app; ``main`` then puts the new version in place and starts it."""
+        self.next_version, self._update_ready = (self._update_ready, self.panel.visible), None
+        self.quit()
+
+    def _tell_news(self, update: updates.Update | None = None) -> None:
+        """A newer version that the app cannot install itself: one tray note per version, a link in Settings."""
+        known = updates.available(self.settings)
+        if known is None:
+            return
+        update = update or updates.Update(*known, "", None)
+        if not updates.should_notify(update, self.settings["update_notified"]):
+            return
+        self.settings["update_notified"] = update.version
+        note = updates.notification(update)
+        log.info("new version %s announced", update.version)
+        if self.session is None:
+            self.tray.notify(note)
+        else:  # never while the user speaks
+            self._update_note = note
 
     def _log_tk_error(self, exc_type, exc, tb) -> None:
         log.error("Tk callback failed", exc_info=(exc_type, exc, tb))
 
     def quit(self) -> None:
+        self._update_ready = None  # "Exit" means exit
         self.waker.stop()
         self.welcome.close()
         self.help.close()
@@ -450,7 +568,17 @@ def _setup_logging() -> str:
     return str(path)
 
 
+def _install(ready: self_update.Ready, show_panel: bool) -> None:
+    """The last thing this version does: put the next one in its place (T1.40)."""
+    winapi.release_single_instance()
+    self_update.hand_over(ready, Path(sys.executable), show_panel)
+    logging.shutdown()
+    os._exit(0)  # our exe has another name now: Python must not load anything more from it
+
+
 def main() -> None:
+    if sys.argv[1:2] == [self_update.START_CHECK] and len(sys.argv) > 2:  # the version before this one tries us
+        os._exit(self_update.start_check(sys.argv[2]))
     log_path = _setup_logging()
     if sys.argv[1:2] == ["--self-test"]:
         from .selftest import run as self_test
@@ -465,7 +593,10 @@ def main() -> None:
         return
     winapi.set_dpi_aware()
     try:
-        App().run()
+        app = App(self_update.read_start(sys.argv[1:]))
+        app.run()
+        if app.next_version is not None:
+            _install(*app.next_version)
     except Exception as exc:
         log.exception("fatal error")
         winapi.message_box(f"একটি সমস্যা হয়েছে:\n{exc}\n\nবিস্তারিত: {log_path}", APP_NAME, error=True)

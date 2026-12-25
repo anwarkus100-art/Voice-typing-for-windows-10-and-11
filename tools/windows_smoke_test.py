@@ -22,6 +22,8 @@ from __future__ import annotations
 
 import faulthandler
 import gc
+import json
+import pathlib
 import queue
 import subprocess
 import sys
@@ -642,14 +644,50 @@ def _panel_stays():
         app.tray.notify = lambda message, title=None: told.append(message)
         news = updates.Update("99.0.0", "https://arsolutionbd.com/baklipi/", "", None)
         app._dispatch(("update", "ok", news))
-        app._dispatch(("update", "ok", news))  # the next weekly check finds the same version: no second note
+        app._dispatch(("update", "ok", news))  # the next day's check finds the same version: no second note
         assert len(told) == 1 and "99.0.0" in told[0], told
         app._dispatch(("ui", "settings"))
         app.root.update()
-        line = updates.SETTINGS_LINE.format(version="99.0.0")
-        assert any(line in t for t in app.settings_window.texts()), "Settings does not show the new version"
-        app.settings_window.close()
-        for key in ("update_version", "update_page", "update_notified"):  # leave this runner's settings clean
+        window = app.settings_window
+        assert updates.state_text("news", "99.0.0") in window.texts(), "Settings does not show the new version"
+        assert window.download_link.winfo_ismapped()
+
+        # T1.40: "এখনই দেখুন" asks at once and says what happened; the app never installs while a window is open or the
+        # user speaks, only in a quiet moment; and then it ends to make room for the new version.
+        from bangla_voice import self_update
+
+        asked, nothing_new = [], json.dumps({"version": "1.0.0", "url": updates.UPDATE_URL})
+        real_fetch, updates.fetch = updates.fetch, lambda url: asked.append(url) or nothing_new
+        try:
+            window.update_button.event_generate("<Button-1>", x=5, y=5)
+            _run_app_until(app, lambda: updates.state_text("newest") in window.texts())
+            assert asked == [updates.UPDATE_URL] and not window.download_link.winfo_ismapped()
+            updates.fetch = lambda url: 1 / 0
+            window.update_button.event_generate("<Button-1>", x=5, y=5)
+            _run_app_until(app, lambda: updates.state_text("offline") in window.texts())
+        finally:
+            updates.fetch = real_fetch
+        app._dispatch(("update", "progress", ("99.0.0", 40)))
+        assert updates.state_text("getting", "99.0.0", 40) in window.texts()
+        app.quit, real_quit, ended = (lambda: ended.append(1)), app.quit, []
+        ready = self_update.Ready("99.0.0", pathlib.Path("Baklipi-99.0.0.exe"), "0" * 64)
+        app._last_speech = float("-inf")
+        app._dispatch(("update", "ready", ready))
+        app._tick()
+        assert not ended, "the app ended for an update while Settings was open"
+        window.close()
+        app._start_session()
+        app._tick()
+        assert not ended, "the app ended for an update while the user spoke"
+        app._cancel()
+        app._tick()
+        assert not ended, "the app ended for an update right after the user spoke"
+        app._last_speech = float("-inf")
+        app._tick()
+        assert ended and app.next_version == (ready, app.panel.visible), (ended, app.next_version)
+        app.quit, app.next_version = real_quit, None
+        print("      step: a new version waits for a quiet moment")
+        for key in ("update_version", "update_page", "update_notified", "update_failed"):  # leave no traces here
             app.settings[key] = ""
         __import__("bangla_voice.settings").settings.save(app.settings)
         print("      step: update news told once, shown in Settings")

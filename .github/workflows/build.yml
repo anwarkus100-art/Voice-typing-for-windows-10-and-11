@@ -79,10 +79,13 @@ jobs:
           python -m bangla_voice --self-test test-speech.wav selftest-source.json
           python tools/check_selftest.py selftest-source.json
 
-      - name: Build exe
+      - name: Build exe (and, at the same time, the exe that plays other versions in the update test)
+        shell: bash
         run: |
           python -c "from bangla_voice.icon import save_ico; save_ico('icon.ico')"
+          python tools/self_update_test.py build test-build > test-build.log 2>&1 & test=$!
           python -m PyInstaller --noconfirm --onefile --windowed --name Baklipi --icon icon.ico --additional-hooks-dir hooks run.pyw
+          wait $test || { tail -n 40 test-build.log; exit 1; }
 
       - name: Self-test recognition with the built exe
         shell: pwsh
@@ -134,11 +137,18 @@ jobs:
           python tools/build_pyaudio.py --check
           python tools/build_pyaudio.py --check dist/Baklipi.exe
 
+      - name: The exe updates itself, and the old version comes back when the new one is no good (T1.40)
+        run: python tools/self_update_test.py run dist/Baklipi.exe test-build/Baklipi.exe
+
+      - name: update.json for the website, with the fingerprint of this exe (T1.40)
+        run: python tools/make_update_json.py dist/Baklipi.exe website/update.json
+
       - uses: actions/upload-artifact@v6
         with:
           name: Baklipi-windows
           path: |
             dist/Baklipi.exe
+            website/update.json
             docs/THIRD-PARTY-LICENSES.md
           retention-days: 14
 
@@ -159,4 +169,5 @@ jobs:
           name: "Baklipi ${{ github.ref_name }} — বাক্‌লিপি: Bangla Voice Typing for Windows"
           files: |
             dist/Baklipi.exe
+            website/update.json
             docs/THIRD-PARTY-LICENSES.md
