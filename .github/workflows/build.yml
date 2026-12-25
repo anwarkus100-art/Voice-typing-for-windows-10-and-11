@@ -177,6 +177,12 @@ jobs:
         with:
           # The release name carries the words people search for (T1.20).
           name: "Baklipi ${{ github.ref_name }} — বাক্‌লিপি: Bangla Voice Typing for Windows"
+          body: |
+            **Baklipi.exe** নামান, একটা স্থায়ী ফোল্ডারে রাখুন, ডাবল-ক্লিক করুন। তারপর যেখানে লিখতে চান সেখানে ক্লিক করে **Ctrl + Alt** চাপুন আর বাংলায় বলুন।
+            Windows 10 বা 11 (64-bit), মাইক আর ইন্টারনেট লাগে। "Windows protected your PC" এলে: More info → Run anyway (অ্যাপে কেনা ডিজিটাল সই নেই)।
+
+            Download **Baklipi.exe**, keep it in a permanent folder and double-click it. Click where you want to write, press **Ctrl + Alt** and speak Bangla.
+            What is new: [CHANGELOG](https://github.com/${{ github.repository }}/blob/${{ github.ref_name }}/CHANGELOG.md) · Privacy and help: [README](https://github.com/${{ github.repository }}/blob/${{ github.ref_name }}/README.md)
           files: |
             dist/Baklipi.exe
             website/update.json

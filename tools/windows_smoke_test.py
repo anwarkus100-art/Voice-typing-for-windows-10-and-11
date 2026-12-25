@@ -364,6 +364,7 @@ def _long_text():
 
     root = tk.Tk()
     root.geometry("+20+60")
+    root.config(bg="white")
     root.attributes("-topmost", True)
     font = tkfont.Font(root, family=FONT, size=8)
     word = "সার্ভারে"
@@ -373,7 +374,7 @@ def _long_text():
     def ink(text: str) -> tuple[int, bytes]:
         """The last word of the last line of ``text``: how wide its ink is, and the picture of it."""
         label = tk.Label(root, text=text, font=font, justify="left", bg="white", fg="black", bd=0, padx=0, pady=0)
-        label.pack(anchor="w")
+        label.pack(anchor="w", padx=(0, 140))  # white next to the last word too, not the desktop
         for _ in range(10):
             root.update()
             time.sleep(0.03)
