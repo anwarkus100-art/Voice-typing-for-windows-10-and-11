@@ -1,6 +1,6 @@
 # Project status and how to continue (handoff)
 
-**Last updated:** 2026-12-25 (1.7.0: the smaller panel, T1.39, and the app updates itself, T1.40, ADR-027; CI pending). Before: 2026-12-24 (1.6.0, CI green `2397757`). When a new session starts, read this file first, then `CLAUDE.md` and `PLAN.md`.
+**Last updated:** 2026-12-25 (1.7.0: the smaller panel, T1.39, and the app updates itself, T1.40, ADR-027; CI green `207ed9f`). Before: 2026-12-24 (1.6.0, CI green `2397757`). When a new session starts, read this file first, then `CLAUDE.md` and `PLAN.md`.
 
 ## মালিকের জন্য সংক্ষেপ (বাংলা)
 - **বাক্‌লিপি (Baklipi)** ভার্সন **1.7.0** (1.6.0 এর সব কিছু + ছোট আর চিকন প্যানেল + অ্যাপ নিজে নিজে আপডেট হয়)। GitHub Actions Windows এ নিজে টেস্ট করে `Baklipi.exe` বানায়।

@@ -580,3 +580,5 @@ Windows-specific code actually executes.
 - 2026-12-25: Owner: "চেক করার অপশন এই ভার্সনে যোগ করে দাও এই ভার্সনই ওয়েবসাইটে তুলে দিব". Built T1.40 into 1.7.0 (ADR-027, `self_update.py`): once a day the app looks on
   the website, downloads the exe from our GitHub Releases, checks and tries it, installs it in a quiet moment, and goes back to the old one if the new one
   does not start; a switch and "এখনই দেখুন" in Settings. CI lets the shipped exe update itself. 400 unit tests, mutation 99/99. Still to do: laptop test, release.
+- 2026-12-25: CI green for 1.7.0 (`207ed9f`, run 51739791234): 400 unit + 1 skip, mutation 99/99 (now its own job), every smoke check, the shipped exe updated itself
+  and went back from two bad versions, Google and translation, cold start 1.60 s, 85.8 MB, 28.4 MB. Not tried on a real laptop or from the real GitHub Releases yet.
