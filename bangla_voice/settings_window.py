@@ -154,8 +154,8 @@ class SettingsWindow:
         self.update_button.pack()
         self.download_link = self.kit.link(row.right, updates.DOWNLOAD_WORD, 9, self._open_update_page)
         self.update_state(self._update_text, self._offer_download)
-        row = card.row("প্যানেল আগের জায়গায় ফেরাও", room=80)
-        self.kit.link(row.right, "ফেরাও", 9, lambda: self._post(("tray", "reset_panel"))).pack()
+        row = card.row("প্যানেল আগের জায়গায় ফেরান", room=80)
+        self.kit.link(row.right, "ফেরান", 9, lambda: self._post(("tray", "reset_panel"))).pack()
 
     def _about(self, page: tk.Misc) -> None:
         kit, colors = self.kit, self.kit.look

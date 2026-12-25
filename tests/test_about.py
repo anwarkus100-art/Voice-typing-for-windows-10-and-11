@@ -6,7 +6,7 @@ import re
 
 import pytest
 
-from bangla_voice import __version__, about
+from bangla_voice import APP_NAME, __version__, about, updates
 from bangla_voice.segmenter import Timing
 from bangla_voice.text_processing import process_transcript, to_bangla_digits
 
@@ -107,6 +107,18 @@ def test_the_app_says_server_and_the_public_readme_says_whose():
     assert [(name, text) for name, text in texts if re.search("google|গুগল", text, re.IGNORECASE)] == []
     privacy = (ROOT / "README.md").read_text(encoding="utf-8").split("**প্রাইভেসি:**")[1][:900]
     assert "Google এ যায়" in privacy and "Google Translate এ যায়" in privacy
+
+
+def test_no_spelling_or_politeness_slips_in_what_people_read():
+    # Owner (T1.43): check the spelling before the website. "ফেরাও" is the familiar form; the app says "আপনি" everywhere.
+    pages = [
+        (name, (ROOT / name).read_text(encoding="utf-8"))
+        for name in ("README.md", "docs/INSTALL.md", "docs/website/README.md")
+    ]
+    for name, text in [*_shown_texts(), *pages]:
+        for slip in ("কিভাবে", "ফেরাও", "ইন্সটল", "যাই।"):
+            assert slip not in text, (name, slip)
+    assert updates.DEFAULT_MESSAGE.startswith(f"{APP_NAME}র নতুন ভার্সন")  # not "বাক্‌লিপি এর"
 
 
 def test_privacy_line_mentions_the_update_check():

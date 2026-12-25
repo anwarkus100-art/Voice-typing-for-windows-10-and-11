@@ -20,9 +20,9 @@ TRANSLATE_LABEL = "বাংলা বলে ইংরেজি লিখুন 
 INSERT_MODE_LABEL = "লেখার পদ্ধতি"
 DIGITS_LABEL = "সংখ্যা বাংলায় লিখুন (১২৩)"
 AUTOSTART_LABEL = "Windows চালু হলে নিজে চালু হবে"
-RESET_PANEL_LABEL = "প্যানেল আগের জায়গায় ফেরাও (নিচে ডান কোণে)"
+RESET_PANEL_LABEL = "প্যানেল আগের জায়গায় ফেরান (নিচে ডান কোণে)"
 SETTINGS_LABEL = "সেটিংস ও সম্পর্কে (Settings, About)"
-HELP_LABEL = "কিভাবে ব্যবহার করবেন"
+HELP_LABEL = "কীভাবে ব্যবহার করবেন"
 
 
 class Tray:

@@ -16,6 +16,8 @@ Git tag `vX.Y.Z` builds the exe and attaches it to a GitHub Release.
 - **"Server" instead of "Google" in the app's own words (T1.41, ADR-028):** the privacy line in Settings and the message without internet. The README
   still names Google.
   অ্যাপের লেখায় "Google" এর বদলে "সার্ভার"; README তে আগের মতোই Google এর নাম আছে।
+- **Spelling and wording checked (T1.43):** "কীভাবে", "ফেরান", "বাক্‌লিপির", and "ইনস্টল" in the instructions.
+  অ্যাপের সব বাংলা লেখার বানান মিলিয়ে দেখা হয়েছে।
 
 ## 1.6.0 — not released (superseded by 1.7.0)
 ### Changed / বদলেছে

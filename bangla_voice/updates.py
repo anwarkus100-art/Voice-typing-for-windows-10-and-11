@@ -53,7 +53,7 @@ _VERSION = re.compile(r"[0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,4}")
 _SHA256 = re.compile(r"[0-9a-f]{64}")
 
 DOWNLOAD_WORD = "ডাউনলোড"
-DEFAULT_MESSAGE = f"{APP_NAME} এর নতুন ভার্সন {{version}} এসেছে। সেটিংস থেকে ডাউনলোড করুন।"
+DEFAULT_MESSAGE = f"{APP_NAME}র নতুন ভার্সন {{version}} এসেছে। সেটিংস থেকে ডাউনলোড করুন।"
 # Settings: the switch, and "এখনই দেখুন" with what is happening right now.
 CHECK_TITLE, CHECK_HOW_OFTEN = "নিজে নিজে আপডেট হবে", "দিনে একবার দেখে, নতুন ভার্সন এলে নিজে বসায়"
 NOW_TITLE, NOW_WORD = "নতুন ভার্সন এসেছে কিনা", "এখনই দেখুন"

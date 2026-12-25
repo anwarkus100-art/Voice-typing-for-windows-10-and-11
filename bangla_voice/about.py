@@ -45,7 +45,7 @@ WELCOME_OK = "বুঝেছি"
 # The "?" window (owner, T1.35): option 1 of docs/mockups/T1.35-help.png, as few words as possible.
 CLOSE_WORD = "বন্ধ করুন"
 HELP_TITLE = f"{APP_NAME} — সাহায্য"
-HELP_HEADING = "কিভাবে ব্যবহার করবেন"
+HELP_HEADING = "কীভাবে ব্যবহার করবেন"
 HELP_STEPS = ("লেখার জায়গায়\nক্লিক করুন", "একসাথে\nচাপুন", "“শুনছি…” এলে\nবাংলায় বলুন")
 HELP_SIGNS_LABEL = "মুখে বলুন, চিহ্ন বসবে"
 HELP_SIGNS = (

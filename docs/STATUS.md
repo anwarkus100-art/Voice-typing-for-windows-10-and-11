@@ -38,6 +38,7 @@
 | Retry, ordinary words, private clipboard, pinned versions, one-step save (T1.28–T1.31, 1.5.0) | `engine.py`, `text_processing.py`, `winapi.py`, `inserter.py`, `requirements*.txt`, `settings.py` | unit tests; 8 mutations; smoke test with the real clipboard |
 | Help window, one-click ›, no dot (T1.33–T1.35, 1.6.0; fix log #13) | new `help_window.py`; `about.py`, `ui_kit.py`, `panel_layout.py`, `panel.py` | unit tests; 4 mutations; smoke test with the real `App`; pictures |
 | Silent microphone, own microphone library, idle rest (T1.36–T1.38, 1.6.0; fix log #12) | `engine.py`, `app.py`, new `wake.py`, `tools/build_pyaudio.py`, `winapi.microphones_now` | unit tests; 10 mutations; smoke test in the real main loop; `mic-test.yml` with a virtual microphone; exe checked for driver access |
+| Spelling and wording checked (T1.43, 1.7.0) | `about.py`, `tray.py`, `settings_window.py`, `updates.py`, README, INSTALL | unit test over every Bangla text |
 | "Server" instead of "Google" in the app (T1.41, 1.7.0, ADR-028) | `about.py`, `engine.py` | unit tests (no Bangla text names Google, README does); 1 mutation |
 | The app updates itself (T1.40, 1.7.0) | new `self_update.py`, `updates.py`, `app.py`, `settings_window.py`, `build.yml`, `tools/self_update_test.py`, `tools/make_update_json.py` | unit tests; 13 mutations; smoke test; the shipped exe updates itself on Windows CI (5 cases) |
 | Smaller, thinner panel (T1.39, 1.7.0) | `panel_layout.py` | unit tests (size, longest word fits); 2 mutations; smoke test measures every word |
@@ -64,7 +65,7 @@
 ## How to continue (for Claude)
 - Follow `ENGINEERING_PROTOCOL.md`. For each task: feature note in `docs/features/<ID>.md`, task ID in the commit
   message, CI green, CHANGELOG entry, History line in `CLAUDE.md`.
-- Next task ID: **T1.43**.
+- Next task ID: **T1.44**.
 - Rizo Reader rules also apply (see CLAUDE.md "মালিকের নিয়ম"): plan in PLAN.md before code, code only on the
   owner's word, a fix-log entry for every fix, and CLAUDE.md, PLAN.md and STATUS.md always updated together.
 - After pushing, read the CI logs. CI is the only place the Windows code runs.
