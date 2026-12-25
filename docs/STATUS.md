@@ -1,6 +1,6 @@
 # Project status and how to continue (handoff)
 
-**Last updated:** 2026-12-25 (1.7.0: the smaller panel, T1.39, and the app updates itself, T1.40, ADR-027; CI green `207ed9f`; then "server" instead of "Google", T1.41, ADR-028; spelling checked, T1.43; CI green `9de94f5`). Before: 2026-12-24 (1.6.0, CI green `2397757`). When a new session starts, read this file first, then `CLAUDE.md` and `PLAN.md`.
+**Last updated:** 2026-12-25 (1.7.0: the smaller panel, T1.39, and the app updates itself, T1.40, ADR-027; CI green `207ed9f`; then "server" instead of "Google", T1.41, ADR-028; spelling checked, T1.43; long texts drawn whole, T1.44; CI green `ba5d433`; the owner OK'd the release, ADR-029). Before: 2026-12-24 (1.6.0, CI green `2397757`). When a new session starts, read this file first, then `CLAUDE.md` and `PLAN.md`.
 
 ## মালিকের জন্য সংক্ষেপ (বাংলা)
 - **বাক্‌লিপি (Baklipi)** ভার্সন **1.7.0** (1.6.0 এর সব কিছু + ছোট আর চিকন প্যানেল + অ্যাপ নিজে নিজে আপডেট হয়)। GitHub Actions Windows এ নিজে টেস্ট করে `Baklipi.exe` বানায়।
@@ -8,8 +8,8 @@
   অ্যাপ আর আটকে থাকে না, মাইকের লাইব্রেরি সাউন্ড ড্রাইভারের সাথে সরাসরি কথা বলে না, বসে থাকলে প্রায় কোনো CPU নেয় না।
 - **যা বদলায়নি:** লেখা বানায় Google, তাই লেখার ভুল আগের মতোই। টিভি আপনার গলার সমান জোরে হলে অ্যাপ আলাদা করতে পারে না।
 - **ব্লু স্ক্রিন (R38):** কারণ এখনো জানা যায়নি। Start → "reliability" → View reliability history → লাল ✕ এর ছবি দরকার।
-- **আপনার কাজ:** (১) ল্যাপটপে আগে ছোট তালিকার ১২টা পরীক্ষা (`docs/TEST-PLAN.md` §৪), পরে A92–A104, তারপর A72–A91। (২) প্রথম রিলিজের অনুমতি (T1.32)।
-  (৩) রিলিজের পরে ওয়েবসাইটে ডাউনলোড লিংক আর `update.json` তোলা (`docs/website/README.md` এ ধাপে ধাপে)। (৪) GitHub এ দুই ধাপের লগইন (2FA)।
+- **আপনার কাজ:** (১) GitHub এ 1.7.0 এর **Publish release** চাপা (লিংক `docs/website/README.md` এ), তারপর `docs/website/WEBSITE-AI.md` এর লেখাটা ওয়েবসাইটের
+  AI কে দেওয়া। (২) GitHub এ দুই ধাপের লগইন (2FA)। (৩) সময় পেলে ছোট তালিকার বাকিগুলো (`docs/TEST-PLAN.md` §৪): হেডসেট খোলা, sleep, ফ্যানের শব্দ।
 - ডাউনলোড: GitHub → Actions → সবচেয়ে উপরের সবুজ "Test and build Windows exe" → Artifacts → `Baklipi-windows` (১৪ দিন থাকে)।
 - বিকাশ নম্বর আর QR (ট্রেড লাইসেন্সের পরে) দিলে Donate অপশন চালু হবে (এখন লুকানো)।
 - নতুন সেশনে Claude কে শুধু বলবেন: "`docs/STATUS.md` পড়ে কাজ শুরু করো।"
@@ -38,6 +38,7 @@
 | Retry, ordinary words, private clipboard, pinned versions, one-step save (T1.28–T1.31, 1.5.0) | `engine.py`, `text_processing.py`, `winapi.py`, `inserter.py`, `requirements*.txt`, `settings.py` | unit tests; 8 mutations; smoke test with the real clipboard |
 | Help window, one-click ›, no dot (T1.33–T1.35, 1.6.0; fix log #13) | new `help_window.py`; `about.py`, `ui_kit.py`, `panel_layout.py`, `panel.py` | unit tests; 4 mutations; smoke test with the real `App`; pictures |
 | Silent microphone, own microphone library, idle rest (T1.36–T1.38, 1.6.0; fix log #12) | `engine.py`, `app.py`, new `wake.py`, `tools/build_pyaudio.py`, `winapi.microphones_now` | unit tests; 10 mutations; smoke test in the real main loop; `mic-test.yml` with a virtual microphone; exe checked for driver access |
+| Long texts drawn whole (T1.44, 1.7.0; fix log #14) | `look.fit_lines`, `ui_kit.py`, `settings_window.py`, `welcome_window.py` | unit tests with Tk's cutting rule; 1 mutation; smoke test compares the drawn word with the word alone |
 | Spelling and wording checked (T1.43, 1.7.0) | `about.py`, `tray.py`, `settings_window.py`, `updates.py`, README, INSTALL | unit test over every Bangla text |
 | "Server" instead of "Google" in the app (T1.41, 1.7.0, ADR-028) | `about.py`, `engine.py` | unit tests (no Bangla text names Google, README does); 1 mutation |
 | The app updates itself (T1.40, 1.7.0) | new `self_update.py`, `updates.py`, `app.py`, `settings_window.py`, `build.yml`, `tools/self_update_test.py`, `tools/make_update_json.py` | unit tests; 13 mutations; smoke test; the shipped exe updates itself on Windows CI (5 cases) |
@@ -49,10 +50,11 @@
 | Process docs | `ENGINEERING_PROTOCOL.md`, `docs/` | risk table, test plan, ADRs, CHANGELOG, release audit, feature notes |
 
 ## Not done / waiting for the owner
-1. **Acceptance test of 1.7.0 on the owner's laptop** (`docs/TEST-PLAN.md` §4). It blocks the release (risk R1). **Start with the short list of
-   12**, then A92–A104 (new in 1.6.0 and 1.7.0) and A72–A91. Most important: A92 (one click), A95/A96 (headset out, sleep), A73 (fan mid-sentence), A61.
-2. **Release (T1.32):** first release is 1.7.0. There is no `main` branch yet: create it with the owner's OK, then `docs/RELEASE-AUDIT-v1.7.0.md`
-   and tag `v1.7.0`. Then phase 4 (Microsoft Store, plan T1.42 in PLAN.md 🏪, + promotion, ADR-007). No Pro, no offline engine (ADR-008).
+1. **Release 1.7.0 (T1.32, ADR-029):** the owner said yes on 2026-12-25; `docs/RELEASE-AUDIT-v1.7.0.md` is filled in. A cloud session cannot push tags (403), so
+   the owner presses "Publish release" (link in `docs/website/README.md`); the tag's CI run then adds `Baklipi.exe` and `update.json`. After that: open
+   `releases/latest/download/Baklipi.exe` and compare its SHA-256 with `update.json`. There is no `main` branch; it is not needed for this.
+2. **Laptop tests not ticked one by one:** headset out (A95), sleep (A96), fan mid-sentence (A73), one click (A92). Then phase 4 (Microsoft Store, plan T1.42
+   in PLAN.md 🏪, + promotion, ADR-007). No Pro, no offline engine (ADR-008).
 3. **Upload the release's `update.json`** to the owner's site after the release (T1.40, `docs/website/README.md`). Until then the app's check fails silently.
    For each new release, change `"version"` in `docs/website/baklipi/update.json`; CI adds the SHA-256.
 4. **bKash number and QR (T1.23):** after the owner's trade licence. Then set `BKASH_NUMBER` in `bangla_voice/support.py` (the Donate card in Settings
@@ -65,7 +67,7 @@
 ## How to continue (for Claude)
 - Follow `ENGINEERING_PROTOCOL.md`. For each task: feature note in `docs/features/<ID>.md`, task ID in the commit
   message, CI green, CHANGELOG entry, History line in `CLAUDE.md`.
-- Next task ID: **T1.44**.
+- Next task ID: **T1.45**.
 - Rizo Reader rules also apply (see CLAUDE.md "মালিকের নিয়ম"): plan in PLAN.md before code, code only on the
   owner's word, a fix-log entry for every fix, and CLAUDE.md, PLAN.md and STATUS.md always updated together.
 - After pushing, read the CI logs. CI is the only place the Windows code runs.
