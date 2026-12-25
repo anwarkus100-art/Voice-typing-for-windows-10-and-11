@@ -31,8 +31,8 @@ Read `docs/STATUS.md` (done / not done / next task ID), then this file and `PLAN
 Version **1.7.0** (T1.39, ADR-026: the smaller panel) is built on top of 1.6.0. T1.40 (ADR-027): the app updates itself
 once a day; how to release and what goes on the website: `docs/website/README.md` (exe on GitHub first, `update.json` last). 1.6.0 (T1.33–T1.38, ADR-025) brought: the new "?" window, one click on ›, no dot after BD, and the five findings of the review of
 2026-12-23 (silent microphone, own build of the microphone library, Settings, idle CPU, Ctrl + Alt with the help open). Still open: the laptop
-test (short list of 12 first, then A92–A104, A72–A91), the first release (T1.32, OK'd by the owner, ADR-029: they press "Publish release" on GitHub, `docs/website/README.md`), then the
-website (`docs/website/WEBSITE-AI.md`); the bKash number + QR (T1.23, after the owner's trade licence; the Donate card is built but hidden).
+test (short list of 12 first, then A92–A104, A72–A91), 1.7.0 is released (2026-12-25, T1.32, ADR-029); the website is next
+(`docs/website/WEBSITE-AI.md`); the bKash number + QR (T1.23, after the owner's trade licence; the Donate card is built but hidden).
 The owner's laptop had two blue screens on 2026-12-23 (R38): the cause is unknown until they send the picture of Windows' Reliability history.
 Business numbers are in `docs/MARKET-ANALYSIS.md` §12–14.
 
@@ -606,3 +606,6 @@ Windows-specific code actually executes.
   working properly". T1.44 in 1.7.0: the spelling was right, Tk on Windows cuts a line after 200 bytes; long texts are now broken between words (fix log #14). CI green
   (`ba5d433`, run 51755108226): 448 unit + 1 skip, mutation 101/101, the drawn word equals the word alone on real Windows, 1.96 s, 85.9 MB, 28.4 MB. Release OK'd (ADR-029,
   `docs/RELEASE-AUDIT-v1.7.0.md`); a cloud session cannot push tags, so the owner presses "Publish release". Text for the website's AI: `docs/website/WEBSITE-AI.md`. Next ID T1.45.
+- 2026-12-25: **1.7.0 released** (T1.32): the owner pressed "Publish release"; tag `v1.7.0` = `b4e00ba`, run 51758441913 green (448 unit + 1 skip, all smoke checks, five
+  self-update cases, 1.71 s, 85.8 MB, 28.4 MB). Checked: the public link gives the exe without a login and its SHA-256 fits the release's `update.json`.
+  Next: the website (page + `baklipi/update.json`, by the owner's website AI).

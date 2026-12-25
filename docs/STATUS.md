@@ -1,6 +1,6 @@
 # Project status and how to continue (handoff)
 
-**Last updated:** 2026-12-25 (1.7.0: the smaller panel, T1.39, and the app updates itself, T1.40, ADR-027; CI green `207ed9f`; then "server" instead of "Google", T1.41, ADR-028; spelling checked, T1.43; long texts drawn whole, T1.44; CI green `ba5d433`; the owner OK'd the release, ADR-029). Before: 2026-12-24 (1.6.0, CI green `2397757`). When a new session starts, read this file first, then `CLAUDE.md` and `PLAN.md`.
+**Last updated:** 2026-12-25 (1.7.0: the smaller panel, T1.39, and the app updates itself, T1.40, ADR-027; CI green `207ed9f`; then "server" instead of "Google", T1.41, ADR-028; spelling checked, T1.43; long texts drawn whole, T1.44; CI green `ba5d433`; **released 2026-12-25**, tag `v1.7.0` = `b4e00ba`, ADR-029). Before: 2026-12-24 (1.6.0, CI green `2397757`). When a new session starts, read this file first, then `CLAUDE.md` and `PLAN.md`.
 
 ## মালিকের জন্য সংক্ষেপ (বাংলা)
 - **বাক্‌লিপি (Baklipi)** ভার্সন **1.7.0** (1.6.0 এর সব কিছু + ছোট আর চিকন প্যানেল + অ্যাপ নিজে নিজে আপডেট হয়)। GitHub Actions Windows এ নিজে টেস্ট করে `Baklipi.exe` বানায়।
@@ -8,9 +8,9 @@
   অ্যাপ আর আটকে থাকে না, মাইকের লাইব্রেরি সাউন্ড ড্রাইভারের সাথে সরাসরি কথা বলে না, বসে থাকলে প্রায় কোনো CPU নেয় না।
 - **যা বদলায়নি:** লেখা বানায় Google, তাই লেখার ভুল আগের মতোই। টিভি আপনার গলার সমান জোরে হলে অ্যাপ আলাদা করতে পারে না।
 - **ব্লু স্ক্রিন (R38):** কারণ এখনো জানা যায়নি। Start → "reliability" → View reliability history → লাল ✕ এর ছবি দরকার।
-- **আপনার কাজ:** (১) GitHub এ 1.7.0 এর **Publish release** চাপা (লিংক `docs/website/README.md` এ), তারপর `docs/website/WEBSITE-AI.md` এর লেখাটা ওয়েবসাইটের
-  AI কে দেওয়া। (২) GitHub এ দুই ধাপের লগইন (2FA)। (৩) সময় পেলে ছোট তালিকার বাকিগুলো (`docs/TEST-PLAN.md` §৪): হেডসেট খোলা, sleep, ফ্যানের শব্দ।
-- ডাউনলোড: GitHub → Actions → সবচেয়ে উপরের সবুজ "Test and build Windows exe" → Artifacts → `Baklipi-windows` (১৪ দিন থাকে)।
+- **আপনার কাজ:** (১) `docs/website/WEBSITE-AI.md` এর লেখাটা ওয়েবসাইটের AI কে দেওয়া। (২) ল্যাপটপের 1.7.0 একবার রিলিজেরটা দিয়ে বদলানো (আগেরটা পরীক্ষার
+  বিল্ড)। (৩) GitHub এ দুই ধাপের লগইন (2FA)। (৪) সময় পেলে: হেডসেট খোলা, sleep, ফ্যানের শব্দ (`docs/TEST-PLAN.md` §৪)।
+- ডাউনলোড: `https://github.com/anwarkus100-art/voice-typing-for-windows-10-and-11/releases/latest/download/Baklipi.exe` (সবসময় সবচেয়ে নতুন, লগইন লাগে না)।
 - বিকাশ নম্বর আর QR (ট্রেড লাইসেন্সের পরে) দিলে Donate অপশন চালু হবে (এখন লুকানো)।
 - নতুন সেশনে Claude কে শুধু বলবেন: "`docs/STATUS.md` পড়ে কাজ শুরু করো।"
 
@@ -50,9 +50,10 @@
 | Process docs | `ENGINEERING_PROTOCOL.md`, `docs/` | risk table, test plan, ADRs, CHANGELOG, release audit, feature notes |
 
 ## Not done / waiting for the owner
-1. **Release 1.7.0 (T1.32, ADR-029):** the owner said yes on 2026-12-25; `docs/RELEASE-AUDIT-v1.7.0.md` is filled in. A cloud session cannot push tags (403), so
-   the owner presses "Publish release" (link in `docs/website/README.md`); the tag's CI run then adds `Baklipi.exe` and `update.json`. After that: open
-   `releases/latest/download/Baklipi.exe` and compare its SHA-256 with `update.json`. There is no `main` branch; it is not needed for this.
+1. **Website (T1.32):** 1.7.0 is public since 2026-12-25 (run 51758441913 green; exe downloaded without a login, its SHA-256 `1ac4bb96…` fits the release's
+   `update.json`). Now the owner's website AI puts up the page and `baklipi/update.json` (`docs/website/WEBSITE-AI.md`); then check that
+   `https://arsolutionbd.com/baklipi/update.json` gives exactly the release's file. For later releases: a cloud session cannot push tags (403), so the owner
+   presses "Publish release" on `releases/new?tag=vX.Y.Z&target=ccr-66e784ce-yc8ypn`; the tag's run adds the files in ~15 minutes.
 2. **Laptop tests not ticked one by one:** headset out (A95), sleep (A96), fan mid-sentence (A73), one click (A92). Then phase 4 (Microsoft Store, plan T1.42
    in PLAN.md 🏪, + promotion, ADR-007). No Pro, no offline engine (ADR-008).
 3. **Upload the release's `update.json`** to the owner's site after the release (T1.40, `docs/website/README.md`). Until then the app's check fails silently.
