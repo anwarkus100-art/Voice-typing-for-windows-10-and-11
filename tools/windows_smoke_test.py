@@ -12,8 +12,8 @@ see-through glass and solid without Windows' transparency effects, ⚙ has a "�
 settings window starts with the Ctrl + Alt shortcut and ends with "Developed by" and the company's name as
 the link (T1.24, T1.26), its switches and side-by-side buttons ask for the right change, the microphone
 test ends with a sentence (T1.27), the speech model tells noise from silence (T1.27), dictated text is
-kept out of Win + V (T1.30), the welcome window shows the keys and Ctrl + Alt closes it (T1.24), and a new
-session shows "চালু হচ্ছে…" until the microphone delivers sound (T1.25).
+kept out of Win + V (T1.30), long texts are drawn whole (T1.44), the welcome window shows the keys and
+Ctrl + Alt closes it (T1.24), and a new session shows "চালু হচ্ছে…" until the microphone delivers sound (T1.25).
 Non-fatal (warning): clipboard and typing Bangla into a real text box, which need
 an interactive desktop that CI runners may not fully provide.
 """
@@ -342,6 +342,59 @@ def _panel():
     root.destroy()
 
 
+def _no_torn_words(shown: list[str], where: str) -> None:
+    """T1.44: Tk draws a line of more than 200 bytes in pieces and may cut inside a word."""
+    from bangla_voice.look import TK_PIECE
+
+    long = [line for text in shown for line in text.split("\n") if len(line.encode()) > TK_PIECE]
+    assert not long, f"{where}: Tk would tear these lines: {long}"
+
+
+@check("a long text is drawn whole: no vowel sign on a dotted circle (T1.44)")
+def _long_text():
+    """Real pixels: the last word of a long line must look exactly like the same word alone."""
+    import tkinter as tk
+    import tkinter.font as tkfont
+
+    from PIL import ImageGrab, ImageOps
+
+    from bangla_voice import about
+    from bangla_voice.look import fit_lines
+    from bangla_voice.ui_kit import FONT
+
+    root = tk.Tk()
+    root.geometry("+20+60")
+    root.attributes("-topmost", True)
+    font = tkfont.Font(root, family=FONT, size=8)
+    word = "সার্ভারে"
+    end = about.PRIVACY.index(word) + len(word)
+    line = about.PRIVACY[:end]  # the line the owner saw broken
+
+    def ink(text: str) -> tuple[int, bytes]:
+        """The last word of the last line of ``text``: how wide its ink is, and the picture of it."""
+        label = tk.Label(root, text=text, font=font, justify="left", bg="white", fg="black", bd=0, padx=0, pady=0)
+        label.pack(anchor="w")
+        for _ in range(10):
+            root.update()
+            time.sleep(0.03)
+        lines = text.split("\n")
+        before = lines[-1][: -len(word)]
+        height = font.metrics("linespace")
+        left = label.winfo_rootx() + (font.measure(before) if before else 0)
+        top = label.winfo_rooty() + (len(lines) - 1) * height
+        picture = ImageGrab.grab(bbox=(left, top, left + 120, top + height)).convert("L")
+        label.destroy()
+        box = ImageOps.invert(picture).point(lambda value: 255 if value > 60 else 0).getbbox()
+        assert box, "nothing was drawn"
+        return box[2] - box[0], picture.crop(box).tobytes()
+
+    alone, torn, whole = ink(word), ink(line), ink(fit_lines(line, 5000, font.measure))
+    root.destroy()
+    print(f"      ink of the word: alone {alone[0]} px, one long line {torn[0]} px, our line breaks {whole[0]} px")
+    print("      Tk still tears long lines here:", torn != alone)
+    assert whole == alone, "the word is not drawn as it should be"
+
+
 @check("donate window opens with the number and closes")
 def _donate():
     import tkinter as tk
@@ -513,6 +566,7 @@ def _panel_stays():
         app.root.update()
         shown = app.welcome.texts()
         print("      welcome shows:", shown[:4])
+        _no_torn_words(shown, "welcome")
         assert app.welcome.is_open() and "Ctrl" in shown and "Alt" in shown and "বুঝেছি" in shown, shown
         app._dispatch(("hotkey", "chord"))
         app.root.update()
@@ -567,6 +621,7 @@ def _panel_stays():
         app._dispatch(("ui", "settings"))  # a second click brings the same window forward
         texts = app.settings_window.texts()
         print("      settings shows:", texts[:4], [t for t in texts if "Solution" in t or "ভার্সন" in t])
+        _no_torn_words(texts, "settings")
         # T1.24: the shortcut is the very first thing in Settings.
         assert texts[0] == about.SHORTCUT_LABEL and texts[1:4] == ["Ctrl", "+", "Alt"], texts[:4]
         # T1.26: the very last line is "Developed by A&R Solution BD"; the name is the link, no address written.
@@ -622,10 +677,14 @@ def _panel_stays():
         from bangla_voice import mic_test
 
         press(window.test_button)
-        assert window.testing or window.test_words.cget("text") == mic_test.TEXTS[mic_test.SILENT]
+        assert window.testing or window.test_words.cget("text").split() == mic_test.TEXTS[mic_test.SILENT].split()
         _run_app_until(app, lambda: not window.testing)
-        print("      microphone test says:", window.test_words.cget("text"))
-        assert window.test_words.cget("text") in mic_test.TEXTS.values()
+        said = window.test_words.cget("text")
+        print("      microphone test says:", said)
+        assert said.split() in [text.split() for text in mic_test.TEXTS.values()]
+        for verdict in mic_test.TEXTS:
+            window.test_ended(verdict)
+            _no_torn_words(window.texts(), f"microphone test, {verdict}")
         app._dispatch(("mic", "choose", "Headset (USB)"))
         assert app.settings["microphone"] == "Headset (USB)" == window.mic_name.cget("text")
         app._dispatch(("mic", "choose", ""))
@@ -698,6 +757,7 @@ def _panel_stays():
         app.root.update()
         shown = app.help.texts()
         print("      help shows:", shown[:3], "…", shown[-2:])
+        _no_torn_words(shown, "help")
         assert app.help.is_open() and shown[0] == about.HELP_HEADING and about.CLOSE_WORD in shown, shown
         rect = winapi.window_rect(int(app.help.top.wm_frame(), 16))
         print(f"      help at {rect} on {area}")

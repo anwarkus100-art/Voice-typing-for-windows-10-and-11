@@ -16,7 +16,7 @@ from collections.abc import Callable
 from PIL import Image, ImageTk
 
 from . import panel_art, winapi
-from .look import KEY_SHADE, ON, Look, segment_at, view_height
+from .look import KEY_SHADE, ON, Look, fit_lines, segment_at, view_height
 from .panel_layout import Palette, glyph_color, mix
 
 FONT = "Nirmala UI" if sys.platform == "win32" else "TkDefaultFont"
@@ -119,7 +119,7 @@ class Kit:
     def label(self, parent: tk.Misc, text: str, size: int, color: str, *style: str, wrap: int = 0) -> tk.Label:
         return tk.Label(
             parent,
-            text=text,
+            text=fit_lines(text, wrap, self.font(size, *style).measure) if wrap else text,
             font=self.font(size, *style),
             fg=color,
             bg=str(parent.cget("bg")),
@@ -130,6 +130,11 @@ class Kit:
             anchor="w",
             wraplength=wrap,
         )
+
+    def write(self, label: tk.Label, text: str) -> None:
+        """New words in a wrapping ``label``."""
+        font = tkfont.Font(self.top, name=str(label.cget("font")), exists=True)
+        label.config(text=fit_lines(text, int(str(label.cget("wraplength"))), font.measure))
 
     def clickable(self, widget: tk.Widget, action: Callable[[], None]) -> None:
         """Mouse and keyboard both work; the orange ring shows where the keyboard is."""
@@ -359,10 +364,9 @@ class WarmCard(tk.Canvas):
 
     def words(self, text: str, size: int, color: str, *style: str, gap: int = 2) -> None:
         """A paragraph under what is there already."""
-        wrap = self.card_width - 2 * self.x
-        item = self.create_text(
-            self.x, self.y, text=text, font=self.kit.font(size, *style), fill=color, anchor="nw", width=wrap
-        )
+        wrap, font = self.card_width - 2 * self.x, self.kit.font(size, *style)
+        text = fit_lines(text, wrap, font.measure)
+        item = self.create_text(self.x, self.y, text=text, font=font, fill=color, anchor="nw", width=wrap)
         self.y = self.bbox(item)[3] + self.kit.px(gap)
 
     def keys(self, label: str, names: tuple[str, ...], size: int) -> None:

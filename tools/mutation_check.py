@@ -21,6 +21,12 @@ sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace")
 
 MUTATIONS = [
     (
+        "Tk tears a word of a long line again (T1.44, fix log #14)",
+        "bangla_voice/look.py",
+        "len(longer.encode()) > TK_PIECE or measure(longer) > width",
+        "measure(longer) > width",
+    ),
+    (
         "the app hides that translated text leaves the computer (T1.41)",
         "bangla_voice/about.py",
         "অনুবাদ চালু থাকলে লেখাটাও সার্ভারে যায়। ",

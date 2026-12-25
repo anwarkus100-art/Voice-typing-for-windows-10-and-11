@@ -279,7 +279,7 @@ class SettingsWindow:
             return
         self.testing = True
         self.test_button.set_text("থামান")
-        self.test_words.config(text=mic_test.START_TEXT)
+        self.kit.write(self.test_words, mic_test.START_TEXT)
         self.meter.pack(fill="x", pady=(self.kit.px(5), self.kit.px(2)))
         self.test_level(0.0, False)
 
@@ -297,7 +297,7 @@ class SettingsWindow:
         self.testing = False
         self.test_button.set_text("পরীক্ষা করুন")
         self.meter.pack_forget()
-        self.test_words.config(text=mic_test.TEXTS.get(verdict, mic_test.READY_TEXT))
+        self.kit.write(self.test_words, mic_test.TEXTS.get(verdict, mic_test.READY_TEXT))
 
     # ------------------------------------------------------------ a new version (T1.40)
     def update_state(self, text: str, offer: bool = False) -> None:
@@ -305,7 +305,7 @@ class SettingsWindow:
         self._update_text, self._offer_download = text, offer
         if not self.is_open():
             return
-        self.update_words.config(text=text)
+        self.kit.write(self.update_words, text)
         if offer:
             self.download_link.pack(anchor="e")
         else:

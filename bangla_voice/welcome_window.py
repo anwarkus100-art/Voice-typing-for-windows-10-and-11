@@ -16,7 +16,7 @@ import tkinter.font as tkfont
 from PIL import ImageTk
 
 from . import APP_TITLE, about, panel_art
-from .look import KEY_SHADE, ON
+from .look import KEY_SHADE, ON, fit_lines
 from .panel_layout import glyph_color
 from .ui_kit import FONT, texts
 
@@ -61,7 +61,9 @@ class WelcomeWindow:
         top.attributes("-topmost", True)
         tk.Label(top, text=about.WELCOME_HEADING, font=(FONT, 14, "bold")).pack(padx=24, pady=(20, 12))
         shortcut_keys(top, size=20).pack(pady=(0, 14))
+        measure = tkfont.Font(top, font=(FONT, 10)).measure
         for line in about.WELCOME_LINES:
+            line = fit_lines(line, WRAP, measure)
             tk.Label(top, text=line, font=(FONT, 10), wraplength=WRAP, justify="left").pack(padx=24, anchor="w")
         tk.Button(top, text=about.WELCOME_OK, font=(FONT, 10), width=12, command=self.close).pack(pady=(16, 18))
         top.protocol("WM_DELETE_WINDOW", self.close)

@@ -2,7 +2,7 @@
 
 import pytest
 
-from bangla_voice import look, settings
+from bangla_voice import about, look, mic_test, settings, support
 from bangla_voice.panel_layout import MIC_COLOR, contrast
 
 
@@ -42,3 +42,38 @@ def test_a_click_finds_the_right_side_by_side_button():
 def test_side_by_side_buttons_offer_exactly_the_real_choices():
     assert list(settings.LANGUAGE_BUTTONS) == list(settings.LANGUAGES)
     assert list(settings.INSERT_BUTTONS) == list(settings.INSERT_MODES)
+
+
+def _pieces(line):
+    """How Tk on Windows draws one line (MultiFontTextOut, tkWinFont.c): a new piece once 200 bytes are passed."""
+    pieces, piece = [], ""
+    for letter in line:
+        if len(piece.encode()) > 200:
+            pieces.append(piece)
+            piece = ""
+        piece += letter
+    return [*pieces, piece]
+
+
+LONG_TEXTS = [about.PRIVACY, support.CARD_TEXT, *about.WELCOME_LINES, *mic_test.TEXTS.values()]
+
+
+def test_tk_would_tear_a_word_of_the_privacy_line():
+    """What the owner saw on 2026-12-25: "সার্ভারে" with its last sign on a dotted circle (fix log #14)."""
+    first, second = _pieces(about.PRIVACY)[:2]
+    assert first.endswith("হয়ে সার্ভার") and second.startswith("ে যায়")
+
+
+@pytest.mark.parametrize("text", LONG_TEXTS)
+@pytest.mark.parametrize("width", [40, 75, 100, 1000])
+def test_no_word_is_torn_in_a_long_text(text, width):
+    lines = look.fit_lines(text, width, len).split("\n")
+    if len(text.encode()) > look.TK_PIECE:  # a shorter one is left to Tk
+        assert all(len(line) <= width for line in lines)
+    assert all(len(_pieces(line)) == 1 for line in lines)
+    assert " ".join(lines).split() == text.split()  # nothing lost, broken only between words
+
+
+def test_a_short_text_stays_exactly_as_it_is():
+    for text in (" · ভার্সন 1.7.0", "bKash:  01", "", "দুই\nলাইন"):
+        assert look.fit_lines(text, 5, len) == text

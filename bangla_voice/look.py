@@ -6,6 +6,7 @@ follows Windows. The orange of the microphone marks everything that can be click
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from .panel_layout import MIC_COLOR
@@ -65,6 +66,7 @@ DARK = Look(
 WIDTH = 520  # as in the accepted mockup no. 5, at 100 % display scale
 HELP_WIDTH = 420  # the "?" window, as in mockup T1.35 no. 1
 SCREEN_GAP = 24  # leave at least this much of the screen free
+TK_PIECE = 200  # bytes (about 70 Bangla letters): the longest line Tk draws in one go on Windows
 
 
 def look(light: bool) -> Look:
@@ -78,6 +80,28 @@ def view_height(content: int, fixed: int, screen: int, gap: int = SCREEN_GAP) ->
     On a small laptop (1366 × 768) the cards scroll instead of running off the screen.
     """
     return max(120, min(content, screen - fixed - gap))
+
+
+def fit_lines(text: str, width: int, measure: Callable[[str], int]) -> str:
+    """``text`` with line breaks between words: no line wider than ``width``, none longer than ``TK_PIECE``.
+
+    Tk on Windows draws a longer line in pieces and cuts wherever 200 bytes end, also between a letter and
+    its vowel sign: "সার্ভারে" lost its last sign to a dotted circle (T1.44, fix log #14). A text that
+    fits in one piece stays exactly as it is; Tk wraps it.
+    """
+    if len(text.encode()) <= TK_PIECE:
+        return text
+    lines = []
+    for paragraph in text.split("\n"):
+        line = ""
+        for word in paragraph.split():
+            longer = f"{line} {word}" if line else word
+            if line and (len(longer.encode()) > TK_PIECE or measure(longer) > width):
+                lines.append(line)
+                longer = word
+            line = longer
+        lines.append(line)
+    return "\n".join(lines)
 
 
 def segment_at(x: int, widths: list[int]) -> int:
