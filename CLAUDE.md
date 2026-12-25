@@ -14,8 +14,8 @@ or Ctrl + Alt speaks again; only ✕ hides it (T1.14). Optional, experimental: B
 button (one click on/off, orange when on, T1.18), ⚙ Settings (all options + About with "A&R Solution BD") and ? Help
 (T1.16; our own window since 1.6.0, T1.35). The microphone audio is filtered so the app follows the voice, not the room (T1.19, 1.3.1). After Ctrl + Alt
 the panel says "চালু হচ্ছে…" (grey mic) until the microphone delivers sound, then "শুনছি…" (T1.25). A new user's first
-launch shows a welcome window with the orange Ctrl + Alt keys; Settings starts with the same shortcut (T1.24). Every
-7 days the app reads `https://arsolutionbd.com/baklipi/update.json` and tells about a new version once (T1.22).
+launch shows a welcome window with the orange Ctrl + Alt keys; Settings starts with the same shortcut (T1.24). Once
+a day the app reads `https://arsolutionbd.com/baklipi/update.json` and installs a new version by itself (T1.22, T1.40).
 Since 1.5.0 a small speech model on the user's computer (Silero VAD) tells the voice from noise, so listening ends by itself in a
 noisy room too (T1.27); the panel is see-through glass and Settings has cards, a microphone choice and a microphone test (T1.26).
 Tagline: "বাক্‌লিপি — বাংলা ভয়েস টাইপিং" (T1.20). It behaves like Gboard voice typing.
@@ -28,10 +28,10 @@ where helpful.
 
 ## Start here in a new session
 Read `docs/STATUS.md` (done / not done / next task ID), then this file and `PLAN.md`.
-Version **1.7.0** (T1.39, ADR-026: the smaller panel) is built on top of 1.6.0. Waiting for the owner's yes: T1.40, the app updates itself (PLAN.md 🔄); it
-must be in the first public release, so nothing goes on the website before it. 1.6.0 (T1.33–T1.38, ADR-025) brought: the new "?" window, one click on ›, no dot after BD, and the five findings of the review of
+Version **1.7.0** (T1.39, ADR-026: the smaller panel) is built on top of 1.6.0. T1.40 (ADR-027): the app updates itself
+once a day; how to release and what goes on the website: `docs/website/README.md` (exe on GitHub first, `update.json` last). 1.6.0 (T1.33–T1.38, ADR-025) brought: the new "?" window, one click on ›, no dot after BD, and the five findings of the review of
 2026-12-23 (silent microphone, own build of the microphone library, Settings, idle CPU, Ctrl + Alt with the help open). Still open: the laptop
-test (short list of 12 first, then A92–A101, A72–A91), the first release (T1.32: no `main` yet, needs the owner's OK), then uploading
+test (short list of 12 first, then A92–A104, A72–A91), the first release (T1.32: no `main` yet, needs the owner's OK), then uploading
 `docs/website/baklipi/update.json`; the bKash number + QR (T1.23, after the owner's trade licence; the Donate card is built but hidden).
 The owner's laptop had two blue screens on 2026-12-23 (R38): the cause is unknown until they send the picture of Windows' Reliability history.
 Business numbers are in `docs/MARKET-ANALYSIS.md` §12–14.
@@ -117,7 +117,8 @@ Read `docs/owner/ABOUT-ME.md` (written for the Android app Rizo Reader; where it
 | `bangla_voice/panel.py` | Floating no-focus glass panel: two Tk canvases (bar, › row), clicks by spot name; only the Tk thread calls it |
 | `bangla_voice/panel_layout.py` | **Pure.** Panel position (corner, off-screen fallback), where every button sits (`bar_spots`, `row_spots`), glass alpha, click vs drag, mic/⚙/⇄ click rules, colours, words |
 | `bangla_voice/about.py` | **Pure.** About texts: "A&R Solution BD.", version, privacy, shortcut and welcome texts; `WEBSITE_URL` (https only) |
-| `bangla_voice/updates.py` | Update news (T1.22): pure parsing/limits/once-per-version rules + `fetch()` (stdlib `urllib`, allowed https hosts only) |
+| `bangla_voice/updates.py` | Is there a new version? (T1.22): pure parsing/limits/rules and the words in Settings + `fetch()` (stdlib `urllib`, allowed https hosts only) |
+| `bangla_voice/self_update.py` | Installs it (T1.40): download, SHA-256, `--start-check`, quiet moment, swap of the exe, way back |
 | `bangla_voice/help_window.py` | The "?" window: three step cards, spoken signs, how to end (T1.35); its words are in `about.py` |
 | `bangla_voice/wake.py` | **Pure.** `Events` queue and `Waker`: wakes the Tk thread when something arrives (T1.38) |
 | `bangla_voice/welcome_window.py` | First-launch welcome window and the orange [Ctrl] + [Alt] keys (`shortcut_keys`, also in Settings) (T1.24) |
@@ -134,6 +135,7 @@ Read `docs/owner/ABOUT-ME.md` (written for the Android app Rizo Reader; where it
 | `tools/mutation_check.py`, `tools/screenshots.py` | Deliberate bugs the tests must catch (in parallel, on copies); pictures of the real windows (CI artifact "screenshots") |
 | `tools/build_pyaudio.py` | Builds PortAudio (MME only) and PyAudio from source in CI; `--check` finds driver access (T1.37) |
 | `tools/real_mic_test.py`, `mic-test.yml` | The real microphone code on Windows with a virtual sound device; stops the sound service on purpose (T1.36) |
+| `tools/self_update_test.py`, `tools/make_update_json.py` | CI: the real exe updates itself from a pretend website and GitHub (T1.40); `update.json` with the exe's SHA-256 |
 | `tools/google_noise_test.py`, `noise-test.yml` | Manual workflow: real Google on Bangla speech in noise (T1.27) |
 | `.github/workflows/build.yml` | Windows CI: lint, audit, tests, smoke test, self-test of source and exe, start-up/memory budget, artifact, release on `v*` tags, weekly run |
 | `docs/` | `STATUS.md`, `RISKS.md`, `TEST-PLAN.md`, `DECISIONS.md`, `RELEASE-AUDIT-*.md`, `features/`, `owner/`, `website/` (files for arsolutionbd.com) |
@@ -208,9 +210,11 @@ Windows-specific code actually executes.
 - **Glass (T1.26):** transparency only through `winapi.set_alpha` (Tk's `-alpha` may recreate the window and lose the no-focus styles); solid when
   Windows' transparency effects are off. Every word on the glass keeps 4.5:1 over any background (a test checks it).
 - **Clipboard (T1.30):** write only through `winapi.set_private_clipboard` when typing, so dictated text stays out of Win + V.
-- **Update news (T1.22):** only `updates.fetch()` goes to the network, from a background thread, at most every 7 days;
-  https and `ALLOWED_HOSTS` only, no personal data, never downloads or runs anything, told once per version, never
-  while the user speaks. The file's source is `docs/website/baklipi/update.json` (the owner uploads it).
+- **Updates (T1.22, T1.40):** only `updates.fetch()` and `self_update.download()` go to the network, from a background thread; https and allowed
+  hosts only, no personal data. The exe comes only from `updates.download_url()` (never an address from the file) and only with the right SHA-256.
+  Never install while the user speaks or a window is open. The words between two versions (`--start-check`, `--updated`, `--update-failed`,
+  `--show-panel`, `started.txt`) must never change: installed apps use them on versions that don't exist yet. After the exe is renamed nothing
+  may be imported. The bKash number never goes into `update.json`. Its source is `docs/website/baklipi/update.json`; CI adds the SHA-256.
 - **Microphone audio (T1.19):** every 32 ms chunk goes through `audio_prep.HighPass` before the level and the
   `Segmenter`; keep it cheap (pure Python, ~0.1 ms per chunk). Phrases go to Google through `engine.prepared`
   (boost, padding). A clear phrase (≥ 0.3 s speech) that Google can't understand shows "আবার বলুন" and must not raise
@@ -573,3 +577,6 @@ Windows-specific code actually executes.
 - 2026-12-25: Owner: "নতুন ভার্সন টা তৈরি করো", and first a question: can the app look at the website once a day and update itself, so the bKash number (Donate, not
   payment) reaches everyone later? Built 1.7.0 with T1.39 (204 × 42 panel; 341 unit tests, mutation 87/87). Answer: yes; plan T1.40 in PLAN.md 🔄 (exe only from our
   GitHub Releases, SHA-256, old exe kept, switch in Settings; the bKash number stays inside the exe, not in the website file). Code after the owner's yes. Next ID T1.41.
+- 2026-12-25: Owner: "চেক করার অপশন এই ভার্সনে যোগ করে দাও এই ভার্সনই ওয়েবসাইটে তুলে দিব". Built T1.40 into 1.7.0 (ADR-027, `self_update.py`): once a day the app looks on
+  the website, downloads the exe from our GitHub Releases, checks and tries it, installs it in a quiet moment, and goes back to the old one if the new one
+  does not start; a switch and "এখনই দেখুন" in Settings. CI lets the shipped exe update itself. 400 unit tests, mutation 100/100. Still to do: laptop test, release.

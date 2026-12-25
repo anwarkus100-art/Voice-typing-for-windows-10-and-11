@@ -3,7 +3,12 @@
 Versions follow Semantic Versioning (`MAJOR.MINOR.PATCH`). Newest first.
 Git tag `vX.Y.Z` builds the exe and attaches it to a GitHub Release.
 
-## 1.7.0 — not released yet (waits for the owner's laptop test, `docs/TEST-PLAN.md` §4, A72–A101)
+## 1.7.0 — not released yet (waits for the owner's laptop test, `docs/TEST-PLAN.md` §4, A72–A104)
+### Added / নতুন
+- **The app updates itself (T1.40, ADR-027).** Once a day it looks on our website; a new version is downloaded from our GitHub Releases, checked
+  (SHA-256), tried, and installed when you are not speaking. If the new version does not start, the old one comes back. Settings has a switch
+  and "এখনই দেখুন" (check now). Nothing about you is sent.
+  অ্যাপ নিজে নিজে আপডেট হয়: দিনে একবার দেখে, নতুন ভার্সন এলে নামিয়ে বসায়। সেটিংসে বন্ধ করা যায়, "এখনই দেখুন" বোতামও আছে।
 ### Changed / বদলেছে
 - **Smaller, thinner panel (T1.39, ADR-026):** 204 × 42 instead of 240 × 56, a quarter thinner; the open row is lower too. The words keep their
   size (only "ক্লিক করে বলুন" gets a little smaller while translation is on), and a click still counts in the whole height of the bar.

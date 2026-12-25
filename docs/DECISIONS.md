@@ -246,3 +246,16 @@ Owner decisions and the reasoning behind them. Changing one needs the owner's OK
 ## ADR-026 — A smaller, thinner panel (T1.39, next version)
 - **Date:** 2026-12-24 · **Decided by:** owner ("৪.৬ সেন্টিমিটার চওড়া মাপটাই নিলাম, পরের ভার্সনে দিও")
 - **Decision:** option 1 of `docs/mockups/T1.39-smaller-panel.png`: the bar becomes 204 × 42 (was 240 × 56, ADR-013), the › row 34 high. Code waits for "বানাও".
+
+## ADR-027 — The app updates itself, from the first public version on (T1.40, 1.7.0)
+- **Date:** 2026-12-25 · **Decided by:** owner ("প্রতিদিন একবার করে… আপডেট আসলে অটোমেটিকলি আপডেট টা নামিয়ে ইন্সটল করে নিবেন", then "চেক করার অপশন এই ভার্সনে
+  যোগ করে দাও এই ভার্সনই ওয়েবসাইটে তুলে দিব")
+- **Decision:** once a day (was 7 days, ADR-018) the app reads `update.json` on arsolutionbd.com and installs a newer version. This replaces the rule
+  "the app never downloads or runs anything by itself" (T1.22).
+- **Safety:** the exe comes only from this repository's GitHub Releases and must have the SHA-256 that the website names, so a stranger needs both
+  places. The new version is tried first, and the old one comes back if it does not start. One switch in Settings turns it off.
+- **The bKash number stays inside the exe** (T1.23): in the website's file, whoever took over the website could put in their own number. It stays
+  a donation; there is no payment in the app (owner, same day).
+- **Not done:** a signature with our own key (the key could be lost, and then nobody would ever get an update). Look at it again if the app gets many users.
+- **Consequence:** every release needs the exe on GitHub first and `update.json` on the website last (`docs/website/README.md`). The owner's GitHub
+  account needs two-step login (R39).
