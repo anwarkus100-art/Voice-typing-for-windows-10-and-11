@@ -587,3 +587,4 @@ Windows-specific code actually executes.
 - 2026-12-25: Owner: no "Google" in the app's words, "এনক্রিপ্টেড হয়ে সার্ভারে যায়" instead. Built T1.41 into 1.7.0 (ADR-028; Settings and the no-internet message; the README keeps the name).
   401 unit tests, mutation 100. Owner also asked what goes on the website now (nothing before the laptop test and the release, `docs/website/README.md`) and how to get
   into the Microsoft Store: plan T1.42 in PLAN.md 🏪 (MSIX, self-update off, consent in the app, privacy page, Donate rule). No Store code. Next ID T1.43.
+  CI green (`6d8cb86`, run 51745400539): 401 unit + 1 skip, mutation 100/100, all smoke checks, the five self-update cases, Google speech and "I eat rice." (translation answered again), cold start 1.71 s, 86.8 MB, 28.4 MB.
