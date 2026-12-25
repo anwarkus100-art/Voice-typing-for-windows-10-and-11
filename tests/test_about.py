@@ -1,10 +1,16 @@
 """T1.15/T1.16: the About section shows the owner's company and a safe website link."""
 
+import ast
+import pathlib
+import re
+
 import pytest
 
 from bangla_voice import __version__, about
 from bangla_voice.segmenter import Timing
 from bangla_voice.text_processing import process_transcript, to_bangla_digits
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 
 def test_company_name_is_exactly_what_the_owner_asked_for():
@@ -49,8 +55,10 @@ def test_configured_website_is_valid_or_empty():
     assert about.WEBSITE_URL == "" or about.is_valid_website(about.WEBSITE_URL)
 
 
-def test_privacy_line_names_both_google_services():
-    assert "HTTPS" in about.PRIVACY and "Google Translate" in about.PRIVACY
+def test_privacy_line_says_that_speech_and_translated_text_leave_the_computer():
+    # Owner (T1.41, ADR-028): "server" instead of the company's name. That they leave must stay said.
+    assert "আপনার কণ্ঠ" in about.PRIVACY and "এনক্রিপ্টেড হয়ে সার্ভারে যায়" in about.PRIVACY
+    assert "অনুবাদ চালু থাকলে লেখাটাও সার্ভারে যায়" in about.PRIVACY
     assert "আমাদের ওয়েবসাইট" in about.PRIVACY and "arsolutionbd" not in about.PRIVACY  # owner, T1.26
 
 
@@ -78,6 +86,27 @@ def test_the_shortcut_is_taught_with_the_real_keys():
     assert "Ctrl + Alt" in welcome
     assert "শুনছি…" in welcome  # speak when the panel says it hears (T1.25)
     assert "Esc" in welcome and "Enter" in welcome
+
+
+def _shown_texts():
+    """Every Bangla text in the app's code, without the docstrings."""
+    for path in sorted((ROOT / "bangla_voice").glob("*.py")):
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        owners = (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)
+        docs = {ast.get_docstring(node, clean=False) for node in ast.walk(tree) if isinstance(node, owners)}
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Constant) and isinstance(node.value, str) and node.value not in docs:
+                if re.search("[\u0980-\u09ff]", node.value):
+                    yield path.name, node.value
+
+
+def test_the_app_says_server_and_the_public_readme_says_whose():
+    # Owner (T1.41): no "Google" in the app's own words. The README keeps telling where the voice goes.
+    texts = list(_shown_texts())
+    assert len(texts) > 50  # the search itself works
+    assert [(name, text) for name, text in texts if re.search("google|গুগল", text, re.IGNORECASE)] == []
+    privacy = (ROOT / "README.md").read_text(encoding="utf-8").split("**প্রাইভেসি:**")[1][:900]
+    assert "Google এ যায়" in privacy and "Google Translate এ যায়" in privacy
 
 
 def test_privacy_line_mentions_the_update_check():

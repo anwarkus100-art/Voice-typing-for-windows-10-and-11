@@ -66,7 +66,7 @@ UNCLEAR_MIN_VOICED = 0.3
 
 # First line = the short word on the panel; the rest = detail for a Windows notification.
 MIC_ERROR = "মাইক নেই\nমাইক্রোফোন পাওয়া যায়নি। Settings → Privacy → Microphone চালু আছে কিনা দেখুন।"
-NET_ERROR = "নেট নেই\nইন্টারনেট সংযোগ নেই, বা Google সাড়া দিচ্ছে না। একটু পরে আবার চেষ্টা করুন।"
+NET_ERROR = "নেট নেই\nইন্টারনেট সংযোগ নেই, বা সার্ভার সাড়া দিচ্ছে না। একটু পরে আবার চেষ্টা করুন।"
 MIC_STALLED = "মাইক চুপ\nমাইক থেকে শব্দ আসা বন্ধ হয়ে গেছে। মাইক বা হেডসেট লাগানো আছে কিনা দেখুন, তারপর আবার Ctrl + Alt চাপুন।"
 MIC_BUSY = "মাইক ব্যস্ত\nআগের শোনা এখনো বন্ধ হচ্ছে। একটু পরে আবার চেষ্টা করুন।"
 TRANSLATE_ERROR = (

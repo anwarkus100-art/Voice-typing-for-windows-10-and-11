@@ -21,6 +21,12 @@ sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace")
 
 MUTATIONS = [
     (
+        "the app hides that translated text leaves the computer (T1.41)",
+        "bangla_voice/about.py",
+        "অনুবাদ চালু থাকলে লেখাটাও সার্ভারে যায়। ",
+        "",
+    ),
+    (
         "phrase pause ignored",
         "bangla_voice/segmenter.py",
         "self._silent_run * self.chunk_seconds >= self.timing.pause_seconds - 1e-9",
