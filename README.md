@@ -21,13 +21,10 @@ so an internet connection is required.
 
 **সহজ উপায়: তৈরি `.exe`**
 
-1. GitHub এ রিপোজিটরির **Releases** পাতা খুলুন (ডান পাশে "Releases")।
-2. সবচেয়ে নতুন ভার্সন থেকে **`Baklipi.exe`** ডাউনলোড করুন।
-3. ফাইলটা একটা স্থায়ী ফোল্ডারে রাখুন (যেমন `Documents\Baklipi`), তারপর ডাবল-ক্লিক করুন।
+1. **[Baklipi.exe নামান](https://github.com/anwarkus100-art/voice-typing-for-windows-10-and-11/releases/latest/download/Baklipi.exe)** (~২৮ MB; সবসময় সবচেয়ে নতুন ভার্সন)।
+2. ফাইলটা একটা স্থায়ী ফোল্ডারে রাখুন (যেমন `Documents\Baklipi`), তারপর ডাবল-ক্লিক করুন।
 
-> Release এখনো না থাকলে: রিপোজিটরির **Actions** ট্যাব → সবুজ ✓ দেওয়া সর্বশেষ
-> "Test and build Windows exe" রান → নিচে **Artifacts** → `Baklipi-windows`।
-> একটা zip নামবে, তার ভেতরে `dist` ফোল্ডারে exe আছে। এর জন্য GitHub এ লগইন থাকতে হবে।
+আগের সব ভার্সন আছে রিপোজিটরির **Releases** পাতায় (ডান পাশে)।
 
 **Windows SmartScreen সতর্কতা:** অ্যাপটা code-signed না, তাই প্রথমবার Windows
 "Windows protected your PC" দেখাতে পারে। **More info → Run anyway** চাপুন।

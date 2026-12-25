@@ -3,7 +3,7 @@
 Versions follow Semantic Versioning (`MAJOR.MINOR.PATCH`). Newest first.
 Git tag `vX.Y.Z` builds the exe and attaches it to a GitHub Release.
 
-## 1.7.0 — not released yet (waits for the owner's laptop test, `docs/TEST-PLAN.md` §4, A72–A104)
+## 1.7.0 — 2026-12-25 (the first public release)
 ### Added / নতুন
 - **The app updates itself (T1.40, ADR-027).** Once a day it looks on our website; a new version is downloaded from our GitHub Releases, checked
   (SHA-256), tried, and installed when you are not speaking. If the new version does not start, the old one comes back. Settings has a switch
@@ -18,6 +18,10 @@ Git tag `vX.Y.Z` builds the exe and attaches it to a GitHub Release.
   অ্যাপের লেখায় "Google" এর বদলে "সার্ভার"; README তে আগের মতোই Google এর নাম আছে।
 - **Spelling and wording checked (T1.43):** "কীভাবে", "ফেরান", "বাক্‌লিপির", and "ইনস্টল" in the instructions.
   অ্যাপের সব বাংলা লেখার বানান মিলিয়ে দেখা হয়েছে।
+### Fixed / ঠিক হয়েছে
+- **No torn letters in long texts (T1.44, fix log #14):** in the privacy line the last sign of "সার্ভারে" stood apart, on a dotted circle. Tk, the
+  window library, cuts a line after 200 bytes on Windows; long texts are now broken between words before that.
+  লম্বা লেখায় কোনো অক্ষরের কার আর আলাদা হয়ে যায় না ("সার্ভারে")।
 
 ## 1.6.0 — not released (superseded by 1.7.0)
 ### Changed / বদলেছে

@@ -267,3 +267,12 @@ Owner decisions and the reasoning behind them. Changing one needs the owner's OK
   The public README names Google and Google Translate.
 - **Limit:** for the Microsoft Store this is not enough: its policy 10.5 wants a privacy policy that says who gets the data, and the user's yes inside
   the app before personal data goes to a third party (T1.42).
+
+## ADR-029 — Release 1.7.0 as the first public version (T1.32)
+- **Date:** 2026-12-25 · **Decided by:** owner, after running 1.7.0 on the laptop ("এবার সবকিছু মোটামুটি ঠিক আছে তাহলে লিংকটা তৈরি করে দাও আমি সার্ভারে দিয়ে
+  দিই"; "English is also working properly then now I will upload it to the website"), on the condition that the torn "সার্ভারে" is fixed (T1.44).
+- **Decision:** tag `v1.7.0` on the work branch after a green CI run; GitHub Releases gets the tested exe and `update.json`; the website links to
+  `releases/latest/download/Baklipi.exe`.
+- **Known and accepted:** the short list of 12 was not ticked one by one (R1); no code signing, so SmartScreen warns (R7); Google's free service is
+  unofficial (R2); the cause of the owner's blue screens is unknown (R38).
+- **`main`:** not created. The link does not need it, and CLAUDE.md keeps `main` for reviewed pull requests; the default branch stays as it is.

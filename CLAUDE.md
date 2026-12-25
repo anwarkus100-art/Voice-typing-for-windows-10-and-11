@@ -207,6 +207,8 @@ Windows-specific code actually executes.
   (fix log #10). The model may be missing or fail at any time: `voice=None` must always work. Its numbers were tuned on real Bangla speech
   (`docs/features/T1.27.md`); don't change them by feel. No noise removal before Google: measured, it does not help reliably. The microphone test
   and a session never run together (`engine.start` stops the test); nothing of the test is kept or sent.
+- **Long texts (T1.44):** a Tk text line of more than 200 bytes (~70 Bangla letters) is cut inside a word on Windows. Wrapping texts only through `Kit.label`,
+  `Kit.write` or `look.fit_lines`; Linux does not show the fault.
 - **Glass (T1.26):** transparency only through `winapi.set_alpha` (Tk's `-alpha` may recreate the window and lose the no-focus styles); solid when
   Windows' transparency effects are off. Every word on the glass keeps 4.5:1 over any background (a test checks it).
 - **Clipboard (T1.30):** write only through `winapi.set_private_clipboard` when typing, so dictated text stays out of Win + V.
@@ -336,6 +338,14 @@ Windows-specific code actually executes.
 - ঠিক: `panel_layout.is_drag` (বোতামে ১২ পিক্সেল, স্কেল সহ), যে বোতামে চাপা শুরু সেটাই ক্লিক, বোতামের জায়গা বারের পুরো উচ্চতা, ডাবল-ক্লিক একবার গোনা।
 - যাচাই: আগে টেস্ট লিখে তারপর কোড; mutation ২টা; smoke test এ ৮ পিক্সেল নড়া ক্লিক। ল্যাপটপে: A92।
 - সম্পর্ক: R24 (বোতাম ভুলে চাপা)।
+
+### #14 · 2026-12-25 · লম্বা লেখায় "সার্ভারে" এর এ-কার আলাদা হয়ে গোল দাগে বসত (T1.44)
+- নির্দেশ: "এনক্রিপ্টেড হয়ে সার্ভারে র এ কার হবে এই বানানটা ভুল… স্ক্রীনশটে দেখো শুধু এই একটা বানান ঠিক করো"
+- কারণ: বানান ঠিক ছিল, আঁকা ভুল ছিল। Windows এ Tk এক লাইন ২০০ বাইটের (~৭০ অক্ষর) টুকরায় আঁকে আর শব্দের মাঝেও কাটে (`tkWinFont.c`, সোর্স পড়ে; হিসাবের কাটা
+  আর মালিকের ছবির কাটা একই জায়গায়)। T1.43 এ শুধু অক্ষর মেলানো হয়েছিল, আঁকা নয়।
+- ঠিক: `look.fit_lines`: লাইন শব্দের ফাঁকে ভাঙা হয়, কোনো লাইন ২০০ বাইট ছাড়ায় না। `ui_kit.Kit.label`/`write`, `WarmCard.words`, স্বাগতম জানালা এটা ব্যবহার করে।
+- যাচাই: আগে টেস্ট লিখে লাল দেখা (৪৫টা), তারপর সবুজ; mutation ১টা; CI তে আসল Windows এ শব্দটার ছবি একা আঁকা শব্দের সাথে পিক্সেল ধরে মেলানো।
+- সম্পর্ক: T1.41, T1.43।
 
 ## History
 - 2026-11-27: T0.01 first version (Ctrl+Shift+B, settings window). PLAN.md and CLAUDE.md added.
