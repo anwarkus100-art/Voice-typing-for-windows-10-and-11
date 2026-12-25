@@ -129,8 +129,16 @@ def test_arrow_points_sideways():
     assert not pl.arrow_points_right(expanded=True)
 
 
-def test_bar_is_wider_for_arrow_and_close_side_by_side():
-    assert (pl.WIDTH, pl.HEIGHT) == (240, 56)  # owner: 216 → 240, height unchanged
+def test_the_bar_is_small_and_thin():
+    # Owner (T1.39, ADR-026): size 1 of the sample picture; it was 240 × 56 until 1.6.0.
+    assert (pl.WIDTH, pl.HEIGHT, pl.DRAWER_HEIGHT) == (204, 42, 34)
+
+
+def test_the_words_keep_their_size_on_the_small_bar():
+    # Measured on Windows (CI, 1.6.0): "ক্লিক করে বলুন", the longest word, is 97 px wide at size 11 and
+    # "EN" takes 21 px. At size 9, the smallest one, the word is 97 × 9 / 11 = 80 px wide.
+    assert pl.bar_spots(round)["word"][2] >= 97
+    assert pl.bar_spots(round, 21)["word"][2] >= 80
 
 
 def test_translate_button_turns_on_and_off_with_one_click():
@@ -275,7 +283,10 @@ def test_the_row_has_the_gear_next_to_translation_and_close_in_the_corner():
     spots = pl.row_spots(round, 80)
     assert spots["switch"][0] < spots["settings"][0] < spots["help"][0] < spots["close"][0]
     assert spots["close"][0] == pl.bar_spots(round)["close"][0]  # right above where ✕ was
-    assert spots["settings"][2] >= 32 and spots["settings"][3] >= 32  # the word is gone; still easy to hit
+    # The word is gone; still easy to hit: a click anywhere in the row's height counts (T1.34).
+    assert spots["settings"][2] >= 32 and pl.DRAWER_HEIGHT >= 32
+    middle = spots["settings"][0] + spots["settings"][2] // 2
+    assert pl.spot_at(spots, middle, 0) == pl.spot_at(spots, middle, pl.DRAWER_HEIGHT - 1) == "settings"
     assert "close" not in pl.row_spots(round, 80, close_here=False)
 
 

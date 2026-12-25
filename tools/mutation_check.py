@@ -261,6 +261,18 @@ MUTATIONS = [
         "    return expanded",
     ),
     (
+        "the panel is as big as before (T1.39)",
+        "bangla_voice/panel_layout.py",
+        "WIDTH, HEIGHT = 204, 42",
+        "WIDTH, HEIGHT = 240, 56",
+    ),
+    (
+        "the longest word no longer fits next to EN (T1.39)",
+        "bangla_voice/panel_layout.py",
+        "BUTTON_WIDTH, BUTTON_HEIGHT = 24, 28",
+        "BUTTON_WIDTH, BUTTON_HEIGHT = 30, 28",
+    ),
+    (
         "the odd gap right of ✕ comes back (T1.21)",
         "bangla_voice/panel_layout.py",
         "CLOSE_RIGHT_GAP = 3",

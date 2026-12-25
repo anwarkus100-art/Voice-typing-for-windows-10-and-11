@@ -28,9 +28,10 @@ where helpful.
 
 ## Start here in a new session
 Read `docs/STATUS.md` (done / not done / next task ID), then this file and `PLAN.md`.
-Version **1.6.0** (T1.33–T1.38, ADR-025) is built: the new "?" window, one click on ›, no dot after BD, and the five findings of the review of
+Version **1.7.0** (T1.39, ADR-026: the smaller panel) is built on top of 1.6.0. Waiting for the owner's yes: T1.40, the app updates itself (PLAN.md 🔄); it
+must be in the first public release, so nothing goes on the website before it. 1.6.0 (T1.33–T1.38, ADR-025) brought: the new "?" window, one click on ›, no dot after BD, and the five findings of the review of
 2026-12-23 (silent microphone, own build of the microphone library, Settings, idle CPU, Ctrl + Alt with the help open). Still open: the laptop
-test (short list of 12 first, then A92–A99, A72–A91), the first release (T1.32: no `main` yet, needs the owner's OK), then uploading
+test (short list of 12 first, then A92–A101, A72–A91), the first release (T1.32: no `main` yet, needs the owner's OK), then uploading
 `docs/website/baklipi/update.json`; the bKash number + QR (T1.23, after the owner's trade licence; the Donate card is built but hidden).
 The owner's laptop had two blue screens on 2026-12-23 (R38): the cause is unknown until they send the picture of Windows' Reliability history.
 Business numbers are in `docs/MARKET-ANALYSIS.md` §12–14.
@@ -186,7 +187,7 @@ Windows-specific code actually executes.
   on the panel for 3 s, the detail goes in a tray notification. After a session the panel stays (`idle`) until ✕
   (owner, T1.14): while idle the microphone must be closed, `hook.capture_keys` off and no animation timer running.
   The bar's size never changes (owner, T1.16): the › row grows the window above the bar (below near the top of the
-  screen) and `saved_pos` is always the bar's corner. The bar is one line, 240×56: mic · word · (EN) · › · ✕, with a
+  screen) and `saved_pos` is always the bar's corner. The bar is one line, 204×42 (T1.39): mic · word · (EN) · › · ✕, with a
   gap between › and ✕; the arrow is ‹ while the row is open (owner, T1.17). The mic is always `MIC_COLOR` orange
   (not the Windows accent); typing is blue, waiting and "opening" grey. Settings and help take focus, so while a session
   runs they open only after it ends (`window_click_action`); the panel itself never takes focus. "শুনছি…" only after the
@@ -569,3 +570,6 @@ Windows-specific code actually executes.
   picture of two sizes (`docs/mockups/T1.39-smaller-panel.png`): 1 = 204 × 42 (suggested, the words keep their size), 2 = 180 × 36 (smaller words); now 240 × 56.
   Waiting for the pick. No code. Next ID T1.40.
 - 2026-12-24: Owner picked size 1 for T1.39 (204 × 42, "৪.৬ সেন্টিমিটার চওড়া মাপটাই নিলাম, পরের ভার্সনে দিও"; ADR-026). Built with the next version on "বানাও". No code.
+- 2026-12-25: Owner: "নতুন ভার্সন টা তৈরি করো", and first a question: can the app look at the website once a day and update itself, so the bKash number (Donate, not
+  payment) reaches everyone later? Built 1.7.0 with T1.39 (204 × 42 panel; 341 unit tests, mutation 87/87). Answer: yes; plan T1.40 in PLAN.md 🔄 (exe only from our
+  GitHub Releases, SHA-256, old exe kept, switch in Settings; the bKash number stays inside the exe, not in the website file). Code after the owner's yes. Next ID T1.41.

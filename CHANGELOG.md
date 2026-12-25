@@ -3,7 +3,13 @@
 Versions follow Semantic Versioning (`MAJOR.MINOR.PATCH`). Newest first.
 Git tag `vX.Y.Z` builds the exe and attaches it to a GitHub Release.
 
-## 1.6.0 — not released yet (waits for the owner's laptop test, `docs/TEST-PLAN.md` §4, A72–A99)
+## 1.7.0 — not released yet (waits for the owner's laptop test, `docs/TEST-PLAN.md` §4, A72–A101)
+### Changed / বদলেছে
+- **Smaller, thinner panel (T1.39, ADR-026):** 204 × 42 instead of 240 × 56, a quarter thinner; the open row is lower too. The words keep their
+  size (only "ক্লিক করে বলুন" gets a little smaller while translation is on), and a click still counts in the whole height of the bar.
+  প্যানেল আরও ছোট আর চিকন; লেখা আগের মতোই বড়।
+
+## 1.6.0 — not released (superseded by 1.7.0)
 ### Changed / বদলেছে
 - **New "?" help window (T1.35, ADR-024):** three picture steps, the signs you can say, how to end, and one tip, with very little
   text. Warm off-white like Settings (dark in dark mode), instead of Windows' white message box. Ctrl + Alt now works while it

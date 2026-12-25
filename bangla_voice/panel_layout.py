@@ -10,21 +10,23 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 # Size at 100 % display scale (Windows "Scale" 100 %); panel.py multiplies by the DPI scale.
-WIDTH, HEIGHT = 240, 56  # 216 until 1.3.0; › and ✕ side by side need one more button (owner, T1.17)
-DRAWER_HEIGHT = 40  # the extra row that the › arrow opens (translation, settings, help; T1.16)
-MIC_SIZE = 44  # the round microphone button, including room for the "hearing" ring
+WIDTH, HEIGHT = 204, 42  # 240 × 56 until 1.6.0; smaller and thinner (owner, T1.39, ADR-026)
+DRAWER_HEIGHT = 34  # the extra row that the › arrow opens (translation, settings, help; T1.16)
+MIC_SIZE = 34  # the round microphone button, including room for the "hearing" ring
+MIC_LEFT = 4  # gap between the bar's left edge and that picture
 MARGIN = 16  # gap between the panel and the screen corner
 DRAG_THRESHOLD = 4  # a press that moves less than this (pixels at 100 %) is a click, not a drag
 BUTTON_DRAG_THRESHOLD = 12  # … and on a button: a finger on a touchpad slides while it presses (T1.34)
 DOUBLE_CLICK_SECONDS = 0.35  # a second click on the same button this soon is a double click
 LEVEL_STEPS = 6  # the "hearing" ring has this many sizes (cached images, low CPU)
 PILL_RADIUS = 6  # rounded corners of "বাং ⇄ EN", like Windows 11 buttons (owner, T1.21)
-PILL_HEIGHT = 26
+PILL_HEIGHT = 24
 # ✕ sits close to the right edge (owner, T1.21: the gap looked odd). Not 0: Windows 11 rounds the
 # window's corners and would clip a ✕ that touches the edge.
 CLOSE_RIGHT_GAP = 3  # 8 until 1.3.1
-BUTTON_WIDTH, BUTTON_HEIGHT = 27, 32  # ›, ✕, ⚙ and ?: wide enough not to be missed (R24)
-BUTTON_GAP = 3  # between two of them
+# ›, ✕, ⚙ and ? as they are drawn; a click counts in the whole height of the line (R24, T1.34).
+BUTTON_WIDTH, BUTTON_HEIGHT = 24, 28
+BUTTON_GAP = 2  # between two of them
 
 TITLES = {
     "idle": "ক্লিক করে বলুন",  # session over; the panel waits until ✕ (T1.14)
@@ -187,7 +189,7 @@ def bar_spots(px: Callable[[float], int], badge_width: int = 0, close_here: bool
     close_x = px(WIDTH) - px(CLOSE_RIGHT_GAP) - button
     arrow_x = close_x - px(BUTTON_GAP) - button
     spots = {
-        "mic": (px(6), (height - px(MIC_SIZE)) // 2, px(MIC_SIZE), px(MIC_SIZE)),
+        "mic": (px(MIC_LEFT), (height - px(MIC_SIZE)) // 2, px(MIC_SIZE), px(MIC_SIZE)),
         "arrow": (arrow_x, y, button, px(BUTTON_HEIGHT)),
     }
     if close_here:
@@ -197,7 +199,7 @@ def bar_spots(px: Callable[[float], int], badge_width: int = 0, close_here: bool
         right -= badge_width
         spots["badge"] = (right, y, badge_width, px(BUTTON_HEIGHT))
         right -= px(2)
-    word_x = px(6) + px(MIC_SIZE) + px(4)
+    word_x = px(MIC_LEFT) + px(MIC_SIZE) + px(4)
     spots["word"] = (word_x, y, right - word_x, px(BUTTON_HEIGHT))
     return spots
 

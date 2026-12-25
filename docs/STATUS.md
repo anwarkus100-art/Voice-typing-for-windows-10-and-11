@@ -1,9 +1,9 @@
 # Project status and how to continue (handoff)
 
-**Last updated:** 2026-12-24 (1.6.0 built on the owner's word: T1.33–T1.38, ADR-025; CI green `2397757`, run 51541295965, real microphone run 51541296031). Before: 2026-12-22 (1.5.0, CI green `2ea4460`). When a new session starts, read this file first, then `CLAUDE.md` and `PLAN.md`.
+**Last updated:** 2026-12-25 (1.7.0: the smaller panel, T1.39, ADR-026; CI pending). Before: 2026-12-24 (1.6.0, CI green `2397757`). When a new session starts, read this file first, then `CLAUDE.md` and `PLAN.md`.
 
 ## মালিকের জন্য সংক্ষেপ (বাংলা)
-- **বাক্‌লিপি (Baklipi)** ভার্সন **1.6.0** (1.5.0 এর সব কিছু + নিচের নতুন অংশ)। GitHub Actions Windows এ নিজে টেস্ট করে `Baklipi.exe` বানায়।
+- **বাক্‌লিপি (Baklipi)** ভার্সন **1.7.0** (1.6.0 এর সব কিছু + ছোট আর চিকন প্যানেল)। GitHub Actions Windows এ নিজে টেস্ট করে `Baklipi.exe` বানায়।
 - 1.6.0 এ যা নতুন: "?" এর নতুন জানালা (আপনার বাছা ১ নম্বর ছবি), তীরে এক ক্লিকেই খোলা, "A&R Solution BD" (ডট ছাড়া), মাইক খুলে গেলে বা ল্যাপটপ ঘুমালে
   অ্যাপ আর আটকে থাকে না, মাইকের লাইব্রেরি সাউন্ড ড্রাইভারের সাথে সরাসরি কথা বলে না, বসে থাকলে প্রায় কোনো CPU নেয় না।
 - **যা বদলায়নি:** লেখা বানায় Google, তাই লেখার ভুল আগের মতোই। টিভি আপনার গলার সমান জোরে হলে অ্যাপ আলাদা করতে পারে না।
@@ -38,6 +38,7 @@
 | Retry, ordinary words, private clipboard, pinned versions, one-step save (T1.28–T1.31, 1.5.0) | `engine.py`, `text_processing.py`, `winapi.py`, `inserter.py`, `requirements*.txt`, `settings.py` | unit tests; 8 mutations; smoke test with the real clipboard |
 | Help window, one-click ›, no dot (T1.33–T1.35, 1.6.0; fix log #13) | new `help_window.py`; `about.py`, `ui_kit.py`, `panel_layout.py`, `panel.py` | unit tests; 4 mutations; smoke test with the real `App`; pictures |
 | Silent microphone, own microphone library, idle rest (T1.36–T1.38, 1.6.0; fix log #12) | `engine.py`, `app.py`, new `wake.py`, `tools/build_pyaudio.py`, `winapi.microphones_now` | unit tests; 10 mutations; smoke test in the real main loop; `mic-test.yml` with a virtual microphone; exe checked for driver access |
+| Smaller, thinner panel (T1.39, 1.7.0) | `panel_layout.py` | unit tests (size, longest word fits); 2 mutations; smoke test measures every word |
 | Formatted clipboard → type mode (T1.13) | `winapi.clipboard_state`, `inserter.must_type` | 2 unit tests; mutation #10; smoke test |
 | Text insertion | `inserter.py`, `winapi.py` | Bangla pasted and typed into a real text box in CI, clipboard restored |
 | Tray, settings, auto-start | `tray.py`, `settings.py`, `autostart.py` | unit tests; exe runs in CI without errors |
@@ -45,16 +46,16 @@
 | Process docs | `ENGINEERING_PROTOCOL.md`, `docs/` | risk table, test plan, ADRs, CHANGELOG, release audit, feature notes |
 
 ## Not done / waiting for the owner
-1. **Acceptance test of 1.6.0 on the owner's laptop** (`docs/TEST-PLAN.md` §4). It blocks the release (risk R1). **Start with the short list of
-   12**, then A92–A99 (new in 1.6.0) and A72–A91. Most important: A92 (one click), A95/A96 (headset out, sleep), A73 (fan mid-sentence), A61.
-2. **Release (T1.32):** first release is 1.6.0. There is no `main` branch yet: create it with the owner's OK, then `docs/RELEASE-AUDIT-v1.6.0.md`
-   and tag `v1.6.0`. Then phase 4 (Microsoft Store + promotion, ADR-007). No Pro, no offline engine (ADR-008).
+1. **Acceptance test of 1.7.0 on the owner's laptop** (`docs/TEST-PLAN.md` §4). It blocks the release (risk R1). **Start with the short list of
+   12**, then A92–A101 (new in 1.6.0 and 1.7.0) and A72–A91. Most important: A92 (one click), A95/A96 (headset out, sleep), A73 (fan mid-sentence), A61.
+2. **Release (T1.32):** first release is 1.7.0. There is no `main` branch yet: create it with the owner's OK, then `docs/RELEASE-AUDIT-v1.7.0.md`
+   and tag `v1.7.0`. Then phase 4 (Microsoft Store + promotion, ADR-007). No Pro, no offline engine (ADR-008).
 3. **Upload `docs/website/baklipi/update.json`** to the owner's site after the release (T1.22). Until then the app's check fails silently.
    For each new release, change `"version"` in that file.
 4. **bKash number and QR (T1.23):** after the owner's trade licence. Then set `BKASH_NUMBER` in `bangla_voice/support.py` (the Donate card in Settings
    and the tray item appear by themselves) and add the QR screenshot (PLAN.md 💳 T1.23; never generate our own QR).
-   - **T1.39 (next version, owner 2026-12-24):** the bar smaller and thinner. Two sizes in `docs/mockups/T1.39-smaller-panel.png` (suggested 1: 204 × 42 instead
-     of 240 × 56). **Owner picked 1** (ADR-026); not coded, waits for "বানাও". Plan in PLAN.md 📏.
+   - **T1.40 (owner asked 2026-12-25):** the app updates itself once a day. Plan in PLAN.md 🔄, waiting for the owner's yes. **Nothing goes on the website before
+     it is in**: older copies could only tell about a new version, not install it.
 5. **Pillow exception (ADR-022, R34):** CI ignores CVE-2026-137940 only. When a fixed Pillow is out, upgrade and remove `--ignore-vuln` from `build.yml`.
 6. Watch only: PLAN.md 🐞 খ-4 (hold 0.4 s for Bijoy users) if the owner sees the problem; "ক্লিক করে বলুন" with "EN" uses
    97 of 98 px (falls back to a smaller font by itself; check at 125/150 %, A27); R26 if the mic tuning feels worse;
@@ -63,7 +64,7 @@
 ## How to continue (for Claude)
 - Follow `ENGINEERING_PROTOCOL.md`. For each task: feature note in `docs/features/<ID>.md`, task ID in the commit
   message, CI green, CHANGELOG entry, History line in `CLAUDE.md`.
-- Next task ID: **T1.40**.
+- Next task ID: **T1.41**.
 - Rizo Reader rules also apply (see CLAUDE.md "মালিকের নিয়ম"): plan in PLAN.md before code, code only on the
   owner's word, a fix-log entry for every fix, and CLAUDE.md, PLAN.md and STATUS.md always updated together.
 - After pushing, read the CI logs. CI is the only place the Windows code runs.
