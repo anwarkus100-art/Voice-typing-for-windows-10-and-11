@@ -375,16 +375,10 @@ MUTATIONS = [
         "    return is_newer(update.version, local)",
     ),
     (
-        "update file read every day instead of every 7 days (T1.22)",
-        "bangla_voice/updates.py",
-        "CHECK_EVERY = 7 * 24 * 3600",
-        "CHECK_EVERY = 24 * 3600",
-    ),
-    (
         "the update file can send users to any website (T1.22)",
         "bangla_voice/updates.py",
-        '    return parts.scheme == "https" and parts.hostname in ALLOWED_HOSTS and parts.port is None',
-        '    return parts.scheme == "https" and bool(parts.hostname)',
+        "or parts.hostname not in ALLOWED_HOSTS or",
+        "or",
     ),
     (
         "versions compared as text: 1.10.0 looks older than 1.9.0 (T1.22)",
@@ -623,8 +617,6 @@ def run_one(name: str, rel: str, old: str, new: str, copies: "queue.Queue[pathli
     path = copy / rel
     original = path.read_text(encoding="utf-8")
     try:
-        if old not in original:
-            return f"ANCHOR MISSING  {name} ({rel}) - update tools/mutation_check.py", False
         path.write_text(original.replace(old, new, 1), encoding="utf-8")
         # The module's own tests first: they usually stop at the bug at once. Then all the others.
         own = f"tests/test_{pathlib.Path(rel).stem}.py"
@@ -643,6 +635,10 @@ def run_one(name: str, rel: str, old: str, new: str, copies: "queue.Queue[pathli
 def main() -> int:
     words = sys.argv[1:]
     bugs = [bug for bug in MUTATIONS if not words or any(word in bug[0] for word in words)]
+    gone = [(name, rel) for name, rel, old, _new in MUTATIONS if old not in (ROOT / rel).read_text(encoding="utf-8")]
+    if gone:  # said at once, not after all the others have run
+        print(*(f"ANCHOR MISSING  {name} ({rel}) - update tools/mutation_check.py" for name, rel in gone), sep="\n")
+        return 1
     workers = min(os.cpu_count() or 1, 8)
     with tempfile.TemporaryDirectory() as folder:
         copies: queue.Queue[pathlib.Path] = queue.Queue()

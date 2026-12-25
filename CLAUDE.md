@@ -579,4 +579,4 @@ Windows-specific code actually executes.
   GitHub Releases, SHA-256, old exe kept, switch in Settings; the bKash number stays inside the exe, not in the website file). Code after the owner's yes. Next ID T1.41.
 - 2026-12-25: Owner: "চেক করার অপশন এই ভার্সনে যোগ করে দাও এই ভার্সনই ওয়েবসাইটে তুলে দিব". Built T1.40 into 1.7.0 (ADR-027, `self_update.py`): once a day the app looks on
   the website, downloads the exe from our GitHub Releases, checks and tries it, installs it in a quiet moment, and goes back to the old one if the new one
-  does not start; a switch and "এখনই দেখুন" in Settings. CI lets the shipped exe update itself. 400 unit tests, mutation 100/100. Still to do: laptop test, release.
+  does not start; a switch and "এখনই দেখুন" in Settings. CI lets the shipped exe update itself. 400 unit tests, mutation 99/99. Still to do: laptop test, release.
