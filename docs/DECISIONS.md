@@ -277,3 +277,11 @@ Owner decisions and the reasoning behind them. Changing one needs the owner's OK
 - **Known and accepted:** the short list of 12 was not ticked one by one (R1); no code signing, so SmartScreen warns (R7); Google's free service is
   unofficial (R2); the cause of the owner's blue screens is unknown (R38).
 - **`main`:** not created. The link does not need it, and CLAUDE.md keeps `main` for reviewed pull requests; the default branch stays as it is.
+
+## ADR-030 — Self-update cannot be switched off; its description leaves Settings (T1.45, next version)
+- **Date:** 2026-12-27 · **Decided by:** owner ("নিজে নিজে আপডেট হওয়ার অংশটা গ্রাহক যেন বন্ধ করতে না পারে… এই লেখাটা রাখার দরকার নাই প্রয়োজন হলে এটা প্রাইভেসি পলিসি লিখে রাখবা")
+- **Decision:** the switch "নিজে নিজে আপডেট হবে" and its line go, and so does the sentence about the daily look and the download in the privacy text of Settings.
+  Replaces "one switch in Settings turns it off" of ADR-027. "এখনই দেখুন" stays.
+- **Condition:** the README's privacy part keeps saying what the app looks up, where the exe comes from and that no personal data goes along: a program that
+  installs software by itself must say so somewhere public.
+- **Not affected:** a Microsoft Store copy has no self-update at all (T1.42). Code waits for "বানাও"; until then README and INSTALL describe 1.7.0, which has the switch.
