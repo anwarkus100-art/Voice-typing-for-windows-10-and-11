@@ -35,6 +35,7 @@ test (short list of 12 first, then A92–A104, A72–A91), 1.7.0 is released (20
 (`https://arsolutionbd.com/baklipi/`; made by the owner's website AI, not from here); the bKash number + QR (T1.23, after the owner's trade licence; the Donate card is built but hidden).
 The owner's laptop had two blue screens on 2026-12-23 (R38): the cause is unknown until they send the picture of Windows' Reliability history.
 Next version, waiting for "বানাও": T1.45 (ADR-030, PLAN.md 🔒): the self-update switch and its description leave Settings; the README keeps the description.
+T1.46 (ADR-031, PLAN.md 🙈): a switch in Settings, off by default, that hides the panel after speaking; Ctrl + Alt brings it back.
 Business numbers are in `docs/MARKET-ANALYSIS.md` §12–14.
 
 ## Engineering protocol (owner's standard, same as RxHisab, D20)
@@ -617,3 +618,5 @@ Windows-specific code actually executes.
 - 2026-12-27: Owner (next version, note only): users must not be able to switch the self-update off, and Settings should not describe it ("দিনে একবার…", "GitHub থেকে নামিয়ে…");
   if needed, only in the privacy policy. T1.45 in PLAN.md 🔒 and ADR-030: the switch row and the last sentence of the privacy text go, "এখনই দেখুন" stays, the README's privacy part
   keeps the description. No code. Next ID T1.46.
+- 2026-12-27: Owner (next version, note only): a user who doesn't want the panel on screen all the time can switch that in Settings: it hides by itself when speaking ends and comes back with
+  Ctrl + Alt. T1.46 in PLAN.md 🙈, ADR-031, R41: switch "কথা শেষে প্যানেল লুকাবে", off by default (today's behaviour, T1.14). No code. Next ID T1.47.

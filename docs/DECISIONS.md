@@ -285,3 +285,10 @@ Owner decisions and the reasoning behind them. Changing one needs the owner's OK
 - **Condition:** the README's privacy part keeps saying what the app looks up, where the exe comes from and that no personal data goes along: a program that
   installs software by itself must say so somewhere public.
 - **Not affected:** a Microsoft Store copy has no self-update at all (T1.42). Code waits for "বানাও"; until then README and INSTALL describe 1.7.0, which has the switch.
+
+## ADR-031 — The panel may hide by itself after speaking: a switch in Settings (T1.46, next version)
+- **Date:** 2026-12-27 · **Decided by:** owner ("কথা বলা শেষে এটা হাইড হয়ে যাবে আমার কন্ট্রোল অল্টার চাপলে সামনে আসবে", "ব্যবহারকারী চাইলে সেটিংস এর ভিতর থেকে… অন করে দিতে পারবে")
+- **Decision:** a new switch "কথা শেষে প্যানেল লুকাবে". On: the panel leaves the screen after every session and comes back with Ctrl + Alt. Off, the default: it stays
+  until ✕, as ADR-011 says. ADR-011's "goes only on ✕" now holds only while the switch is off.
+- **Details proposed, not yet confirmed by the owner:** hide ~1 s after the last text, after an error word has been read, and never under the mouse (PLAN.md 🙈).
+- Code waits for "বানাও".
