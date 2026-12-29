@@ -625,3 +625,5 @@ Windows-specific code actually executes.
 - 2026-12-29: Owner: why does Windows warn when the app is downloaded, what does the Microsoft Store need ("আগামী কালকে বা তার পরের দিন করব"), and make the sound work better. Found (search summaries of Microsoft's pages;
   `learn.microsoft.com` is closed to this session): the exe has no signature and is new, reputation starts at zero with every unsigned version, a bought certificate does not remove the warning at once, Smart App Control blocks
   it without "Run anyway"; only the Store solves it for free. T1.42 rewritten (company account suggested because of the business name, policy 10.14; consent that can be taken back; no Donate, no self-update). T1.47 noted. No code. Next ID T1.48.
+- 2026-12-29: Owner repeated T1.46: switch in Settings, the panel hides after 3–4 s without speech and comes back with Ctrl + Alt; default stays on screen. Plan adjusted: it hides at the 4 s end, no extra second. They will
+  first check tomorrow whether the download warning is Baklipi's or another app's. No code. Next ID T1.48.

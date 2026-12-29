@@ -290,5 +290,6 @@ Owner decisions and the reasoning behind them. Changing one needs the owner's OK
 - **Date:** 2026-12-27 · **Decided by:** owner ("কথা বলা শেষে এটা হাইড হয়ে যাবে আমার কন্ট্রোল অল্টার চাপলে সামনে আসবে", "ব্যবহারকারী চাইলে সেটিংস এর ভিতর থেকে… অন করে দিতে পারবে")
 - **Decision:** a new switch "কথা শেষে প্যানেল লুকাবে". On: the panel leaves the screen after every session and comes back with Ctrl + Alt. Off, the default: it stays
   until ✕, as ADR-011 says. ADR-011's "goes only on ✕" now holds only while the switch is off.
-- **Details proposed, not yet confirmed by the owner:** hide ~1 s after the last text, after an error word has been read, and never under the mouse (PLAN.md 🙈).
+- **Confirmed again 2026-12-29:** a switch in Settings, off by default (the panel stays); when on, the panel goes after the 3–4 s of silence, so at the 4 s end of the session without a further delay.
+- **Details proposed, not yet confirmed by the owner:** ~1 s after the last text when ended with Enter, after an error word has been read, and never under the mouse (PLAN.md 🙈).
 - Code waits for "বানাও".
