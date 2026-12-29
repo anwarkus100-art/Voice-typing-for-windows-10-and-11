@@ -36,6 +36,8 @@ test (short list of 12 first, then A92–A104, A72–A91), 1.7.0 is released (20
 The owner's laptop had two blue screens on 2026-12-23 (R38): the cause is unknown until they send the picture of Windows' Reliability history.
 Next version, waiting for "বানাও": T1.45 (ADR-030, PLAN.md 🔒): the self-update switch and its description leave Settings; the README keeps the description.
 T1.46 (ADR-031, PLAN.md 🙈): a switch in Settings, off by default, that hides the panel after speaking; Ctrl + Alt brings it back.
+T1.42 (PLAN.md 🏪): the owner wants the Microsoft Store next (said 2026-12-29); first their choice of account, code on "বানাও". Why Windows warns about the exe: PLAN.md ⚠️ (R7).
+T1.47 (PLAN.md 🎙️): understand speech better; waits for the owner's examples.
 Business numbers are in `docs/MARKET-ANALYSIS.md` §12–14.
 
 ## Engineering protocol (owner's standard, same as RxHisab, D20)
@@ -620,3 +622,6 @@ Windows-specific code actually executes.
   keeps the description. No code. Next ID T1.46.
 - 2026-12-27: Owner (next version, note only): a user who doesn't want the panel on screen all the time can switch that in Settings: it hides by itself when speaking ends and comes back with
   Ctrl + Alt. T1.46 in PLAN.md 🙈, ADR-031, R41: switch "কথা শেষে প্যানেল লুকাবে", off by default (today's behaviour, T1.14). No code. Next ID T1.47.
+- 2026-12-29: Owner: why does Windows warn when the app is downloaded, what does the Microsoft Store need ("আগামী কালকে বা তার পরের দিন করব"), and make the sound work better. Found (search summaries of Microsoft's pages;
+  `learn.microsoft.com` is closed to this session): the exe has no signature and is new, reputation starts at zero with every unsigned version, a bought certificate does not remove the warning at once, Smart App Control blocks
+  it without "Run anyway"; only the Store solves it for free. T1.42 rewritten (company account suggested because of the business name, policy 10.14; consent that can be taken back; no Donate, no self-update). T1.47 noted. No code. Next ID T1.48.
