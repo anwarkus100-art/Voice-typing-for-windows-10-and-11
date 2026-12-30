@@ -1,10 +1,11 @@
 # Project status and how to continue (handoff)
 
-**Last updated:** 2026-12-30 (1.8.0 built: T1.45, T1.46, T1.48; CI green `03d2460`; not released). 2026-12-29 (Microsoft Store plan refreshed, why Windows warns, T1.47 noted; no code). 2026-12-27 (T1.45 and T1.46 planned for the next version, no code). 2026-12-25 (1.7.0: the smaller panel, T1.39, and the app updates itself, T1.40, ADR-027; CI green `207ed9f`; then "server" instead of "Google", T1.41, ADR-028; spelling checked, T1.43; long texts drawn whole, T1.44; CI green `ba5d433`; **released 2026-12-25**, tag `v1.7.0` = `b4e00ba`, ADR-029). Before: 2026-12-24 (1.6.0, CI green `2397757`). When a new session starts, read this file first, then `CLAUDE.md` and `PLAN.md`.
+**Last updated:** 2026-12-30 (search on Google, T1.49, docs only; 1.8.0 built: T1.45, T1.46, T1.48; CI green `03d2460`; not released). 2026-12-29 (Microsoft Store plan refreshed, why Windows warns, T1.47 noted; no code). 2026-12-27 (T1.45 and T1.46 planned for the next version, no code). 2026-12-25 (1.7.0: the smaller panel, T1.39, and the app updates itself, T1.40, ADR-027; CI green `207ed9f`; then "server" instead of "Google", T1.41, ADR-028; spelling checked, T1.43; long texts drawn whole, T1.44; CI green `ba5d433`; **released 2026-12-25**, tag `v1.7.0` = `b4e00ba`, ADR-029). Before: 2026-12-24 (1.6.0, CI green `2397757`). When a new session starts, read this file first, then `CLAUDE.md` and `PLAN.md`.
 
 ## মালিকের জন্য সংক্ষেপ (বাংলা)
 - **নতুন: ভার্সন 1.8.0 তৈরি, এখনো প্রকাশ হয়নি।** কথা শেষে প্যানেল নিজে লুকানোর সুইচ (শুরুতে বন্ধ), আপডেট বন্ধ করার সুইচ নেই, Esc/Enter আর দুই মনিটরের ভুল ঠিক, কমলা আইকন, স্বাগত জানালার নতুন চেহারা।
   আপনার কাজ: ল্যাপটপে A105–A111 (`docs/TEST-PLAN.md`) → Publish release → ওয়েবসাইট (`docs/website/README.md` "এবার: 1.8.0")।
+- **Google এ খোঁজা (T1.49):** নাম ধরে খুঁজলে আসে, "Bengali voice typing in Windows" লিখলে আসে না। ওয়েবসাইটের AI কে দেওয়ার লেখা আর আপনার ধাপ: `docs/website/SEO.md`। এখনই করা যায়।
 - সবার কাছে যেটা আছে: **বাক্‌লিপি (Baklipi)** ভার্সন **1.7.0** (1.6.0 এর সব কিছু + ছোট আর চিকন প্যানেল + অ্যাপ নিজে নিজে আপডেট হয়)। GitHub Actions Windows এ নিজে টেস্ট করে `Baklipi.exe` বানায়।
 - 1.6.0 এ যা নতুন: "?" এর নতুন জানালা (আপনার বাছা ১ নম্বর ছবি), তীরে এক ক্লিকেই খোলা, "A&R Solution BD" (ডট ছাড়া), মাইক খুলে গেলে বা ল্যাপটপ ঘুমালে
   অ্যাপ আর আটকে থাকে না, মাইকের লাইব্রেরি সাউন্ড ড্রাইভারের সাথে সরাসরি কথা বলে না, বসে থাকলে প্রায় কোনো CPU নেয় না।
@@ -80,7 +81,7 @@
 ## How to continue (for Claude)
 - Follow `ENGINEERING_PROTOCOL.md`. For each task: feature note in `docs/features/<ID>.md`, task ID in the commit
   message, CI green, CHANGELOG entry, History line in `CLAUDE.md`.
-- Next task ID: **T1.49**.
+- Next task ID: **T1.50**.
 - Rizo Reader rules also apply (see CLAUDE.md "মালিকের নিয়ম"): plan in PLAN.md before code, code only on the
   owner's word, a fix-log entry for every fix, and CLAUDE.md, PLAN.md and STATUS.md always updated together.
 - After pushing, read the CI logs. CI is the only place the Windows code runs.

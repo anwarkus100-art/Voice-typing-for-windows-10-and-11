@@ -40,6 +40,7 @@ test (short list of 12 first, then A92–A104, A72–A91), 1.7.0 is released (20
 The owner's laptop had two blue screens on 2026-12-23 (R38): the cause is unknown until they send the picture of Windows' Reliability history.
 T1.42 (PLAN.md 🏪): the owner wants the Microsoft Store next (said 2026-12-29); first their choice of account, code on "বানাও". Why Windows warns about the exe: PLAN.md ⚠️ (R7).
 T1.47 (PLAN.md 🎙️): understand speech better; waits for the owner's examples.
+T1.49 (PLAN.md 🔎): being found on Google; the text for the website's AI and the owner's steps are in `docs/website/SEO.md`.
 Business numbers are in `docs/MARKET-ANALYSIS.md` §12–14.
 
 ## Engineering protocol (owner's standard, same as RxHisab, D20)
@@ -650,3 +651,5 @@ Windows-specific code actually executes.
   again, windows drawn light and dark: fix log #15 and #16, orange icon, our icon in the title bars, welcome window in the look of Settings, ADR-032). 458 unit tests, mutation 109/109. CI green (`03d2460`, run 52667145332): 457 unit + 1 skip, every smoke check, the five self-update
   cases, Google speech and "I eat rice.", cold start 2.26 s, 86.4 MB, 28.4 MB. Two red runs before found that Tk's icon "for all windows" can go to the wrong window class; each window now gets it by itself. Not released; next: laptop
   test A105–A111, "Publish release", then the website. Next ID T1.49.
+- 2026-12-30: Owner: searching "Baklipi" on Google shows our page, "Bengali voice typing in Windows" does not; how to do SEO. Read the live page: the words "Bengali", "উইন্ডোজ", "কম্পিউটার", "ল্যাপটপ" are not on it and the main heading
+  does not say "voice typing". T1.49: `docs/website/SEO.md` (text for the website's AI: new title, heading, first lines, an English page `/en/baklipi/`; the owner's steps: Search Console, GitHub About, a short video), one English line in the README. No app code. Next ID T1.50.
