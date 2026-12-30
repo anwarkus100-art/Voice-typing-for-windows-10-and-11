@@ -30,7 +30,7 @@ where helpful.
 ## Start here in a new session
 Read `docs/STATUS.md` (done / not done / next task ID), then this file and `PLAN.md`.
 Version **1.8.0** is built (2026-12-30): T1.45 (ADR-030, no switch for the self-update), T1.46 (ADR-031, the panel can hide by itself), T1.48 (review: fix log #15, #16, orange icon,
-welcome window in the look of Settings, ADR-032). It is **not released yet**: laptop test A105–A111 → the owner presses "Publish release" → the website's AI gets the 1.8.0 text of `docs/website/WEBSITE-AI.md`. It will be
+welcome window in the look of Settings, ADR-032). It is **not released yet**: the owner tested it on the laptop (ADR-033) and presses "Publish release"; then Claude puts it on the website (branch `claude/baklipi-search-1.8.0` of the website's repo, `docs/STATUS.md`). It will be
 the first real self-update of 1.7.0 users (R40).
 1.7.0 (T1.39, ADR-026: the smaller panel) was built on top of 1.6.0. T1.40 (ADR-027): the app updates itself
 once a day; how to release and what goes on the website: `docs/website/README.md` (exe on GitHub first, `update.json` last). 1.6.0 (T1.33–T1.38, ADR-025) brought: the new "?" window, one click on ›, no dot after BD, and the five findings of the review of
@@ -653,3 +653,5 @@ Windows-specific code actually executes.
   test A105–A111, "Publish release", then the website. Next ID T1.49.
 - 2026-12-30: Owner: searching "Baklipi" on Google shows our page, "Bengali voice typing in Windows" does not; how to do SEO. Read the live page: the words "Bengali", "উইন্ডোজ", "কম্পিউটার", "ল্যাপটপ" are not on it and the main heading
   does not say "voice typing". T1.49: `docs/website/SEO.md` (text for the website's AI: new title, heading, first lines, an English page `/en/baklipi/`; the owner's steps: Search Console, GitHub About, a short video), one English line in the README. Google's suggestions show that people in Bangladesh type "for pc" and "কম্পিউটারে", so those lead the titles. No app code. Next ID T1.50.
+- 2026-12-30: Owner: the app works well on the laptop, put it on the website; is a note needed or will Claude do it? Release of 1.8.0 allowed (ADR-033, audit signed); no release text needed, the workflow writes it. The website's repo was attached to this session and its two pages (Bangla `/baklipi/`,
+  English `/en/baklipi/`, T1.49) are ready on a branch there, not live. Waiting for "Publish release"; then `update.json` + 1.8.0 on both pages, one deploy.

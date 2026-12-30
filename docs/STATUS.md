@@ -5,7 +5,7 @@
 ## মালিকের জন্য সংক্ষেপ (বাংলা)
 - **নতুন: ভার্সন 1.8.0 তৈরি, এখনো প্রকাশ হয়নি।** কথা শেষে প্যানেল নিজে লুকানোর সুইচ (শুরুতে বন্ধ), আপডেট বন্ধ করার সুইচ নেই, Esc/Enter আর দুই মনিটরের ভুল ঠিক, কমলা আইকন, স্বাগত জানালার নতুন চেহারা।
   আপনার কাজ: ল্যাপটপে A105–A111 (`docs/TEST-PLAN.md`) → Publish release → ওয়েবসাইট (`docs/website/README.md` "এবার: 1.8.0")।
-- **Google এ খোঁজা (T1.49):** নাম ধরে খুঁজলে আসে, "Bengali voice typing in Windows" লিখলে আসে না। ওয়েবসাইটের AI কে দেওয়ার লেখা আর আপনার ধাপ: `docs/website/SEO.md`। এখনই করা যায়।
+- **Google এ খোঁজা (T1.49):** নাম ধরে খুঁজলে আসে, "Bengali voice typing in Windows" লিখলে আসে না। ওয়েবসাইটের দুটো পাতা (বাংলা, ইংরেজি) তৈরি, 1.8.0 এর সাথে একসাথে সাইটে যাবে। আপনার ধাপ: `docs/website/SEO.md` (২)।
 - সবার কাছে যেটা আছে: **বাক্‌লিপি (Baklipi)** ভার্সন **1.7.0** (1.6.0 এর সব কিছু + ছোট আর চিকন প্যানেল + অ্যাপ নিজে নিজে আপডেট হয়)। GitHub Actions Windows এ নিজে টেস্ট করে `Baklipi.exe` বানায়।
 - 1.6.0 এ যা নতুন: "?" এর নতুন জানালা (আপনার বাছা ১ নম্বর ছবি), তীরে এক ক্লিকেই খোলা, "A&R Solution BD" (ডট ছাড়া), মাইক খুলে গেলে বা ল্যাপটপ ঘুমালে
   অ্যাপ আর আটকে থাকে না, মাইকের লাইব্রেরি সাউন্ড ড্রাইভারের সাথে সরাসরি কথা বলে না, বসে থাকলে প্রায় কোনো CPU নেয় না।
@@ -68,7 +68,8 @@
 4. **bKash number and QR (T1.23):** after the owner's trade licence. Then set `BKASH_NUMBER` in `bangla_voice/support.py` (the Donate card in Settings
    and the tray item appear by themselves) and add the QR screenshot (PLAN.md 💳 T1.23; never generate our own QR).
 5. **Pillow exception (ADR-022, R34):** CI ignores CVE-2026-137940 only. When a fixed Pillow is out, upgrade and remove `--ignore-vuln` from `build.yml`.
-6. **Release 1.8.0 (T1.45, T1.46, T1.48 are built):** laptop test A105–A111, then `docs/RELEASE-AUDIT-v1.8.0.md`, then the owner presses "Publish release"
+6. **Release 1.8.0 (T1.45, T1.46, T1.48 are built):** ✅ laptop test (owner, 2026-12-30, ADR-033) and audit; now the owner presses "Publish release". Then Claude (owner: "ওয়েবসাইটে তুলে দাও"): check the tag's run and the exe's SHA-256,
+   put the release's `update.json` and 1.8.0 on both pages of the website's branch `claude/baklipi-search-1.8.0`, run its tests, merge to its `main`, check the live site
    (link in `docs/website/README.md`), last the website's AI gets the 1.8.0 text. The first real self-update of 1.7.0 users: watch it (A104, R40).
 7. **Microsoft Store (T1.42, PLAN.md 🏪), the owner wants to start on 2026-12-30 or 31:** first the owner's choice of account (company suggested, needs the trade licence and an e-mail on their
    own domain; cannot be changed later). Then, on "বানাও": read the policy page in full (`learn.microsoft.com` must be allowed for the session, ask then), MSIX package, consent window, no self-update and no Donate in that copy.
