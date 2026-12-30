@@ -111,6 +111,40 @@ def _hex_near(rgb, color: str, tolerance: int = 10) -> bool:
     return all(abs(a - b) <= tolerance for a, b in zip(have, want, strict=True))
 
 
+def _orange_in_icon(hwnd: int, large: bool) -> tuple[int, int]:
+    """How many pixels of the icon that Windows keeps for this window have the microphone's orange, of how many?"""
+    import ctypes
+    import struct
+    from ctypes import wintypes
+
+    from bangla_voice.panel_layout import MIC_COLOR
+
+    user32, gdi32, size = ctypes.WinDLL("user32"), ctypes.WinDLL("gdi32"), 32 if large else 16
+    user32.SendMessageW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
+    user32.SendMessageW.restype = ctypes.c_void_p
+    user32.DrawIconEx.argtypes = [
+        *(wintypes.HDC, ctypes.c_int, ctypes.c_int, wintypes.HICON, ctypes.c_int, ctypes.c_int),
+        *(wintypes.UINT, wintypes.HBRUSH, wintypes.UINT),
+    ]
+    gdi32.CreateCompatibleDC.argtypes, gdi32.CreateCompatibleDC.restype = [wintypes.HDC], wintypes.HDC
+    gdi32.CreateDIBSection.argtypes = [
+        *(wintypes.HDC, ctypes.c_char_p, wintypes.UINT, ctypes.POINTER(ctypes.c_void_p), wintypes.HANDLE),
+        wintypes.DWORD,
+    ]
+    gdi32.CreateDIBSection.restype = wintypes.HBITMAP
+    gdi32.SelectObject.argtypes = [wintypes.HDC, wintypes.HGDIOBJ]
+    icon = user32.SendMessageW(hwnd, 0x7F, int(large), 0)  # WM_GETICON
+    assert icon, "the window has no icon at all"
+    dc, bits = gdi32.CreateCompatibleDC(None), ctypes.c_void_p()
+    header = struct.pack("<IiiHHIIiiII", 40, size, -size, 1, 32, 0, 0, 0, 0, 0, 0)
+    gdi32.SelectObject(dc, gdi32.CreateDIBSection(dc, header, 0, ctypes.byref(bits), None, 0))
+    assert user32.DrawIconEx(dc, 0, 0, icon, size, size, 0, None, 3), "the icon cannot be drawn"
+    gdi32.GdiFlush()
+    data = ctypes.string_at(bits, size * size * 4)  # blue, green, red, alpha
+    colors = [(data[i + 2], data[i + 1], data[i]) for i in range(0, len(data), 4)]
+    return sum(_hex_near(color, MIC_COLOR, 14) for color in colors), size * size
+
+
 @check("floating panel: small, bottom-right, draggable, all states draw, words fit")
 def _panel():
     import tkinter as tk
@@ -677,13 +711,11 @@ def _panel_stays():
         print(f"      settings at {rect} on {area}; cards {window.scroller.height()}px")
         assert rect[1] >= area[1] and rect[3] <= area[3], (rect, area)
 
-        # T1.48: our microphone in the title bar, not Tk's feather.
-        from PIL import ImageGrab
-
-        title_bar = ImageGrab.grab(bbox=(rect[0], rect[1], rect[0] + 48, rect[1] + 40)).convert("RGB")
-        orange = sum(count for count, color in title_bar.getcolors(48 * 40) if _hex_near(color, panel_layout.MIC_COLOR))
-        print(f"      orange pixels in the title bar's icon: {orange}")
-        assert orange > 20, "the window does not carry our icon"
+        # T1.48: our microphone in the title bar and on the taskbar, not Tk's feather.
+        for large in (False, True):
+            orange, whole = _orange_in_icon(int(window.top.wm_frame(), 16), large)
+            print(f"      the window's {'large' if large else 'small'} icon: {orange} of {whole} pixels are orange")
+            assert orange > whole * 0.25, "the window does not carry our icon"
 
         # Switches and side-by-side buttons ask for the same changes as the tray menu, and show the result.
         import tkinter as tk
