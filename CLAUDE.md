@@ -172,7 +172,7 @@ Windows-specific code actually executes.
   or call SendInput inside it; use another thread. Ignore `LLKHF_INJECTED` events, which include
   our own Ctrl+V and mask key.
 - **Events (T1.38):** put them only through `App.events.put`; the `Waker` wakes Tk. No polling timers while idle: `App._tick` (0.5 s) is the only
-  one. Never open a modal window (`messagebox`) from an event: it stops Ctrl + Alt. After closing a window call `ui_kit.free_pictures`.
+  one. Never open a modal window (`messagebox`) from an event: it stops Ctrl + Alt. After closing a window call `ui_kit.free_pictures`. Every window gets our icon through `ui_kit.set_window_icon(top)` (never Tk's `-default`).
 - **Hotkey:** Ctrl+Alt fires on hold (0.25 s) or tap, never when another key joins in. Avoid
   `Ctrl+Shift` and `Alt+Shift`, which switch layouts for Avro/Bijoy users. Keep the `VK 0xE8` mask
   key so releasing Alt doesn't open menus.
@@ -647,5 +647,6 @@ Windows-specific code actually executes.
 - 2026-12-29: Owner repeated T1.46: switch in Settings, the panel hides after 3–4 s without speech and comes back with Ctrl + Alt; default stays on screen. Plan adjusted: it hides at the 4 s end, no extra second. They will
   first check tomorrow whether the download warning is Baklipi's or another app's. No code. Next ID T1.48.
 - 2026-12-30: Owner: "বানাও পরের ভার্সন , আর কোড যদি সংশোধন করা লাগে কোথাও বা ডিজাইন যদি সংশোধন করা লাগে কোথাও সংশোধন করো". Built 1.8.0: T1.45 (ADR-030), T1.46 (ADR-031, `HideWhenDone`), T1.48 (whole code read
-  again, windows drawn light and dark: fix log #15 and #16, orange icon, our icon in the title bars, welcome window in the look of Settings, ADR-032). 458 unit tests, mutation 109/109. Windows CI: run 52667145332 in progress. Not released; next: laptop
+  again, windows drawn light and dark: fix log #15 and #16, orange icon, our icon in the title bars, welcome window in the look of Settings, ADR-032). 458 unit tests, mutation 109/109. CI green (`03d2460`, run 52667145332): 457 unit + 1 skip, every smoke check, the five self-update
+  cases, Google speech and "I eat rice.", cold start 2.26 s, 86.4 MB, 28.4 MB. Two red runs before found that Tk's icon "for all windows" can go to the wrong window class; each window now gets it by itself. Not released; next: laptop
   test A105–A111, "Publish release", then the website. Next ID T1.49.

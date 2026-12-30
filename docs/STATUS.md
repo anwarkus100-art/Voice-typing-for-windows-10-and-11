@@ -1,6 +1,6 @@
 # Project status and how to continue (handoff)
 
-**Last updated:** 2026-12-30 (1.8.0 built: T1.45, T1.46, T1.48; Windows CI run 52667145332 in progress; not released). 2026-12-29 (Microsoft Store plan refreshed, why Windows warns, T1.47 noted; no code). 2026-12-27 (T1.45 and T1.46 planned for the next version, no code). 2026-12-25 (1.7.0: the smaller panel, T1.39, and the app updates itself, T1.40, ADR-027; CI green `207ed9f`; then "server" instead of "Google", T1.41, ADR-028; spelling checked, T1.43; long texts drawn whole, T1.44; CI green `ba5d433`; **released 2026-12-25**, tag `v1.7.0` = `b4e00ba`, ADR-029). Before: 2026-12-24 (1.6.0, CI green `2397757`). When a new session starts, read this file first, then `CLAUDE.md` and `PLAN.md`.
+**Last updated:** 2026-12-30 (1.8.0 built: T1.45, T1.46, T1.48; CI green `03d2460`; not released). 2026-12-29 (Microsoft Store plan refreshed, why Windows warns, T1.47 noted; no code). 2026-12-27 (T1.45 and T1.46 planned for the next version, no code). 2026-12-25 (1.7.0: the smaller panel, T1.39, and the app updates itself, T1.40, ADR-027; CI green `207ed9f`; then "server" instead of "Google", T1.41, ADR-028; spelling checked, T1.43; long texts drawn whole, T1.44; CI green `ba5d433`; **released 2026-12-25**, tag `v1.7.0` = `b4e00ba`, ADR-029). Before: 2026-12-24 (1.6.0, CI green `2397757`). When a new session starts, read this file first, then `CLAUDE.md` and `PLAN.md`.
 
 ## মালিকের জন্য সংক্ষেপ (বাংলা)
 - **নতুন: ভার্সন 1.8.0 তৈরি, এখনো প্রকাশ হয়নি।** কথা শেষে প্যানেল নিজে লুকানোর সুইচ (শুরুতে বন্ধ), আপডেট বন্ধ করার সুইচ নেই, Esc/Enter আর দুই মনিটরের ভুল ঠিক, কমলা আইকন, স্বাগত জানালার নতুন চেহারা।
@@ -52,7 +52,7 @@
 | Formatted clipboard → type mode (T1.13) | `winapi.clipboard_state`, `inserter.must_type` | 2 unit tests; mutation #10; smoke test |
 | Text insertion | `inserter.py`, `winapi.py` | Bangla pasted and typed into a real text box in CI, clipboard restored |
 | Tray, settings, auto-start | `tray.py`, `settings.py`, `autostart.py` | unit tests; exe runs in CI without errors |
-| CI and quality gates | `.github/workflows/build.yml` | lint, format, pip-audit (one exception, ADR-022), 340 unit tests + 1 skipped, mutation 85/85, smoke, pictures, self-tests, start-up/memory budget, FLAC scan, weekly run. Last green: `2397757` (1.6.0, run 51541295965), cold start 2.16 s (budget 10 s; target < 2 s, watch: A18), 85 MB, exe 28.4 MB |
+| CI and quality gates | `.github/workflows/build.yml` | lint, format, pip-audit (one exception, ADR-022), 457 unit tests + 1 skipped, mutation 109/109, smoke, pictures, self-tests, start-up/memory budget, FLAC scan, weekly run. Last green: `03d2460` (1.8.0, run 52667145332), cold start 2.26 s (budget 10 s; target < 2 s, watch: A18), 86.4 MB, exe 28.4 MB |
 | Process docs | `ENGINEERING_PROTOCOL.md`, `docs/` | risk table, test plan, ADRs, CHANGELOG, release audit, feature notes |
 
 ## Not done / waiting for the owner
