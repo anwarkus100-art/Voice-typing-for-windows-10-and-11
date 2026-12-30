@@ -15,7 +15,7 @@
 ([Google এর নিয়ম](https://developers.google.com/search/docs/specialty/international/managing-multi-regional-sites))।
 
 **বাংলাদেশে মানুষ আসলে যা লিখে খোঁজে** (Google এর নিজের সাজেশন, ২০২৬-১২-৩০): `bangla voice typing for pc`, `bangla voice typing software for pc free download`,
-`bangla voice typing in windows 11` / `windows 10`, `bangla voice typing for windows`, `laptop bangla voice typing`, `কম্পিউটারে বাংলা ভয়েস টাইপিং`।
+`bangla voice typing in windows 11` / `windows 10`, `bangla voice typing for windows`, `laptop bangla voice typing`, `bangla voice typing app for pc`, `কম্পিউটারে বাংলা ভয়েস টাইপিং`।
 "PC" আর "কম্পিউটারে" কথাটা "Windows" এর চেয়ে বেশি চলে; "Bengali … Windows" লিখলে কোনো সাজেশনই আসে না, তাই "Bangla" আর "PC" আগে।
 
 ## ১) ওয়েবসাইটের AI কে দিন (এখনই দেওয়া যায়, 1.8.0 এর জন্য অপেক্ষা লাগবে না)
@@ -28,7 +28,7 @@
 - নিচের লেখা হুবহু বসাও। একই শব্দ বারবার গুঁজে দেবে না, লুকানো লেখা দেবে না, নকল রিভিউ বা রেটিং দেবে না।
 
 ১) এখনকার পাতা: https://arsolutionbd.com/baklipi/ (এখানে শুধু বাংলা থাকবে, ইংরেজি অংশগুলো ২ নম্বরের নতুন পাতায় যাবে)
-Title: কম্পিউটারে বাংলা ভয়েস টাইপিং (Windows 10, 11) ফ্রি | Baklipi
+Title: কম্পিউটারে বাংলা ভয়েস টাইপিং অ্যাপ (Windows 10, 11) ফ্রি | Baklipi
 Meta description: উইন্ডোজ কম্পিউটার (PC) আর ল্যাপটপে বাংলা ভয়েস টাইপিং। Ctrl + Alt চেপে বাংলায় বলুন, লেখা বসে যাবে Word, Chrome, Facebook, WhatsApp-এ। ফ্রি ডাউনলোড।
 বড় শিরোনাম (H1): কম্পিউটারে বাংলা ভয়েস টাইপিং
 তার নিচে (H1 নয়, ছোট করে): বাংলায় বলুন, লেখা বসে যাবে
@@ -41,7 +41,7 @@ Meta description: উইন্ডোজ কম্পিউটার (PC) আর 
 
 ২) নতুন ইংরেজি পাতা: https://arsolutionbd.com/en/baklipi/
 - এখনকার পাতার মতোই দেখতে, কিন্তু শুধু ইংরেজি লেখা (এখনকার পাতার ইংরেজি অংশগুলো), <html lang="en">, canonical নিজের ঠিকানা।
-Title: Bangla Voice Typing for PC, Windows 11 & 10: Free Download | Baklipi
+Title: Bangla Voice Typing App for PC, Windows 11 & 10: Free Download | Baklipi
 Meta description: Free Bangla (Bengali) voice typing software for Windows PCs and laptops. Press Ctrl + Alt, speak Bangla, and the text appears in Word, Chrome, Facebook and WhatsApp.
 H1: Bangla (Bengali) voice typing for Windows PC
 Under it (not a heading): Speak Bangla, and it types
