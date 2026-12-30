@@ -4,7 +4,7 @@ Windows এর নিজের ভয়েস টাইপিং (`Win + H`) �
 **Ctrl + Alt** চাপুন, বাংলায় বলুন, আর লেখা সরাসরি যেকোনো অ্যাপে বসে যাবে:
 Word, Chrome, Facebook, WhatsApp, Notepad, Excel…
 
-**Baklipi is free Bangla (Bengali) voice typing software for Windows 10 and 11.** Press Ctrl + Alt, speak Bangla, and the
+**Baklipi is free Bangla (Bengali) voice typing software for PC (Windows 10 and 11).** Press Ctrl + Alt, speak Bangla, and the
 text appears in almost any app. Website: <https://arsolutionbd.com/baklipi/>
 
 Recognition uses Google's free speech service (the same engine family as Gboard voice typing),
