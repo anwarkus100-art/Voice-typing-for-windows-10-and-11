@@ -18,6 +18,7 @@ launch shows a welcome window with the orange Ctrl + Alt keys; Settings starts w
 a day the app reads `https://arsolutionbd.com/baklipi/update.json` and installs a new version by itself (T1.22, T1.40).
 Since 1.5.0 a small speech model on the user's computer (Silero VAD) tells the voice from noise, so listening ends by itself in a
 noisy room too (T1.27); the panel is see-through glass and Settings has cards, a microphone choice and a microphone test (T1.26).
+Since 1.8.0 the user may let the panel hide by itself when speaking is over (off by default, T1.46), and the self-update cannot be switched off (T1.45).
 Tagline: "বাক্‌লিপি — বাংলা ভয়েস টাইপিং" (T1.20). It behaves like Gboard voice typing.
 Engine: Google's free web speech API. The roadmap and the reasoning behind the timings are in
 `PLAN.md`; keep its checkboxes up to date when you finish a phase item.
@@ -28,14 +29,15 @@ where helpful.
 
 ## Start here in a new session
 Read `docs/STATUS.md` (done / not done / next task ID), then this file and `PLAN.md`.
-Version **1.7.0** (T1.39, ADR-026: the smaller panel) is built on top of 1.6.0. T1.40 (ADR-027): the app updates itself
+Version **1.8.0** is built (2026-12-30): T1.45 (ADR-030, no switch for the self-update), T1.46 (ADR-031, the panel can hide by itself), T1.48 (review: fix log #15, #16, orange icon,
+welcome window in the look of Settings, ADR-032). It is **not released yet**: laptop test A105–A111 → the owner presses "Publish release" → the website's AI gets the 1.8.0 text of `docs/website/WEBSITE-AI.md`. It will be
+the first real self-update of 1.7.0 users (R40).
+1.7.0 (T1.39, ADR-026: the smaller panel) was built on top of 1.6.0. T1.40 (ADR-027): the app updates itself
 once a day; how to release and what goes on the website: `docs/website/README.md` (exe on GitHub first, `update.json` last). 1.6.0 (T1.33–T1.38, ADR-025) brought: the new "?" window, one click on ›, no dot after BD, and the five findings of the review of
 2026-12-23 (silent microphone, own build of the microphone library, Settings, idle CPU, Ctrl + Alt with the help open). Still open: the laptop
 test (short list of 12 first, then A92–A104, A72–A91), 1.7.0 is released (2026-12-25, T1.32, ADR-029) and the website is up and checked
 (`https://arsolutionbd.com/baklipi/`; made by the owner's website AI, not from here); the bKash number + QR (T1.23, after the owner's trade licence; the Donate card is built but hidden).
 The owner's laptop had two blue screens on 2026-12-23 (R38): the cause is unknown until they send the picture of Windows' Reliability history.
-Next version, waiting for "বানাও": T1.45 (ADR-030, PLAN.md 🔒): the self-update switch and its description leave Settings; the README keeps the description.
-T1.46 (ADR-031, PLAN.md 🙈): a switch in Settings, off by default, that hides the panel after speaking; Ctrl + Alt brings it back.
 T1.42 (PLAN.md 🏪): the owner wants the Microsoft Store next (said 2026-12-29); first their choice of account, code on "বানাও". Why Windows warns about the exe: PLAN.md ⚠️ (R7).
 T1.47 (PLAN.md 🎙️): understand speech better; waits for the owner's examples.
 Business numbers are in `docs/MARKET-ANALYSIS.md` §12–14.
@@ -119,13 +121,13 @@ Read `docs/owner/ABOUT-ME.md` (written for the Android app Rizo Reader; where it
 | `bangla_voice/winapi.py` | ctypes Win32 wrappers (SendInput, window styles, mutex…); no-ops off Windows |
 | `bangla_voice/inserter.py` | `Typist` thread: clipboard paste or Unicode typing; `ForegroundTracker` |
 | `bangla_voice/panel.py` | Floating no-focus glass panel: two Tk canvases (bar, › row), clicks by spot name; only the Tk thread calls it |
-| `bangla_voice/panel_layout.py` | **Pure.** Panel position (corner, off-screen fallback), where every button sits (`bar_spots`, `row_spots`), glass alpha, click vs drag, mic/⚙/⇄ click rules, colours, words |
+| `bangla_voice/panel_layout.py` | **Pure.** Panel position (corner, off-screen fallback), where every button sits (`bar_spots`, `row_spots`), glass alpha, click vs drag, mic/⚙/⇄ click rules, `HideWhenDone` (T1.46), colours, words |
 | `bangla_voice/about.py` | **Pure.** About texts: "A&R Solution BD.", version, privacy, shortcut and welcome texts; `WEBSITE_URL` (https only) |
 | `bangla_voice/updates.py` | Is there a new version? (T1.22): pure parsing/limits/rules and the words in Settings + `fetch()` (stdlib `urllib`, allowed https hosts only) |
 | `bangla_voice/self_update.py` | Installs it (T1.40): download, SHA-256, `--start-check`, quiet moment, swap of the exe, way back |
 | `bangla_voice/help_window.py` | The "?" window: three step cards, spoken signs, how to end (T1.35); its words are in `about.py` |
 | `bangla_voice/wake.py` | **Pure.** `Events` queue and `Waker`: wakes the Tk thread when something arrives (T1.38) |
-| `bangla_voice/welcome_window.py` | First-launch welcome window and the orange [Ctrl] + [Alt] keys (`shortcut_keys`, also in Settings) (T1.24) |
+| `bangla_voice/welcome_window.py` | First-launch welcome window with the orange [Ctrl] + [Alt] keys, in the look of Settings (T1.24, T1.48) |
 | `bangla_voice/look.py` | **Pure.** Colours and sizes of the Settings window, light and dark (T1.26) |
 | `bangla_voice/ui_kit.py` | Cards, switches, side-by-side buttons, links, scroller, tooltip for the app's windows (T1.26) |
 | `bangla_voice/settings_window.py` | Settings window (tray options, microphone, About, Donate, "Developed by" link last); posts the tray's events; takes focus |
@@ -174,6 +176,8 @@ Windows-specific code actually executes.
 - **Hotkey:** Ctrl+Alt fires on hold (0.25 s) or tap, never when another key joins in. Avoid
   `Ctrl+Shift` and `Alt+Shift`, which switch layouts for Avro/Bijoy users. Keep the `VK 0xE8` mask
   key so releasing Alt doesn't open menus.
+- **Enter/Esc (fix log #15):** a key taken while speaking stays ours until its release, also when the session is over meanwhile; a gap of 1.5 s is a new press.
+- **More than one screen (fix log #16):** ask `winapi.work_area(point)` for the screen the panel is on; without a point it is the main screen.
 - **SendInput:** `INPUT` must include the `MOUSEINPUT` union member (sizeof 40 on x64), or
   SendInput silently fails.
 - **Normalise Bangla text with NFC** before comparing. Don't use `\b` for Bangla, because vowel
@@ -191,7 +195,7 @@ Windows-specific code actually executes.
   auto-start of existing users depend on them.
 - **Panel:** recognised text is never shown in the panel (owner). Errors are "short word\ndetail": the word flashes
   on the panel for 3 s, the detail goes in a tray notification. After a session the panel stays (`idle`) until ✕
-  (owner, T1.14): while idle the microphone must be closed, `hook.capture_keys` off and no animation timer running.
+  (owner, T1.14), unless "কথা শেষে প্যানেল লুকাবে" is on (`hide_when_done`, off by default; `HideWhenDone` decides, `_tick` asks it, T1.46): while idle the microphone must be closed, `hook.capture_keys` off and no animation timer running.
   The bar's size never changes (owner, T1.16): the › row grows the window above the bar (below near the top of the
   screen) and `saved_pos` is always the bar's corner. The bar is one line, 204×42 (T1.39): mic · word · (EN) · › · ✕, with a
   gap between › and ✕; the arrow is ‹ while the row is open (owner, T1.17). The mic is always `MIC_COLOR` orange
@@ -218,7 +222,7 @@ Windows-specific code actually executes.
 - **Clipboard (T1.30):** write only through `winapi.set_private_clipboard` when typing, so dictated text stays out of Win + V.
 - **Updates (T1.22, T1.40):** only `updates.fetch()` and `self_update.download()` go to the network, from a background thread; https and allowed
   hosts only, no personal data. The exe comes only from `updates.download_url()` (never an address from the file) and only with the right SHA-256.
-  Never install while the user speaks or a window is open. The words between two versions (`--start-check`, `--updated`, `--update-failed`,
+  There is no switch for it (owner, T1.45); the description is in the README's privacy part. Never install while the user speaks or a window is open. The words between two versions (`--start-check`, `--updated`, `--update-failed`,
   `--show-panel`, `started.txt`) must never change: installed apps use them on versions that don't exist yet. After the exe is renamed nothing
   may be imported. The bKash number never goes into `update.json`. Its source is `docs/website/baklipi/update.json`; CI adds the SHA-256.
 - **Microphone audio (T1.19):** every 32 ms chunk goes through `audio_prep.HighPass` before the level and the
@@ -350,6 +354,21 @@ Windows-specific code actually executes.
 - ঠিক: `look.fit_lines`: লাইন শব্দের ফাঁকে ভাঙা হয়, কোনো লাইন ২০০ বাইট ছাড়ায় না। `ui_kit.Kit.label`/`write`, `WarmCard.words`, স্বাগতম জানালা এটা ব্যবহার করে।
 - যাচাই: আগে টেস্ট লিখে লাল দেখা (৪৫টা), তারপর সবুজ; mutation ১টা; CI তে আসল Windows এ শব্দটার ছবি একা আঁকা শব্দের সাথে পিক্সেল ধরে মেলানো।
 - সম্পর্ক: T1.41, T1.43।
+
+### #15 · 2026-12-30 · Esc একটু বেশি চেপে রাখলে সেটা মালিকের লেখার অ্যাপেও চলে যেত; মাঝে মাঝে Enter কাজ করত না (T1.48)
+- নির্দেশ: "কোড যদি সংশোধন করা লাগে কোথাও… সংশোধন করো"
+- কারণ: কোড রিভিউতে পাওয়া (ল্যাপটপে কেউ জানায়নি)। Esc চাপলেই সেশন শেষ হয়, আর Windows চেপে ধরা বোতাম সেকেন্ডে ~৩০ বার আবার পাঠায়; সেশন শেষ বলে সেগুলো আর আটকানো হতো না, তাই ফর্ম বা ডায়ালগ
+  বন্ধ হতে পারত। আবার Win + L বা UAC এর সময় বোতাম ছাড়ার খবর না এলে পরের Enter কে "একই চাপা" ধরে বাদ দেওয়া হতো।
+- ঠিক: `winhook._handle`: কথা বলার সময় চাপা বোতাম ছাড়া পর্যন্ত আমাদের; ১.৫ সেকেন্ডের বেশি ফাঁক মানে নতুন চাপ।
+- যাচাই: আগে টেস্ট লিখে ২টা লাল দেখা (`tests/test_winhook.py`), তারপর সবুজ; mutation ২টা; smoke test। ল্যাপটপে: A109।
+- সম্পর্ক: #5, #6 (Enter আর Esc)।
+
+### #16 · 2026-12-30 · দ্বিতীয় মনিটরে তীরের সারি স্ক্রিনের বাইরে খুলতে পারত; মনিটর খুলে নিলে প্যানেল হারাত (T1.48)
+- নির্দেশ: একই (কোড রিভিউ)
+- কারণ: কোড পড়ে পাওয়া। সারি উপরে আঁটবে কিনা সেটা সবসময় মূল স্ক্রিন দেখে ঠিক হতো। আর প্যানেল সামনে থাকা অবস্থায় `Panel.show` আর দেখত না জায়গাটা এখনো কোনো স্ক্রিনে আছে কিনা।
+- ঠিক: `winapi.work_area(point)`, `Panel._opens_above`, `Panel.show`।
+- যাচাই: smoke test এ নকল দ্বিতীয় স্ক্রিন। আসল দুই মনিটরে দেখা হয়নি (A112)।
+- সম্পর্ক: T1.16 (সারি), T1.09 (জায়গা মনে রাখা)।
 
 ## History
 - 2026-11-27: T0.01 first version (Ctrl+Shift+B, settings window). PLAN.md and CLAUDE.md added.
@@ -627,3 +646,6 @@ Windows-specific code actually executes.
   it without "Run anyway"; only the Store solves it for free. T1.42 rewritten (company account suggested because of the business name, policy 10.14; consent that can be taken back; no Donate, no self-update). T1.47 noted. No code. Next ID T1.48.
 - 2026-12-29: Owner repeated T1.46: switch in Settings, the panel hides after 3–4 s without speech and comes back with Ctrl + Alt; default stays on screen. Plan adjusted: it hides at the 4 s end, no extra second. They will
   first check tomorrow whether the download warning is Baklipi's or another app's. No code. Next ID T1.48.
+- 2026-12-30: Owner: "বানাও পরের ভার্সন , আর কোড যদি সংশোধন করা লাগে কোথাও বা ডিজাইন যদি সংশোধন করা লাগে কোথাও সংশোধন করো". Built 1.8.0: T1.45 (ADR-030), T1.46 (ADR-031, `HideWhenDone`), T1.48 (whole code read
+  again, windows drawn light and dark: fix log #15 and #16, orange icon, our icon in the title bars, welcome window in the look of Settings, ADR-032). 458 unit tests, mutation 109/109. Windows CI: run 52667145332 in progress. Not released; next: laptop
+  test A105–A111, "Publish release", then the website. Next ID T1.49.

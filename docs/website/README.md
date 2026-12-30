@@ -10,6 +10,11 @@
 3. রিলিজের সাথে পাওয়া **`update.json`** ফাইলটা ওয়েবসাইটের `baklipi` ফোল্ডারে তুলুন, যাতে এই ঠিকানা খোলে:
    `https://arsolutionbd.com/baklipi/update.json`
 
+## এবার: 1.8.0
+1. ল্যাপটপে পরীক্ষা (`docs/TEST-PLAN.md` A105–A111, দরকারি: A106, A109)।
+2. [এই লিংকটা](https://github.com/anwarkus100-art/Voice-typing-for-windows-10-and-11/releases/new?tag=v1.8.0&target=ccr-66e784ce-yc8ypn&title=Baklipi%201.8.0) খুলে **Publish release**; ~১৫ মিনিট অপেক্ষা।
+3. **শেষে** [`WEBSITE-AI.md`](WEBSITE-AI.md) এর "1.8.0 এর জন্য" লেখাটা ওয়েবসাইটের AI কে দিন।
+
 ## প্রতিটা নতুন ভার্সনে
 1. নতুন ভার্সন ল্যাপটপে পরীক্ষা → Release।
 2. **শেষে** ওই রিলিজের `update.json` ওয়েবসাইটে আগেরটার জায়গায় তুলুন। এটা তোলার পর থেকে সবার অ্যাপ এক দিনের মধ্যে নিজে আপডেট হবে।

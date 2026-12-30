@@ -1,9 +1,11 @@
 # Project status and how to continue (handoff)
 
-**Last updated:** 2026-12-29 (Microsoft Store plan refreshed, why Windows warns, T1.47 noted; no code). 2026-12-27 (T1.45 and T1.46 planned for the next version, no code). 2026-12-25 (1.7.0: the smaller panel, T1.39, and the app updates itself, T1.40, ADR-027; CI green `207ed9f`; then "server" instead of "Google", T1.41, ADR-028; spelling checked, T1.43; long texts drawn whole, T1.44; CI green `ba5d433`; **released 2026-12-25**, tag `v1.7.0` = `b4e00ba`, ADR-029). Before: 2026-12-24 (1.6.0, CI green `2397757`). When a new session starts, read this file first, then `CLAUDE.md` and `PLAN.md`.
+**Last updated:** 2026-12-30 (1.8.0 built: T1.45, T1.46, T1.48; Windows CI run 52667145332 in progress; not released). 2026-12-29 (Microsoft Store plan refreshed, why Windows warns, T1.47 noted; no code). 2026-12-27 (T1.45 and T1.46 planned for the next version, no code). 2026-12-25 (1.7.0: the smaller panel, T1.39, and the app updates itself, T1.40, ADR-027; CI green `207ed9f`; then "server" instead of "Google", T1.41, ADR-028; spelling checked, T1.43; long texts drawn whole, T1.44; CI green `ba5d433`; **released 2026-12-25**, tag `v1.7.0` = `b4e00ba`, ADR-029). Before: 2026-12-24 (1.6.0, CI green `2397757`). When a new session starts, read this file first, then `CLAUDE.md` and `PLAN.md`.
 
 ## মালিকের জন্য সংক্ষেপ (বাংলা)
-- **বাক্‌লিপি (Baklipi)** ভার্সন **1.7.0** (1.6.0 এর সব কিছু + ছোট আর চিকন প্যানেল + অ্যাপ নিজে নিজে আপডেট হয়)। GitHub Actions Windows এ নিজে টেস্ট করে `Baklipi.exe` বানায়।
+- **নতুন: ভার্সন 1.8.0 তৈরি, এখনো প্রকাশ হয়নি।** কথা শেষে প্যানেল নিজে লুকানোর সুইচ (শুরুতে বন্ধ), আপডেট বন্ধ করার সুইচ নেই, Esc/Enter আর দুই মনিটরের ভুল ঠিক, কমলা আইকন, স্বাগত জানালার নতুন চেহারা।
+  আপনার কাজ: ল্যাপটপে A105–A111 (`docs/TEST-PLAN.md`) → Publish release → ওয়েবসাইট (`docs/website/README.md` "এবার: 1.8.0")।
+- সবার কাছে যেটা আছে: **বাক্‌লিপি (Baklipi)** ভার্সন **1.7.0** (1.6.0 এর সব কিছু + ছোট আর চিকন প্যানেল + অ্যাপ নিজে নিজে আপডেট হয়)। GitHub Actions Windows এ নিজে টেস্ট করে `Baklipi.exe` বানায়।
 - 1.6.0 এ যা নতুন: "?" এর নতুন জানালা (আপনার বাছা ১ নম্বর ছবি), তীরে এক ক্লিকেই খোলা, "A&R Solution BD" (ডট ছাড়া), মাইক খুলে গেলে বা ল্যাপটপ ঘুমালে
   অ্যাপ আর আটকে থাকে না, মাইকের লাইব্রেরি সাউন্ড ড্রাইভারের সাথে সরাসরি কথা বলে না, বসে থাকলে প্রায় কোনো CPU নেয় না।
 - **যা বদলায়নি:** লেখা বানায় Google, তাই লেখার ভুল আগের মতোই। টিভি আপনার গলার সমান জোরে হলে অ্যাপ আলাদা করতে পারে না।
@@ -44,6 +46,9 @@
 | "Server" instead of "Google" in the app (T1.41, 1.7.0, ADR-028) | `about.py`, `engine.py` | unit tests (no Bangla text names Google, README does); 1 mutation |
 | The app updates itself (T1.40, 1.7.0) | new `self_update.py`, `updates.py`, `app.py`, `settings_window.py`, `build.yml`, `tools/self_update_test.py`, `tools/make_update_json.py` | unit tests; 13 mutations; smoke test; the shipped exe updates itself on Windows CI (5 cases) |
 | Smaller, thinner panel (T1.39, 1.7.0) | `panel_layout.py` | unit tests (size, longest word fits); 2 mutations; smoke test measures every word |
+| Panel hides after speaking, if wanted (T1.46, 1.8.0) | `panel_layout.HideWhenDone`, `app.py`, `panel.py`, `settings_window.py` | 8 unit tests; 5 mutations; smoke test with the real `App` through every ending |
+| No update switch (T1.45, 1.8.0) | `settings.py`, `self_update.py`, `updates.py`, `about.py`, README | unit tests; 2 mutations |
+| Review: Esc/Enter, two screens, one look (T1.48, 1.8.0; fix log #15, #16) | `winhook.py`, `panel.py`, `winapi.work_area`, `icon.py`, `ui_kit.set_window_icon`, `welcome_window.py` | new `tests/test_winhook.py`; 3 mutations; smoke test (held Esc, a pretended second screen, icon in the title bar) |
 | Formatted clipboard → type mode (T1.13) | `winapi.clipboard_state`, `inserter.must_type` | 2 unit tests; mutation #10; smoke test |
 | Text insertion | `inserter.py`, `winapi.py` | Bangla pasted and typed into a real text box in CI, clipboard restored |
 | Tray, settings, auto-start | `tray.py`, `settings.py`, `autostart.py` | unit tests; exe runs in CI without errors |
@@ -62,8 +67,8 @@
 4. **bKash number and QR (T1.23):** after the owner's trade licence. Then set `BKASH_NUMBER` in `bangla_voice/support.py` (the Donate card in Settings
    and the tray item appear by themselves) and add the QR screenshot (PLAN.md 💳 T1.23; never generate our own QR).
 5. **Pillow exception (ADR-022, R34):** CI ignores CVE-2026-137940 only. When a fixed Pillow is out, upgrade and remove `--ignore-vuln` from `build.yml`.
-6. **For the next version (owner, 2026-12-27; code on "বানাও"):** T1.45, ADR-030, PLAN.md 🔒: no switch for the self-update and no description of it in Settings; the
-   README's privacy part keeps it. T1.46, ADR-031, PLAN.md 🙈: a switch "কথা শেষে প্যানেল লুকাবে" (off by default); Ctrl + Alt brings the panel back.
+6. **Release 1.8.0 (T1.45, T1.46, T1.48 are built):** laptop test A105–A111, then `docs/RELEASE-AUDIT-v1.8.0.md`, then the owner presses "Publish release"
+   (link in `docs/website/README.md`), last the website's AI gets the 1.8.0 text. The first real self-update of 1.7.0 users: watch it (A104, R40).
 7. **Microsoft Store (T1.42, PLAN.md 🏪), the owner wants to start on 2026-12-30 or 31:** first the owner's choice of account (company suggested, needs the trade licence and an e-mail on their
    own domain; cannot be changed later). Then, on "বানাও": read the policy page in full (`learn.microsoft.com` must be allowed for the session, ask then), MSIX package, consent window, no self-update and no Donate in that copy.
 8. **Windows' warning (R7, PLAN.md ⚠️):** no signature + new file; only the Store removes it for free. The website still lacks the words for the browser's own warning (text in `docs/website/WEBSITE-AI.md`).
@@ -75,7 +80,7 @@
 ## How to continue (for Claude)
 - Follow `ENGINEERING_PROTOCOL.md`. For each task: feature note in `docs/features/<ID>.md`, task ID in the commit
   message, CI green, CHANGELOG entry, History line in `CLAUDE.md`.
-- Next task ID: **T1.48**.
+- Next task ID: **T1.49**.
 - Rizo Reader rules also apply (see CLAUDE.md "মালিকের নিয়ম"): plan in PLAN.md before code, code only on the
   owner's word, a fix-log entry for every fix, and CLAUDE.md, PLAN.md and STATUS.md always updated together.
 - After pushing, read the CI logs. CI is the only place the Windows code runs.
