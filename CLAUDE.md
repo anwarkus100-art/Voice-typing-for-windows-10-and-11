@@ -30,8 +30,8 @@ where helpful.
 ## Start here in a new session
 Read `docs/STATUS.md` (done / not done / next task ID), then this file and `PLAN.md`.
 Version **1.8.0** is built (2026-12-30): T1.45 (ADR-030, no switch for the self-update), T1.46 (ADR-031, the panel can hide by itself), T1.48 (review: fix log #15, #16, orange icon,
-welcome window in the look of Settings, ADR-032). It is **not released yet**: the owner tested it on the laptop (ADR-033) and presses "Publish release"; then Claude puts it on the website (branch `claude/baklipi-search-1.8.0` of the website's repo, `docs/STATUS.md`). It will be
-the first real self-update of 1.7.0 users (R40).
+welcome window in the look of Settings, ADR-032). It is **released** (2026-12-30, tag `v1.8.0`, ADR-033) and on the website (`/baklipi/` Bangla, `/en/baklipi/` English;
+put there by Claude, the owner allowed it). It is the first real self-update of 1.7.0 users (R40): wait for what the owner sees on the laptop (A104).
 1.7.0 (T1.39, ADR-026: the smaller panel) was built on top of 1.6.0. T1.40 (ADR-027): the app updates itself
 once a day; how to release and what goes on the website: `docs/website/README.md` (exe on GitHub first, `update.json` last). 1.6.0 (T1.33–T1.38, ADR-025) brought: the new "?" window, one click on ›, no dot after BD, and the five findings of the review of
 2026-12-23 (silent microphone, own build of the microphone library, Settings, idle CPU, Ctrl + Alt with the help open). Still open: the laptop
@@ -655,3 +655,5 @@ Windows-specific code actually executes.
   does not say "voice typing". T1.49: `docs/website/SEO.md` (text for the website's AI: new title, heading, first lines, an English page `/en/baklipi/`; the owner's steps: Search Console, GitHub About, a short video), one English line in the README. Google's suggestions show that people in Bangladesh type "for pc" and "কম্পিউটারে", so those lead the titles. No app code. Next ID T1.50.
 - 2026-12-30: Owner: the app works well on the laptop, put it on the website; is a note needed or will Claude do it? Release of 1.8.0 allowed (ADR-033, audit signed); no release text needed, the workflow writes it. The website's repo was attached to this session and its two pages (Bangla `/baklipi/`,
   English `/en/baklipi/`, T1.49) are ready on a branch there, not live. Waiting for "Publish release"; then `update.json` + 1.8.0 on both pages, one deploy.
+- 2026-12-30: **1.8.0 released**: the owner pressed "Publish release"; tag `v1.8.0` = `0b7f8f4`, run 52710505956 and the real-microphone run green, public exe 29,765,851 bytes, SHA-256 `9c911306…` = the release's `update.json`. Put on the website by Claude (owner: "ওয়েবসাইটে তুলে দাও"; merge `ca150d7`
+  in the website's repo): both pages, then checked live in a browser. The code of 1.7.0, run here against the live website, wants 1.8.0 and downloads it with the right fingerprint. Not seen yet: a real laptop updating itself (A104). The website's icon is still green; asked the owner. Next ID T1.50.

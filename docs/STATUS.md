@@ -1,12 +1,12 @@
 # Project status and how to continue (handoff)
 
-**Last updated:** 2026-12-30 (search on Google, T1.49, docs only; 1.8.0 built: T1.45, T1.46, T1.48; CI green `03d2460`; not released). 2026-12-29 (Microsoft Store plan refreshed, why Windows warns, T1.47 noted; no code). 2026-12-27 (T1.45 and T1.46 planned for the next version, no code). 2026-12-25 (1.7.0: the smaller panel, T1.39, and the app updates itself, T1.40, ADR-027; CI green `207ed9f`; then "server" instead of "Google", T1.41, ADR-028; spelling checked, T1.43; long texts drawn whole, T1.44; CI green `ba5d433`; **released 2026-12-25**, tag `v1.7.0` = `b4e00ba`, ADR-029). Before: 2026-12-24 (1.6.0, CI green `2397757`). When a new session starts, read this file first, then `CLAUDE.md` and `PLAN.md`.
+**Last updated:** 2026-12-30 (**1.8.0 released and on the website**, tag `v1.8.0` = `0b7f8f4`, run 52710505956 green, ADR-033; T1.45, T1.46, T1.48; search on Google, T1.49). 2026-12-29 (Microsoft Store plan refreshed, why Windows warns, T1.47 noted; no code). 2026-12-27 (T1.45 and T1.46 planned for the next version, no code). 2026-12-25 (1.7.0: the smaller panel, T1.39, and the app updates itself, T1.40, ADR-027; CI green `207ed9f`; then "server" instead of "Google", T1.41, ADR-028; spelling checked, T1.43; long texts drawn whole, T1.44; CI green `ba5d433`; **released 2026-12-25**, tag `v1.7.0` = `b4e00ba`, ADR-029). Before: 2026-12-24 (1.6.0, CI green `2397757`). When a new session starts, read this file first, then `CLAUDE.md` and `PLAN.md`.
 
 ## মালিকের জন্য সংক্ষেপ (বাংলা)
-- **নতুন: ভার্সন 1.8.0 তৈরি, এখনো প্রকাশ হয়নি।** কথা শেষে প্যানেল নিজে লুকানোর সুইচ (শুরুতে বন্ধ), আপডেট বন্ধ করার সুইচ নেই, Esc/Enter আর দুই মনিটরের ভুল ঠিক, কমলা আইকন, স্বাগত জানালার নতুন চেহারা।
-  আপনার কাজ: ল্যাপটপে A105–A111 (`docs/TEST-PLAN.md`) → Publish release → ওয়েবসাইট (`docs/website/README.md` "এবার: 1.8.0")।
-- **Google এ খোঁজা (T1.49):** নাম ধরে খুঁজলে আসে, "Bengali voice typing in Windows" লিখলে আসে না। ওয়েবসাইটের দুটো পাতা (বাংলা, ইংরেজি) তৈরি, 1.8.0 এর সাথে একসাথে সাইটে যাবে। আপনার ধাপ: `docs/website/SEO.md` (২)।
-- সবার কাছে যেটা আছে: **বাক্‌লিপি (Baklipi)** ভার্সন **1.7.0** (1.6.0 এর সব কিছু + ছোট আর চিকন প্যানেল + অ্যাপ নিজে নিজে আপডেট হয়)। GitHub Actions Windows এ নিজে টেস্ট করে `Baklipi.exe` বানায়।
+- **1.8.0 সবার জন্য প্রকাশিত আর ওয়েবসাইটে তোলা (২০২৬-১২-৩০) ✅:** ট্যাগ `v1.8.0` = `0b7f8f4`, run 52710505956 সবুজ; exe এর SHA-256 `9c911306…` মেলে; 1.7.0 এর আসল কোড আসল ওয়েবসাইট থেকে 1.8.0 খুঁজে নামিয়েছে। নতুন: কথা শেষে প্যানেল নিজে লুকানোর সুইচ (শুরুতে বন্ধ), আপডেট সবসময় চালু, কমলা আইকন।
+  আপনার কাজ: 1.7.0 চলা ল্যাপটপে সেটিংস → "এখনই দেখুন" চেপে নিজে আপডেট হয় কিনা দেখা (A104)। খারাপ হলে সাথে সাথে জানান: ওয়েবসাইটে 1.7.0 এর `update.json` ফেরালে বাকিদের আর যাবে না।
+- **Google এ খোঁজা (T1.49):** নাম ধরে খুঁজলে আসে, "Bengali voice typing in Windows" লিখলে আসে না। ওয়েবসাইটের দুটো পাতা (`/baklipi/` বাংলা, `/en/baklipi/` ইংরেজি) চালু ✅। বাকি আপনার ধাপ (Search Console, ভিডিও): `docs/website/SEO.md` (২)।
+- আগের প্রকাশিত ভার্সন: **বাক্‌লিপি (Baklipi)** **1.7.0** (1.6.0 এর সব কিছু + ছোট আর চিকন প্যানেল + অ্যাপ নিজে নিজে আপডেট হয়)। GitHub Actions Windows এ নিজে টেস্ট করে `Baklipi.exe` বানায়।
 - 1.6.0 এ যা নতুন: "?" এর নতুন জানালা (আপনার বাছা ১ নম্বর ছবি), তীরে এক ক্লিকেই খোলা, "A&R Solution BD" (ডট ছাড়া), মাইক খুলে গেলে বা ল্যাপটপ ঘুমালে
   অ্যাপ আর আটকে থাকে না, মাইকের লাইব্রেরি সাউন্ড ড্রাইভারের সাথে সরাসরি কথা বলে না, বসে থাকলে প্রায় কোনো CPU নেয় না।
 - **যা বদলায়নি:** লেখা বানায় Google, তাই লেখার ভুল আগের মতোই। টিভি আপনার গলার সমান জোরে হলে অ্যাপ আলাদা করতে পারে না।
@@ -68,9 +68,7 @@
 4. **bKash number and QR (T1.23):** after the owner's trade licence. Then set `BKASH_NUMBER` in `bangla_voice/support.py` (the Donate card in Settings
    and the tray item appear by themselves) and add the QR screenshot (PLAN.md 💳 T1.23; never generate our own QR).
 5. **Pillow exception (ADR-022, R34):** CI ignores CVE-2026-137940 only. When a fixed Pillow is out, upgrade and remove `--ignore-vuln` from `build.yml`.
-6. **Release 1.8.0 (T1.45, T1.46, T1.48 are built):** ✅ laptop test (owner, 2026-12-30, ADR-033) and audit; now the owner presses "Publish release". Then Claude (owner: "ওয়েবসাইটে তুলে দাও"): check the tag's run and the exe's SHA-256,
-   put the release's `update.json` and 1.8.0 on both pages of the website's branch `claude/baklipi-search-1.8.0`, run its tests, merge to its `main`, check the live site
-   (link in `docs/website/README.md`), last the website's AI gets the 1.8.0 text. The first real self-update of 1.7.0 users: watch it (A104, R40).
+6. ✅ **Release 1.8.0** (2026-12-30): published by the owner, on the website by Claude (merge `ca150d7` in the website's repo). Still to see: the first real self-update of a 1.7.0 laptop (A104, R40).
 7. **Microsoft Store (T1.42, PLAN.md 🏪), the owner wants to start on 2026-12-30 or 31:** first the owner's choice of account (company suggested, needs the trade licence and an e-mail on their
    own domain; cannot be changed later). Then, on "বানাও": read the policy page in full (`learn.microsoft.com` must be allowed for the session, ask then), MSIX package, consent window, no self-update and no Donate in that copy.
 8. **Windows' warning (R7, PLAN.md ⚠️):** no signature + new file; only the Store removes it for free. The website still lacks the words for the browser's own warning (text in `docs/website/WEBSITE-AI.md`).

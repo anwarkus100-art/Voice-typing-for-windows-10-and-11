@@ -10,7 +10,8 @@
 3. রিলিজের সাথে পাওয়া **`update.json`** ফাইলটা ওয়েবসাইটের `baklipi` ফোল্ডারে তুলুন, যাতে এই ঠিকানা খোলে:
    `https://arsolutionbd.com/baklipi/update.json`
 
-## এবার: 1.8.0
+## 1.8.0: ✅ হয়ে গেছে (২০২৬-১২-৩০)
+মালিক প্রকাশ করেছেন, ওয়েবসাইটে Claude তুলেছে (দুই পাতা: `/baklipi/` আর `/en/baklipi/`, শেষে `update.json`)। নিচের ধাপগুলো পরের ভার্সনের নমুনা হিসেবে রাখা।
 1. ল্যাপটপে পরীক্ষা (`docs/TEST-PLAN.md` A105–A111, দরকারি: A106, A109)। পরীক্ষার exe আলাদা ফোল্ডারে রাখুন আর শেষে আবার 1.7.0 চালান,
    তাহলে ৩ এর পরে "এখনই দেখুন" চেপে আসল আপডেটটাও দেখা যাবে (A104)।
 2. [এই লিংকটা](https://github.com/anwarkus100-art/Voice-typing-for-windows-10-and-11/releases/new?tag=v1.8.0&target=ccr-66e784ce-yc8ypn&title=Baklipi%201.8.0) খুলে **Publish release**; ~১৫ মিনিট অপেক্ষা।
