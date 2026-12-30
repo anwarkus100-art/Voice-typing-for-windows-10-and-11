@@ -21,11 +21,10 @@ VERSION_LINE = f"ভার্সন {__version__}"
 TAGLINE = "Windows 10 আর 11 এর জন্য বাংলা ভয়েস টাইপিং। পুরো ফ্রি।"
 # At the very bottom of the Settings window; the company's name itself is the link (owner, T1.26, ADR-019).
 DEVELOPED_BY = "Developed by"
+# How the app updates itself is written in the README's privacy part only (owner, T1.45, ADR-030).
 PRIVACY = (
     "প্রাইভেসি: আপনার কণ্ঠ শুধু লেখায় রূপান্তরের জন্য এনক্রিপ্টেড হয়ে সার্ভারে যায়। "
-    "অনুবাদ চালু থাকলে লেখাটাও সার্ভারে যায়। বাক্‌লিপি আপনার কথা বা লেখা কোথাও জমা রাখে না। "
-    "দিনে একবার আমাদের ওয়েবসাইটে দেখে নতুন ভার্সন এসেছে কিনা, এলে GitHub থেকে নামিয়ে বসায়; "
-    "এতে আপনার কোনো তথ্য যায় না (উপরে বন্ধ করা যায়)।"
+    "অনুবাদ চালু থাকলে লেখাটাও সার্ভারে যায়। বাক্‌লিপি আপনার কথা বা লেখা কোথাও জমা রাখে না।"
 )
 
 # The shortcut, taught at once (owner, T1.24, ADR-016): the first-launch welcome window and the
@@ -35,11 +34,11 @@ SHORTCUT_LABEL = "শর্টকাট:"
 SHORTCUT_HINT = "যেকোনো জায়গায় চাপুন, তারপর বাংলায় বলুন।"
 WELCOME_HEADING = f"{APP_NAME} চালু হয়েছে"
 WELCOME_LINES = (
-    "লেখার জায়গায় ক্লিক করুন (Word, ব্রাউজার, Facebook…),",
-    'তারপর Ctrl + Alt একসাথে চাপুন। প্যানেলে "শুনছি…" এলে বাংলায় বলুন।',
+    "লেখার জায়গায় ক্লিক করুন (Word, ব্রাউজার, Facebook…),\nতারপর Ctrl + Alt একসাথে চাপুন।",
+    'প্যানেলে "শুনছি…" এলে বাংলায় বলুন।',
     "থামাতে চুপ থাকুন বা Enter; বাতিল করতে Esc।",
-    "অ্যাপটা টাস্কবারের ডান কোণে (মাইক আইকন) চুপচাপ চলে। না দেখলে সেখানে ^ চিহ্নে ক্লিক করুন।",
 )
+WELCOME_TRAY = "অ্যাপটা টাস্কবারের ডান কোণে (মাইক আইকন) চুপচাপ চলে। না দেখলে সেখানে ^ চিহ্নে ক্লিক করুন।"
 WELCOME_OK = "বুঝেছি"
 
 # The "?" window (owner, T1.35): option 1 of docs/mockups/T1.35-help.png, as few words as possible.

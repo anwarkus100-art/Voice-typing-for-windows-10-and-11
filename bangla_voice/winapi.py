@@ -88,6 +88,10 @@ class RECT(ctypes.Structure):
     ]
 
 
+class MONITORINFO(ctypes.Structure):
+    _fields_ = [("cbSize", ctypes.c_uint32), ("rcMonitor", RECT), ("rcWork", RECT), ("dwFlags", ctypes.c_uint32)]
+
+
 if IS_WINDOWS:
     from ctypes import wintypes
 
@@ -125,6 +129,7 @@ if IS_WINDOWS:
     user32.SystemParametersInfoW.argtypes = [wintypes.UINT, wintypes.UINT, ctypes.c_void_p, wintypes.UINT]
     user32.MonitorFromPoint.argtypes = [wintypes.POINT, wintypes.DWORD]
     user32.MonitorFromPoint.restype = wintypes.HMONITOR
+    user32.GetMonitorInfoW.argtypes = [wintypes.HMONITOR, ctypes.c_void_p]
     user32.GetWindowRect.argtypes = [wintypes.HWND, ctypes.POINTER(RECT)]
     user32.MessageBoxW.argtypes = [wintypes.HWND, wintypes.LPCWSTR, wintypes.LPCWSTR, wintypes.UINT]
     user32.CountClipboardFormats.restype = ctypes.c_int
@@ -372,10 +377,15 @@ def hide(hwnd: int) -> None:
         user32.ShowWindow(hwnd, SW_HIDE)
 
 
-def work_area() -> tuple[int, int, int, int] | None:
-    """Screen area without the taskbar: (left, top, right, bottom)."""
+def work_area(point: tuple[int, int] | None = None) -> tuple[int, int, int, int] | None:
+    """A screen without its taskbar: (left, top, right, bottom). The main one, or the one nearest to ``point``."""
     if not IS_WINDOWS:
         return None
+    if point is not None:
+        info = MONITORINFO(cbSize=ctypes.sizeof(MONITORINFO))
+        monitor = user32.MonitorFromPoint(wintypes.POINT(*point), 2)  # MONITOR_DEFAULTTONEAREST
+        if monitor and user32.GetMonitorInfoW(monitor, ctypes.byref(info)):
+            return info.rcWork.left, info.rcWork.top, info.rcWork.right, info.rcWork.bottom
     rect = RECT()
     if user32.SystemParametersInfoW(0x0030, 0, ctypes.byref(rect), 0):  # SPI_GETWORKAREA
         return rect.left, rect.top, rect.right, rect.bottom

@@ -3,6 +3,27 @@
 Versions follow Semantic Versioning (`MAJOR.MINOR.PATCH`). Newest first.
 Git tag `vX.Y.Z` builds the exe and attaches it to a GitHub Release.
 
+## 1.8.0 — 2026-12-30
+### Added / নতুন
+- **The panel can leave the screen by itself (T1.46, ADR-031):** Settings → "কথা শেষে প্যানেল লুকাবে". When you have finished speaking the panel
+  goes, and Ctrl + Alt brings it back. Off by default: then it stays and waits, as before. An error word can still be read, and the panel never
+  goes away under the mouse.
+  সেটিংসে নতুন সুইচ: কথা শেষ হলে প্যানেল নিজে লুকাবে, Ctrl + Alt চাপলে আবার আসবে। শুরুতে বন্ধ, তাই আগের মতোই সামনে থাকে।
+### Changed / বদলেছে
+- **Updates always come by themselves (T1.45, ADR-030):** the switch and its description left Settings; "এখনই দেখুন" (check now) stays. How it works
+  and that nothing about you is sent is in the README.
+  নিজে নিজে আপডেট হওয়া আর বন্ধ করা যায় না; সেটিংসে শুধু "এখনই দেখুন" আছে। বিস্তারিত README তে।
+- **One look everywhere (T1.48):** the first-launch window has the same warm off-white look as Settings (dark when Windows is dark), the icon in the
+  tray and of the exe is orange like the microphone in the app (it was green), and the app's windows carry that icon instead of a feather.
+  স্বাগত জানালা এখন সেটিংসের মতোই দেখতে, আর মাইক আইকন সব জায়গায় কমলা (আগে সবুজ ছিল)।
+### Fixed / ঠিক হয়েছে
+- **Esc and Enter (T1.48, fix log #15):** an Esc held a moment too long ended listening and then also reached your own app, where it can close
+  a dialog. And after Win + L with Enter still down, the next Enter while speaking did nothing.
+  Esc একটু বেশি চেপে রাখলে সেটা আর আপনার অ্যাপে যায় না।
+- **Two screens (T1.48, fix log #16):** on a second screen the › row could open outside it; and a panel that waited on a screen that was then
+  unplugged comes back to the corner with the next Ctrl + Alt.
+  দ্বিতীয় মনিটরে তীরের সারি আর স্ক্রিনের বাইরে খোলে না; মনিটর খুলে নিলে Ctrl + Alt এ প্যানেল ফিরে আসে।
+
 ## 1.7.0 — 2026-12-25 (the first public release)
 ### Added / নতুন
 - **The app updates itself (T1.40, ADR-027).** Once a day it looks on our website; a new version is downloaded from our GitHub Releases, checked

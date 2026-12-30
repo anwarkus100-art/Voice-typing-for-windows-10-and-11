@@ -59,7 +59,6 @@ def test_privacy_line_says_that_speech_and_translated_text_leave_the_computer():
     # Owner (T1.41, ADR-028): "server" instead of the company's name. That they leave must stay said.
     assert "আপনার কণ্ঠ" in about.PRIVACY and "এনক্রিপ্টেড হয়ে সার্ভারে যায়" in about.PRIVACY
     assert "অনুবাদ চালু থাকলে লেখাটাও সার্ভারে যায়" in about.PRIVACY
-    assert "আমাদের ওয়েবসাইট" in about.PRIVACY and "arsolutionbd" not in about.PRIVACY  # owner, T1.26
 
 
 def test_the_words_people_search_for_stand_next_to_the_name():
@@ -121,10 +120,17 @@ def test_no_spelling_or_politeness_slips_in_what_people_read():
     assert updates.DEFAULT_MESSAGE.startswith(f"{APP_NAME}র নতুন ভার্সন")  # not "বাক্‌লিপি এর"
 
 
-def test_privacy_line_mentions_the_update_check():
-    # The address itself is not written out in Settings any more (owner, T1.26): "our website".
-    assert "আমাদের ওয়েবসাইট" in about.PRIVACY and "দিনে একবার" in about.PRIVACY
-    assert "নামিয়ে বসায়" in about.PRIVACY  # the app installs new versions itself (T1.40): say so
+def test_the_update_check_is_described_in_the_privacy_policy_and_not_in_the_app():
+    # Owner (T1.45, ADR-030): "দিনে একবার চেক করে এই লেখাটা রাখার দরকার নাই, প্রয়োজন হলে এটা প্রাইভেসি পলিসি".
+    for name, text in _shown_texts():
+        for words in ("দিনে একবার", "GitHub থেকে", "বন্ধ করা যায়"):
+            assert words not in text, (name, text)
+    privacy = (ROOT / "README.md").read_text(encoding="utf-8").split("**প্রাইভেসি:**")[1].split("## ")[0]
+    assert "দিনে একবার `arsolutionbd.com`" in privacy and "নিজে বসায়" in privacy
+    assert "আপনার কোনো তথ্য যায় না" in privacy
+    for page in ("README.md", "docs/INSTALL.md"):  # nobody looks for a switch that is gone
+        text = (ROOT / page).read_text(encoding="utf-8")
+        assert "সেটিংসে বন্ধ করা যায়" not in text and "একই জায়গায় বন্ধও করা যায়" not in text, page
 
 
 # ---------- T1.35: the "?" window ----------

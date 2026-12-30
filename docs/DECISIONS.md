@@ -278,18 +278,23 @@ Owner decisions and the reasoning behind them. Changing one needs the owner's OK
   unofficial (R2); the cause of the owner's blue screens is unknown (R38).
 - **`main`:** not created. The link does not need it, and CLAUDE.md keeps `main` for reviewed pull requests; the default branch stays as it is.
 
-## ADR-030 — Self-update cannot be switched off; its description leaves Settings (T1.45, next version)
+## ADR-030 — Self-update cannot be switched off; its description leaves Settings (T1.45, 1.8.0)
 - **Date:** 2026-12-27 · **Decided by:** owner ("নিজে নিজে আপডেট হওয়ার অংশটা গ্রাহক যেন বন্ধ করতে না পারে… এই লেখাটা রাখার দরকার নাই প্রয়োজন হলে এটা প্রাইভেসি পলিসি লিখে রাখবা")
 - **Decision:** the switch "নিজে নিজে আপডেট হবে" and its line go, and so does the sentence about the daily look and the download in the privacy text of Settings.
   Replaces "one switch in Settings turns it off" of ADR-027. "এখনই দেখুন" stays.
 - **Condition:** the README's privacy part keeps saying what the app looks up, where the exe comes from and that no personal data goes along: a program that
   installs software by itself must say so somewhere public.
-- **Not affected:** a Microsoft Store copy has no self-update at all (T1.42). Code waits for "বানাও"; until then README and INSTALL describe 1.7.0, which has the switch.
+- **Not affected:** a Microsoft Store copy has no self-update at all (T1.42). Built on "বানাও পরের ভার্সন" (owner, 2026-12-30).
 
-## ADR-031 — The panel may hide by itself after speaking: a switch in Settings (T1.46, next version)
+## ADR-031 — The panel may hide by itself after speaking: a switch in Settings (T1.46, 1.8.0)
 - **Date:** 2026-12-27 · **Decided by:** owner ("কথা বলা শেষে এটা হাইড হয়ে যাবে আমার কন্ট্রোল অল্টার চাপলে সামনে আসবে", "ব্যবহারকারী চাইলে সেটিংস এর ভিতর থেকে… অন করে দিতে পারবে")
 - **Decision:** a new switch "কথা শেষে প্যানেল লুকাবে". On: the panel leaves the screen after every session and comes back with Ctrl + Alt. Off, the default: it stays
   until ✕, as ADR-011 says. ADR-011's "goes only on ✕" now holds only while the switch is off.
 - **Confirmed again 2026-12-29:** a switch in Settings, off by default (the panel stays); when on, the panel goes after the 3–4 s of silence, so at the 4 s end of the session without a further delay.
 - **Details proposed, not yet confirmed by the owner:** ~1 s after the last text when ended with Enter, after an error word has been read, and never under the mouse (PLAN.md 🙈).
-- Code waits for "বানাও".
+- Built on "বানাও পরের ভার্সন" (owner, 2026-12-30), with the details as proposed.
+
+## ADR-032 — One look: orange icon, our own welcome window (T1.48, 1.8.0)
+- **Date:** 2026-12-30 · **Decided by:** owner in general ("ডিজাইন যদি সংশোধন করা লাগে কোথাও সংশোধন করো"); the details below are Claude's, told to the owner afterwards.
+- **Decision:** the icon of the tray, the exe and the title bars has the orange of the app's microphone (ADR-013) instead of green; the first-launch window has the look of Settings (ADR-019).
+- **Way back:** the icon's colour is one word in `bangla_voice/icon.py`.

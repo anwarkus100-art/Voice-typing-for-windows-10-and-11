@@ -1,4 +1,4 @@
-"""Pictures of the real panel, Settings and help windows on Windows, for the owner to look at (T1.26).
+"""Pictures of the real panel, Settings, help and welcome windows on Windows, for the owner to look at (T1.26).
 
 CI runs this and keeps the pictures as the artifact "screenshots". It checks nothing: what must be
 right is checked in windows_smoke_test.py. Run: python tools/screenshots.py [folder]
@@ -18,6 +18,7 @@ from bangla_voice import panel_layout, settings, support, winapi
 from bangla_voice.help_window import HelpWindow
 from bangla_voice.panel import Panel
 from bangla_voice.settings_window import SettingsWindow
+from bangla_voice.welcome_window import WelcomeWindow
 
 OUT = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "screenshots")
 OUT.mkdir(parents=True, exist_ok=True)
@@ -94,12 +95,13 @@ def main() -> None:
             window.testing = False
             window.close()
         support.BKASH_NUMBER = ""
-        guide = HelpWindow(root)
-        guide.show()
-        settle(root)
-        left, top = guide.top.winfo_rootx(), guide.top.winfo_rooty()
-        shot(root, (left, top, left + guide.top.winfo_width(), top + guide.top.winfo_height()), f"help-{theme}")
-        guide.close()
+        for name, window in (("help", HelpWindow(root)), ("welcome", WelcomeWindow(root))):
+            window.show()
+            settle(root)
+            left, top = window.top.winfo_rootx(), window.top.winfo_rooty()
+            box_w = (left, top, left + window.top.winfo_width(), top + window.top.winfo_height())
+            shot(root, box_w, f"{name}-{theme}")
+            window.close()
         root.destroy()
 
 

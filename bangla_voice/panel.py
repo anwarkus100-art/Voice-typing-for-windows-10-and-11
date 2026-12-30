@@ -6,7 +6,8 @@
   ("চালু হচ্ছে…" while the microphone starts, "শুনছি…", "লিখছি…", or an error word), then a
   sideways › and ✕ at the right.
 * After a session it stays on screen, waiting ("ক্লিক করে বলুন", grey mic): a click on
-  the mic speaks again. Only ✕ hides it (owner, T1.14). Waiting costs no CPU.
+  the mic speaks again. ✕ hides it (owner, T1.14); so does the end of speaking when the user
+  switched that on in Settings (T1.46). Waiting costs no CPU.
 * A small "EN" shows when Bangla → English translation is on (T1.11).
 * The › arrow opens one extra row (T1.16): the "বাং ⇄ EN" button (one click turns
   translation on, orange; another turns it off; T1.18; rounded corners, T1.21), ⚙ (its name only
@@ -78,6 +79,7 @@ class Panel:
         self._hover: str | None = None  # which small button is under the mouse
         self._flash_text: str | None = None
         self._flash_job: str | None = None
+        self._flash_until = 0.0  # time.monotonic
         self._level = 0.0
         self._shown_level = 0.0
         self._drawn: tuple | None = None
@@ -197,8 +199,18 @@ class Panel:
         winapi.set_alpha(self._hwnd, self.alpha)
 
     # ------------------------------------------------------------ position
-    def _area(self) -> tuple[int, int, int, int]:
-        return winapi.work_area() or (0, 0, self.root.winfo_screenwidth(), self.root.winfo_screenheight())
+    def _area(self, bar: tuple[int, int] | None = None) -> tuple[int, int, int, int]:
+        """The main screen without the taskbar; with ``bar``, the screen that a bar there is on."""
+        middle = None if bar is None else self._middle(bar)
+        return winapi.work_area(middle) or (0, 0, self.root.winfo_screenwidth(), self.root.winfo_screenheight())
+
+    def _middle(self, bar: tuple[int, int]) -> tuple[int, int]:
+        width, height = self._size()
+        return bar[0] + width // 2, bar[1] + height // 2
+
+    def _opens_above(self, bar: tuple[int, int]) -> bool:
+        """Is there room for the row above the bar, on the screen where the bar is? (fix log #16)"""
+        return layout.drawer_opens_above(bar[1], self._px(layout.DRAWER_HEIGHT), self._area(bar)[1])
 
     def _box(self, bar: tuple[int, int]) -> tuple[int, int, int, int]:
         """The whole window for a bar at ``bar``, with the › row open or closed."""
@@ -211,11 +223,10 @@ class Panel:
 
     def _place(self) -> tuple[int, int, int, int]:
         width, height = self._size()
-        area = self._area()
         bar = layout.resolve_position(
-            self.saved_pos, area, width, height, self._px(layout.MARGIN), winapi.point_on_screen
+            self.saved_pos, self._area(), width, height, self._px(layout.MARGIN), winapi.point_on_screen
         )
-        self._above = layout.drawer_opens_above(bar[1], self._px(layout.DRAWER_HEIGHT), area[1])
+        self._above = self._opens_above(bar)
         box = self._box(bar)
         self._x, self._y = box[0], box[1]
         self._layout_rows()
@@ -358,7 +369,7 @@ class Panel:
         bar = self._bar_pos()
         self.expanded = expanded
         if expanded:
-            self._above = layout.drawer_opens_above(bar[1], self._px(layout.DRAWER_HEIGHT), self._area()[1])
+            self._above = self._opens_above(bar)
         box = self._box(bar)
         self._x, self._y = box[0], box[1]
         self._set_hover(None)
@@ -443,7 +454,8 @@ class Panel:
         if state in ("opening", "listening"):
             self._shown_level = 0.0
         self.set_state(state)
-        if self.visible:
+        # It may wait on screen for days; meanwhile the monitor it was on can be gone (fix log #16).
+        if self.visible and winapi.point_on_screen(*self._middle(self._bar_pos())):
             return
         x, y, width, height = self._place()
         if self._hwnd:
@@ -455,7 +467,7 @@ class Panel:
         self._kick_animation()
 
     def hide(self) -> None:
-        """Off the screen (✕). The app only hides it on ✕ and on exit."""
+        """Off the screen: ✕, exit, or the end of speaking when the user wants that (T1.46)."""
         if self._hwnd:
             winapi.hide(self._hwnd)
         else:
@@ -465,6 +477,14 @@ class Panel:
         self._press = None
         self._dragging = False
         self._end_flash()
+
+    def under_mouse(self) -> bool:
+        """Is the mouse on the panel right now?"""
+        if not self.visible:
+            return False
+        left, top, width, height = self._box(self._bar_pos())
+        x, y = self.root.winfo_pointerxy()
+        return left <= x < left + width and top <= y < top + height
 
     def set_state(self, state: str) -> None:
         self.state = state
@@ -485,9 +505,13 @@ class Panel:
     def flash(self, word: str, ms: int = FLASH_MS) -> None:
         """One short word ("নেট নেই") for a few seconds; the app shows details in a notification."""
         self._end_flash()
-        self._flash_text = word
+        self._flash_text, self._flash_until = word, time.monotonic() + ms / 1000
         self._show_title()
         self._flash_job = self.root.after(ms, self._end_flash)
+
+    def flash_left(self) -> float:
+        """Seconds that such a word stays on the panel from now on."""
+        return 0.0 if self._flash_text is None else max(0.0, self._flash_until - time.monotonic())
 
     # ------------------------------------------------------------ words
     def _end_flash(self) -> None:

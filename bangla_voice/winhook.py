@@ -29,6 +29,9 @@ WM_QUIT = 0x0012
 LLKHF_INJECTED = 0x10
 VK_LCONTROL = 0xA2
 ALTGR_FAKE_CTRL_SCAN = 0x200  # AltGr sends a fake LCtrl with this scan-code bit
+# A held key comes again after at most 1 s, then ~30 times a second. A gap longer than this means a new press,
+# also when Windows never told us about the release (Win + L, a UAC question).
+HELD_SECONDS = 1.5
 
 
 class KeyboardHook:
@@ -37,7 +40,7 @@ class KeyboardHook:
         self.capture_keys = False
         self._detector = ChordDetector(hold_seconds)
         self._lock = threading.Lock()
-        self._suppressed: set[int] = set()
+        self._held: dict[int, float] = {}  # swallowed keys that are still down, and when they last came
         self._thread_id = 0
         self._hook = None
         self._ready = threading.Event()
@@ -97,20 +100,23 @@ class KeyboardHook:
 
     def _handle(self, vk: int, scan: int, down: bool) -> bool:
         """Return True to swallow the key."""
+        now = time.monotonic()
         if vk in (winapi.VK_RETURN, winapi.VK_ESCAPE):
-            if down and self.capture_keys:
-                if vk not in self._suppressed:  # ignore auto-repeat
-                    self._suppressed.add(vk)
+            last = self._held.pop(vk, None)
+            if not down:
+                return last is not None  # the release belongs to the press we took
+            repeat = last is not None and now - last < HELD_SECONDS
+            # A key pressed while speaking stays ours until it is released, also when the session is over
+            # meanwhile: Esc ends it at once, and its repeats must not reach the user's app (T1.48, fix log #15).
+            if repeat or self.capture_keys:
+                self._held[vk] = now
+                if not repeat:
                     self._post(("hotkey", "enter" if vk == winapi.VK_RETURN else "escape"))
-                return True
-            if not down and vk in self._suppressed:
-                self._suppressed.discard(vk)
                 return True
 
         if vk == VK_LCONTROL and scan & ALTGR_FAKE_CTRL_SCAN:
             return False  # AltGr on European layouts is not our chord
 
-        now = time.monotonic()
         with self._lock:
             if down and (vk in CTRL_KEYS or vk in ALT_KEYS):
                 self._detector.sync(winapi.is_key_down, exclude=vk)

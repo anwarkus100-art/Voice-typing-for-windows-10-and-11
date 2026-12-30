@@ -43,8 +43,10 @@ DEFAULTS: dict = {
     "panel_y": None,
     # The panel's extra row (› arrow: translation, settings, help) stays open or closed (T1.16).
     "panel_expanded": False,
-    # Look on the owner's website once a day and install a new version (T1.22, T1.40). The user can turn it off.
-    "update_check": True,
+    # The panel leaves the screen by itself when speaking is over (owner, T1.46, ADR-031). Off: it waits there.
+    "hide_when_done": False,
+    # The app looks on the owner's website once a day and installs a new version (T1.22, T1.40). There is no
+    # switch for it (owner, T1.45, ADR-030); an "update_check" saved by 1.7.0 is dropped by ``sanitize``.
     "update_last_check": 0,  # Unix time of the last successful check; 0 = never
     "update_notified": "",  # the version the user was already told about (told once per version)
     "update_version": "",  # the newest version the website named, with its download page

@@ -54,8 +54,8 @@ _SHA256 = re.compile(r"[0-9a-f]{64}")
 
 DOWNLOAD_WORD = "ডাউনলোড"
 DEFAULT_MESSAGE = f"{APP_NAME}র নতুন ভার্সন {{version}} এসেছে। সেটিংস থেকে ডাউনলোড করুন।"
-# Settings: the switch, and "এখনই দেখুন" with what is happening right now.
-CHECK_TITLE, CHECK_HOW_OFTEN = "নিজে নিজে আপডেট হবে", "দিনে একবার দেখে, নতুন ভার্সন এলে নিজে বসায়"
+# Settings: "এখনই দেখুন" with what is happening right now. That the app updates itself is told in the README's
+# privacy part, not here, and it cannot be switched off (owner, T1.45, ADR-030).
 NOW_TITLE, NOW_WORD = "নতুন ভার্সন এসেছে কিনা", "এখনই দেখুন"
 STATES = {
     "": f"এখন চলছে ভার্সন {__version__}",
@@ -113,7 +113,7 @@ def is_newer(remote: str, local: str = __version__) -> bool:
 
 
 def is_due(last_check: int, now: float) -> bool:
-    """Seven days since the last successful check (or never, or the clock was set back)."""
+    """A day since the last successful check (or never, or the clock was set back)."""
     return last_check <= 0 or now - last_check >= CHECK_EVERY or now < last_check
 
 

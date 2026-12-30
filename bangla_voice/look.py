@@ -1,4 +1,4 @@
-"""Colours of the Settings and "?" windows and how large they may get (owner, T1.26, T1.35). Pure, no Tk.
+"""Colours of the Settings, "?" and welcome windows and how large they may get (owner, T1.26, T1.35). Pure, no Tk.
 
 Light is a warm off-white, never pure white (owner: "সাদা ব্যাকগ্রাউন্ড না দিয়ে অফ হোয়াইট"); Dark
 follows Windows. The orange of the microphone marks everything that can be clicked or is on.
@@ -65,6 +65,7 @@ DARK = Look(
 
 WIDTH = 520  # as in the accepted mockup no. 5, at 100 % display scale
 HELP_WIDTH = 420  # the "?" window, as in mockup T1.35 no. 1
+WELCOME_WIDTH = 420  # the first-launch window (T1.48)
 SCREEN_GAP = 24  # leave at least this much of the screen free
 TK_PIECE = 200  # bytes (about 70 Bangla letters): the longest line Tk draws in one go on Windows
 

@@ -314,3 +314,68 @@ def test_the_whole_height_of_the_bar_belongs_to_the_button():
 
 def test_loud_room_word_is_short():
     assert pl.NOISY_WORD == "শব্দ বেশি" and len(pl.NOISY_WORD) <= len(pl.TITLES["idle"])
+
+
+# ---------- T1.46: the panel may leave the screen by itself when speaking is over ----------
+class Clock:
+    now = 50.0
+
+    def __call__(self):
+        return self.now
+
+
+def hiding(enabled=True, ended="timeout", flash_left=0.0):
+    clock = Clock()
+    plan = pl.HideWhenDone(clock)
+    plan.session_over(enabled, ended, flash_left)
+    return plan, clock
+
+
+def test_the_panel_stays_when_the_switch_is_off():
+    plan, clock = hiding(enabled=False)
+    for _ in range(5):
+        assert not plan.due(mouse_on_panel=False)
+        clock.now += 1000
+
+
+def test_after_the_silence_the_panel_hides_at_once():
+    # Owner: "কথা না বললে তিন-চার সেকেন্ড পরে": those 4 s are the silence itself; nothing is added to them.
+    plan, _clock = hiding(ended="timeout")
+    assert plan.due(mouse_on_panel=False)
+    assert not plan.due(mouse_on_panel=False)  # once; the panel may be opened again
+
+
+def test_after_enter_the_user_sees_for_a_moment_that_it_is_done():
+    plan, clock = hiding(ended="finish")
+    assert not plan.due(mouse_on_panel=False)
+    clock.now += pl.HIDE_AFTER_ENTER
+    assert plan.due(mouse_on_panel=False)
+
+
+def test_an_error_word_is_read_before_the_panel_hides():
+    plan, clock = hiding(ended="timeout", flash_left=2.4)
+    clock.now += 2.3
+    assert not plan.due(mouse_on_panel=False)
+    clock.now += 0.2
+    assert plan.due(mouse_on_panel=False)
+
+
+def test_esc_hides_the_panel_at_once():
+    plan, _clock = hiding(ended="cancel", flash_left=2.4)
+    assert plan.due(mouse_on_panel=False)
+
+
+def test_the_panel_never_hides_under_the_mouse():
+    # The user may be about to click ›, ⚙ or the mic.
+    plan, clock = hiding()
+    for _ in range(3):
+        assert not plan.due(mouse_on_panel=True)
+        clock.now += 5
+    assert plan.due(mouse_on_panel=False)  # as soon as the mouse has left
+
+
+def test_speaking_again_keeps_the_panel():
+    plan, clock = hiding(ended="finish")
+    plan.session_started()
+    clock.now += 60
+    assert not plan.due(mouse_on_panel=False)

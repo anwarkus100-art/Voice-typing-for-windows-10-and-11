@@ -28,7 +28,9 @@ from .settings import INSERT_BUTTONS, LANGUAGE_BUTTONS
 from .tray import DIGITS_LABEL, HELP_LABEL, INSERT_MODE_LABEL, LANGUAGE_LABEL
 
 log = logging.getLogger(__name__)
-SWITCHES = ("translate_en", "bangla_digits", "update_check")  # settings shown as a switch
+# The panel may leave the screen by itself after speaking (owner, T1.46, ADR-031).
+HIDE_TITLE, HIDE_SUB = "কথা শেষে প্যানেল লুকাবে", "Ctrl + Alt চাপলে আবার আসবে"
+SWITCHES = ("translate_en", "bangla_digits", "hide_when_done")  # settings shown as a switch
 
 
 class SettingsWindow:
@@ -142,8 +144,8 @@ class SettingsWindow:
     def _app(self, page: tk.Misc) -> None:
         card = self._section(page, "অ্যাপ")
         self._switch(card, "autostart", "Windows চালু হলে নিজে চালু হবে", "", ("tray", "autostart"))
-        event = ("tray", "toggle", "update_check")
-        self._switch(card, "update_check", updates.CHECK_TITLE, updates.CHECK_HOW_OFTEN, event)
+        event = ("tray", "toggle", "hide_when_done")
+        self._switch(card, "hide_when_done", HIDE_TITLE, HIDE_SUB, event)
         if not self._update_text:
             news = updates.available(self.settings)  # known from an earlier day
             self._offer_download = news is not None

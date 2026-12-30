@@ -48,13 +48,21 @@ def test_only_a_newer_version_with_a_fingerprint_is_installed():
     assert not self_update.wanted(_update(version="1.0.0"), current, asked=True)  # never back to an old version
 
 
-def test_the_switch_and_an_earlier_failure_stop_automatic_updates_but_not_the_users_own_click():
-    off = {**settings.DEFAULTS, "update_check": False}
+def test_an_earlier_failure_stops_automatic_updates_but_not_the_users_own_click():
     failed = {**settings.DEFAULTS, "update_failed": "9.0.0"}
-    for current in (off, failed):
-        assert not self_update.wanted(_update(), current, asked=False)
-        assert self_update.wanted(_update(), current, asked=True)
+    assert not self_update.wanted(_update(), failed, asked=False)
+    assert self_update.wanted(_update(), failed, asked=True)
     assert self_update.wanted(_update(version="9.0.1"), failed, asked=False)  # the next version gets its chance
+
+
+def test_updates_cannot_be_switched_off(tmp_path):
+    # Owner (T1.45, ADR-030): "নিজে নিজে আপডেট হওয়ার অংশটা গ্রাহক যেন বন্ধ করতে না পারে". Whoever switched
+    # it off in 1.7.0 gets the new versions again.
+    path = tmp_path / "s.json"
+    path.write_text('{"update_check": false, "language": "bn-IN"}', encoding="utf-8")
+    current = settings.load(path)
+    assert "update_check" not in current and current["language"] == "bn-IN"
+    assert self_update.wanted(_update(), current, asked=False)
 
 
 # ---------- downloading ----------

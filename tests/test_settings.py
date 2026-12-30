@@ -36,6 +36,15 @@ def test_panel_row_starts_closed_and_is_remembered(tmp_path):
     assert settings.sanitize({"panel_expanded": 1})["panel_expanded"] is False
 
 
+def test_the_panel_stays_on_screen_unless_the_user_wants_it_to_hide(tmp_path):
+    # Owner (T1.46, ADR-031): "ডিফল্টে কন্টিনিউ স্ক্রিনে থাকবে এটাই রাখবা".
+    assert settings.DEFAULTS["hide_when_done"] is False
+    path = tmp_path / "s.json"
+    settings.save(dict(settings.DEFAULTS, hide_when_done=True), path)
+    assert settings.load(path)["hide_when_done"] is True
+    assert settings.sanitize({"hide_when_done": "yes"})["hide_when_done"] is False
+
+
 def test_default_timing_matches_settings_defaults():
     assert settings.timing_from(settings.DEFAULTS) == settings.Timing()
 

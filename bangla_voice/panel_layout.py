@@ -6,6 +6,7 @@ uses these rules on Windows.
 
 from __future__ import annotations
 
+import time
 from collections.abc import Callable
 from dataclasses import dataclass
 
@@ -29,7 +30,7 @@ BUTTON_WIDTH, BUTTON_HEIGHT = 24, 28
 BUTTON_GAP = 2  # between two of them
 
 TITLES = {
-    "idle": "ক্লিক করে বলুন",  # session over; the panel waits until ✕ (T1.14)
+    "idle": "ক্লিক করে বলুন",  # session over; the panel waits until ✕ (T1.14), or hides by itself (T1.46)
     # T1.25 (owner, ADR-017): after Ctrl + Alt the microphone needs a moment. Never invite speech
     # before the app can hear it: grey "চালু হচ্ছে…" first, "শুনছি…" once the first sound arrives.
     "opening": "চালু হচ্ছে…",
@@ -149,6 +150,38 @@ def window_click_action(session_active: bool) -> str:
     into our window: the session is finished first and the window opens when it ends.
     """
     return "after_session" if session_active else "open"
+
+
+# ---------------------------------------------------------------- hide when speaking is over (T1.46)
+HIDE_AFTER_ENTER = 1.0  # seconds: the user sees that the words are in, then the panel goes
+
+
+class HideWhenDone:
+    """When does the panel leave the screen by itself? Only with the switch in Settings on (owner, ADR-031);
+    otherwise it waits there until ✕ (T1.14). The app asks ``due`` twice a second, so this needs no timer."""
+
+    def __init__(self, clock: Callable[[], float] = time.monotonic) -> None:
+        self._clock = clock
+        self._at: float | None = None  # hide at this moment; None = the panel stays
+
+    def session_started(self) -> None:
+        self._at = None
+
+    def session_over(self, enabled: bool, ended: str, flash_left: float) -> None:
+        """``ended``: "timeout" (silence), "finish" (Enter), "cancel" (Esc) or "error".
+        ``flash_left``: seconds that a word like "নেট নেই" still needs to be read."""
+        if not enabled:
+            self._at = None
+            return
+        wait = {"cancel": 0.0, "finish": max(HIDE_AFTER_ENTER, flash_left)}.get(ended, flash_left)
+        self._at = self._clock() + wait
+
+    def due(self, mouse_on_panel: bool) -> bool:
+        """Hide now? True once. Never under the mouse: the user may be about to click › or ⚙."""
+        if self._at is None or mouse_on_panel or self._clock() < self._at:
+            return False
+        self._at = None
+        return True
 
 
 # ---------------------------------------------------------------- the › drawer (T1.16)

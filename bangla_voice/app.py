@@ -18,14 +18,22 @@ import time
 import tkinter as tk
 from pathlib import Path
 
-from . import APP_NAME, __version__, autostart, self_update, support, updates, winapi
+from . import APP_NAME, __version__, autostart, self_update, support, ui_kit, updates, winapi
 from . import settings as settings_mod
 from .donate import DonateWindow
 from .engine import VoiceEngine, warm_up
 from .help_window import HelpWindow
 from .inserter import ForegroundTracker, Typist
 from .panel import Panel
-from .panel_layout import NOISY_WORD, UNCLEAR_MS, UNCLEAR_WORD, mic_click_action, split_error, window_click_action
+from .panel_layout import (
+    NOISY_WORD,
+    UNCLEAR_MS,
+    UNCLEAR_WORD,
+    HideWhenDone,
+    mic_click_action,
+    split_error,
+    window_click_action,
+)
 from .segmenter import Timing
 from .settings_window import SettingsWindow
 from .text_processing import process_transcript, starts_with_closing_punctuation, tidy_spacing
@@ -57,8 +65,11 @@ class App:
         self.session = None
         self.trailing_space = False
         self._watchdogs: list[str] = []  # Tk timers of the running session
+        self._ended = "timeout"  # how the running session ended (the engine's reason)
+        self._hiding = HideWhenDone()  # "কথা শেষে প্যানেল লুকাবে" in Settings (T1.46)
 
         self.root = tk.Tk()
+        ui_kit.set_window_icon(self.root)
         self.root.bind(WAKE, lambda _e: self._drain())
         self.waker = Waker(self.events, lambda: self.root.event_generate(WAKE, when="tail"))
         self.root.report_callback_exception = self._log_tk_error
@@ -110,7 +121,7 @@ class App:
 
     def _after_update(self) -> None:
         """This version was just installed, or a newer one failed and we are back: say so once (T1.40)."""
-        if self.start.show_panel and not self.panel.visible:
+        if self.start.show_panel and not self.panel.visible and not self.settings["hide_when_done"]:
             self.panel.show("idle")
         if self.start.updated == __version__:
             self.settings["update_failed"] = ""
@@ -154,6 +165,7 @@ class App:
         self.root.after(TICK_MS, self._tick)
         self.tracker.poll()
         self._drain()  # normally nothing left to do; a safety net should the waker ever fail
+        self._hide_if_due()
         if self._update_ready is not None and self._quiet():
             self._install()  # ends the app: nothing may follow here
 
@@ -219,6 +231,7 @@ class App:
         elif kind == "noisy":  # voices all around, no breath for a minute: the session was ended (T1.27)
             self.panel.flash(NOISY_WORD)
         elif kind == "capture_end":
+            self._ended = event[2]
             if event[2] in ("timeout", "finish"):
                 self.panel.set_state("processing")
             # Safety net: if "done" never comes (it always should), don't keep Enter/Esc
@@ -235,6 +248,8 @@ class App:
 
     # ------------------------------------------------------------ session
     def _start_session(self) -> None:
+        self._hiding.session_started()  # speaking again: the panel stays
+        self._ended = "timeout"
         self.trailing_space = False
         translate = settings_mod.translation_active(self.settings)
         self.session = self.engine.start(
@@ -302,13 +317,14 @@ class App:
             self._watch(self.session.id, WATCHDOG_MS)
 
     def _cancel(self) -> None:
-        """Esc: drop what was not typed yet; the panel stays, waiting (owner, ADR-011)."""
+        """Esc: drop what was not typed yet; the panel stays, waiting (owner, ADR-011), or hides (ADR-031)."""
         if self.session is not None:
+            self._ended = "cancel"
             self.engine.cancel()
             self._end_session()
 
     def _close_panel(self) -> None:
-        """✕: the only way the panel leaves the screen (T1.14). A running session is cancelled."""
+        """✕: the panel leaves the screen (T1.14). A running session is cancelled."""
         self.pending_window = None
         self._cancel()
         self.panel.hide()
@@ -324,7 +340,8 @@ class App:
 
     def _end_session(self) -> None:
         # Enter/Esc go back to the user's app and the microphone is already closed: waiting
-        # on screen costs nothing (owner's priorities 2 and 3). The panel stays until ✕.
+        # on screen costs nothing (owner's priorities 2 and 3). The panel stays until ✕, unless the user
+        # wants it to hide by itself (T1.46).
         self.session = None
         self._last_speech = time.monotonic()
         self.hook.capture_keys = False
@@ -339,6 +356,16 @@ class App:
         if self._update_note is not None:  # update news that came while the user spoke
             note, self._update_note = self._update_note, None
             self.tray.notify(note)
+        self._plan_hiding(self._ended)
+
+    def _plan_hiding(self, ended: str) -> None:
+        """Speaking is over: with the switch on, the panel leaves the screen, at once or in a moment (T1.46)."""
+        self._hiding.session_over(self.settings["hide_when_done"], ended, self.panel.flash_left())
+        self._hide_if_due()
+
+    def _hide_if_due(self) -> None:
+        if self._hiding.due(self.panel.under_mouse()):
+            self.panel.hide()  # like ✕: microphone closed, keys released, no timer; Ctrl + Alt brings it back
 
     def _type(self, raw: str, session, translated: bool = False) -> None:
         if translated:  # English from the translator: voice commands were applied before translating
@@ -387,6 +414,8 @@ class App:
             self.panel.reset_position()
         elif action == "toggle":
             self.settings[args[0]] = not self.settings[args[0]]
+            if args[0] == "hide_when_done" and self.session is None:  # a panel that only waits goes at once
+                self._plan_hiding("cancel")
         elif action == "autostart":
             try:
                 autostart.set_enabled(not autostart.is_enabled())
@@ -419,7 +448,7 @@ class App:
     def _check_updates(self) -> None:
         """Every hour: if a day has passed, look for a new version in the background."""
         self.root.after(updates.RETRY_MS, self._check_updates)  # the app runs for days in the tray
-        if self.settings["update_check"] and updates.is_due(self.settings["update_last_check"], time.time()):
+        if updates.is_due(self.settings["update_last_check"], time.time()):
             self._look_for_update()
 
     def _on_update_click(self) -> None:

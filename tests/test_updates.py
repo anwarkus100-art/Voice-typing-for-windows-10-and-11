@@ -113,7 +113,6 @@ def test_settings_line_only_for_a_newer_version_with_a_safe_page():
 
 
 def test_settings_keep_the_update_state_and_reject_garbage():
-    assert settings.DEFAULTS["update_check"] is True  # on by default; Settings can turn it off
     clean = settings.sanitize({"update_last_check": 1_800_000_000, "update_notified": "1.5.0"})
     assert clean["update_last_check"] == 1_800_000_000 and clean["update_notified"] == "1.5.0"
     for bad in (-5, "soon", True, 1.5):
@@ -180,7 +179,6 @@ def test_our_own_part_of_github_is_allowed():
 
 
 def test_settings_say_what_happens():
-    assert "দিনে একবার" in updates.CHECK_HOW_OFTEN
     assert updates.state_text("newest") == "এটাই সবচেয়ে নতুন ভার্সন"
     assert updates.state_text("getting", "1.8.0", 40) == "নতুন ভার্সন 1.8.0 নামছে… ৪০%"
     assert __version__ in updates.state_text("")

@@ -16,6 +16,7 @@ from collections.abc import Callable
 from PIL import Image, ImageTk
 
 from . import panel_art, winapi
+from .icon import make_icon
 from .look import KEY_SHADE, ON, Look, fit_lines, segment_at, view_height
 from .panel_layout import Palette, glyph_color, mix
 
@@ -36,6 +37,11 @@ def texts(widget: tk.Misc) -> list[str]:
     for child in widget.winfo_children():
         found += texts(child)
     return [text for text in found if text]
+
+
+def set_window_icon(root: tk.Tk) -> None:
+    """Our microphone in the title bar and on the taskbar of every window, instead of Tk's feather (T1.48)."""
+    root.iconphoto(True, *(ImageTk.PhotoImage(make_icon(size), master=root) for size in (16, 24, 32, 48)))
 
 
 def free_pictures(root: tk.Misc) -> None:

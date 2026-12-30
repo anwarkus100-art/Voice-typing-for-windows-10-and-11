@@ -112,10 +112,12 @@ def can_install(exe: Path | None = None, frozen: bool | None = None) -> bool:
 
 
 def wanted(update: updates.Update, settings: dict, asked: bool) -> bool:
-    """Install this one? ``asked``: the user clicked "এখনই দেখুন"; the switch and an earlier failure don't count then."""
+    """Install this one? ``asked``: the user clicked "এখনই দেখুন"; an earlier failure doesn't count then.
+
+    There is no way to switch updates off (owner, T1.45, ADR-030)."""
     if not update.sha256 or not updates.is_newer(update.version):
         return False
-    return asked or (settings["update_check"] and settings["update_failed"] != update.version)
+    return asked or settings["update_failed"] != update.version
 
 
 def may_install(speaking: bool, window_open: bool, since_speech: float) -> bool:

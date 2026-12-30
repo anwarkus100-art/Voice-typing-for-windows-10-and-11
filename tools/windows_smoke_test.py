@@ -13,7 +13,9 @@ settings window starts with the Ctrl + Alt shortcut and ends with "Developed by"
 the link (T1.24, T1.26), its switches and side-by-side buttons ask for the right change, the microphone
 test ends with a sentence (T1.27), the speech model tells noise from silence (T1.27), dictated text is
 kept out of Win + V (T1.30), long texts are drawn whole (T1.44), the welcome window shows the keys and
-Ctrl + Alt closes it (T1.24), and a new session shows "চালু হচ্ছে…" until the microphone delivers sound (T1.25).
+Ctrl + Alt closes it (T1.24), a new session shows "চালু হচ্ছে…" until the microphone delivers sound (T1.25), the
+panel hides by itself after speaking when the user wants that (T1.46), the windows carry our own icon, and the
+panel finds its way on a second screen (T1.48).
 Non-fatal (warning): clipboard and typing Bangla into a real text box, which need
 an interactive desktop that CI runners may not fully provide.
 """
@@ -337,7 +339,35 @@ def _panel():
     # Opened below, the row's top-right corner is the bar's, so ✕ stays on the bar (owner, T1.21).
     assert "close" in panel._spots[panel.bar] and "close" not in panel._spots[panel.drawer], "✕ moved into the row"
     panel.set_expanded(False)
+
+    # T1.48 (fix log #16): on a second screen that begins lower than the main one, the row looked at the main one and
+    # opened above the edge of the glass. And a panel that waits on a screen that is gone comes back with Ctrl + Alt.
+    assert winapi.work_area((area[0] + 50, area[1] + 50)) == area, "the main screen's own area is not found"
+    real_area, real_on_screen = winapi.work_area, winapi.point_on_screen
+    second = (area[2], area[1] + 300, area[2] + 1000, area[3] + 300)
+    winapi.work_area = lambda point=None: second if point is not None and point[0] >= area[2] else area
+    winapi.point_on_screen = lambda x, y: True
     panel.hide()
+    panel.saved_pos = (second[0] + 100, second[1] + 5)
+    panel.show()
+    panel.set_expanded(True)
+    assert not panel._above, "the row opened above the second screen"
+    panel.set_expanded(False)
+    root.update()
+    winapi.work_area, winapi.point_on_screen = real_area, real_on_screen  # the second screen is unplugged
+    assert panel.visible
+    panel.show("opening")
+    root.update()
+    assert winapi.window_rect(panel._hwnd)[2:] == (right, bottom), "the panel stayed on a screen that is gone"
+
+    # T1.46: it never hides under the mouse, so it must know where the mouse is.
+    for x, y, inside in ((20, 20, True), (20, -60, False), (-60, 20, False)):
+        panel.bar.event_generate("<Motion>", warp=True, x=x, y=y)
+        root.update()
+        time.sleep(0.05)
+        assert panel.under_mouse() is inside, (x, y, root.winfo_pointerxy(), winapi.window_rect(panel._hwnd))
+    panel.hide()
+    assert not panel.under_mouse()
     root.update()
     root.destroy()
 
@@ -441,8 +471,9 @@ def _hook():
         assert events.get(timeout=1) == ("hotkey", "enter")
         assert hook._handle(0x1B, 0x01, True) is True
         assert events.get(timeout=1) == ("hotkey", "escape")
-        hook._handle(0x1B, 0x01, False)
-        hook.capture_keys = False
+        hook.capture_keys = False  # Esc ended the session; the finger is still on the key (fix log #15)
+        assert hook._handle(0x1B, 0x01, True) is True
+        assert hook._handle(0x1B, 0x01, False) is True
         assert hook._handle(0x0D, 0x1C, True) is False  # Enter passes through when idle
         assert events.empty(), list(events.queue)
     finally:
@@ -646,6 +677,14 @@ def _panel_stays():
         print(f"      settings at {rect} on {area}; cards {window.scroller.height()}px")
         assert rect[1] >= area[1] and rect[3] <= area[3], (rect, area)
 
+        # T1.48: our microphone in the title bar, not Tk's feather.
+        from PIL import ImageGrab
+
+        title_bar = ImageGrab.grab(bbox=(rect[0], rect[1], rect[0] + 48, rect[1] + 40)).convert("RGB")
+        orange = sum(count for count, color in title_bar.getcolors(48 * 40) if _hex_near(color, panel_layout.MIC_COLOR))
+        print(f"      orange pixels in the title bar's icon: {orange}")
+        assert orange > 20, "the window does not carry our icon"
+
         # Switches and side-by-side buttons ask for the same changes as the tray menu, and show the result.
         import tkinter as tk
 
@@ -786,6 +825,94 @@ def _panel_stays():
     finally:
         app.quit()
         print("      step: app quit")
+
+
+@check("with the switch on, the panel hides when speaking is over; Ctrl + Alt brings it back (T1.46)")
+def _panel_hides():
+    from bangla_voice import app as app_mod
+    from bangla_voice import engine, panel_layout, settings, settings_window
+
+    app_mod.TICK_MS, tick = 500, app_mod.TICK_MS
+    app = app_mod.App()
+    before = dict(app.settings)
+    mouse = [False]
+    app.panel.under_mouse = lambda: mouse[0]  # wherever this machine's mouse happens to be
+    app.tray.notify = lambda message, title=None: None
+    app.root.after(0, app._tick)
+    try:
+        # The switch in Settings: on, a panel that only waits goes at once; off, nothing moves.
+        app.settings["hide_when_done"] = False
+        app.panel.show("idle")
+        app._dispatch(("ui", "settings"))
+        app.root.update()
+        window = app.settings_window
+        assert settings_window.HIDE_TITLE in window.texts() and not window.switches["hide_when_done"].is_on
+        window.switches["hide_when_done"].event_generate("<Button-1>", x=5, y=5)
+        _run_app_until(app, app.events.empty)
+        assert app.settings["hide_when_done"] and window.switches["hide_when_done"].is_on
+        assert not app.panel.visible, "the waiting panel stayed"
+        window.close()
+        print("      step: switched on, the waiting panel went")
+
+        # No microphone on this machine: "মাইক নেই" is read first, then the panel goes.
+        app._dispatch(("hotkey", "chord"))
+        assert app.panel.visible, "Ctrl + Alt did not bring the panel back"
+        _run_app_until(app, lambda: app.session is None)
+        assert app.panel.visible and app.panel.flash_left() > 0, "nobody could read the error word"
+        ended = time.monotonic()
+        _run_app_until(app, lambda: not app.panel.visible, seconds=6)
+        print(f"      step: hidden {time.monotonic() - ended:.1f} s after the error")
+
+        real_start = app.engine.start
+
+        def start(language, timing, **_more):  # a session without a microphone; the test says how it goes
+            app.engine.session = engine.Session(language, timing)
+            return app.engine.session
+
+        app.engine.start = start
+
+        def speak(ended: str) -> None:
+            app._dispatch(("hotkey", "chord"))
+            sid = app.session.id
+            assert app.panel.visible and app.panel.state == "opening"
+            app._dispatch(("state", sid, "listening"))
+            app._dispatch(("capture_end", sid, ended))
+            app._dispatch(("done", sid))
+            _run_app_until(app, lambda: app.session is None)
+
+        speak("timeout")  # four seconds of silence: at once
+        assert not app.panel.visible and not app.hook.capture_keys and app.panel._anim_job is None
+        speak("finish")  # Enter: a moment later
+        assert app.panel.visible
+        speak("finish")  # speaking again within that moment: nothing hides
+        ended = time.monotonic()
+        _run_app_until(app, lambda: not app.panel.visible, seconds=4)
+        waited = time.monotonic() - ended
+        print(f"      step: hidden {waited:.1f} s after Enter")
+        assert waited >= panel_layout.HIDE_AFTER_ENTER - 0.1
+        mouse[0] = True
+        speak("timeout")
+        until = time.monotonic() + 1.5
+        _run_app_until(app, lambda: time.monotonic() > until)
+        assert app.panel.visible, "the panel hid under the mouse"
+        mouse[0] = False
+        _run_app_until(app, lambda: not app.panel.visible, seconds=3)
+        app._dispatch(("hotkey", "chord"))
+        app._dispatch(("hotkey", "escape"))  # Esc: at once
+        assert app.session is None and not app.panel.visible and not app.hook.capture_keys
+
+        app._dispatch(("tray", "toggle", "hide_when_done"))  # off again: the panel stays, as before
+        speak("timeout")
+        until = time.monotonic() + 1.5
+        _run_app_until(app, lambda: time.monotonic() > until)
+        assert app.panel.visible and app.panel.state == "idle", "the panel hid although the switch is off"
+        app.engine.start = real_start
+        print("      step: switched off, the panel stays")
+    finally:
+        app_mod.TICK_MS = tick
+        app.settings.update(before)  # leave no traces here
+        settings.save(app.settings)
+        app.quit()
 
 
 def _type_into_entry(mode: str) -> str:
