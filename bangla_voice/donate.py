@@ -8,7 +8,7 @@ import tkinter as tk
 
 import pyperclip
 
-from . import support
+from . import support, ui_kit
 
 log = logging.getLogger(__name__)
 FONT = "Nirmala UI" if sys.platform == "win32" else "TkDefaultFont"
@@ -32,6 +32,7 @@ class DonateWindow:
             return
         top = self.top = tk.Toplevel(self.root)
         top.title(support.TITLE)
+        ui_kit.set_window_icon(top)
         top.resizable(False, False)
         top.attributes("-topmost", True)
         pad = {"padx": 20, "pady": (0, 10)}

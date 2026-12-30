@@ -18,7 +18,7 @@ import time
 import tkinter as tk
 from pathlib import Path
 
-from . import APP_NAME, __version__, autostart, self_update, support, ui_kit, updates, winapi
+from . import APP_NAME, __version__, autostart, self_update, support, updates, winapi
 from . import settings as settings_mod
 from .donate import DonateWindow
 from .engine import VoiceEngine, warm_up
@@ -69,7 +69,6 @@ class App:
         self._hiding = HideWhenDone()  # "কথা শেষে প্যানেল লুকাবে" in Settings (T1.46)
 
         self.root = tk.Tk()
-        ui_kit.set_window_icon(self.root)
         self.root.bind(WAKE, lambda _e: self._drain())
         self.waker = Waker(self.events, lambda: self.root.event_generate(WAKE, when="tail"))
         self.root.report_callback_exception = self._log_tk_error

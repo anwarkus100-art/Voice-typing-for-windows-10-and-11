@@ -39,9 +39,13 @@ def texts(widget: tk.Misc) -> list[str]:
     return [text for text in found if text]
 
 
-def set_window_icon(root: tk.Tk) -> None:
-    """Our microphone in the title bar and on the taskbar of every window, instead of Tk's feather (T1.48)."""
-    root.iconphoto(True, *(ImageTk.PhotoImage(make_icon(size), master=root) for size in (16, 24, 32, 48)))
+def set_window_icon(top: tk.Toplevel) -> None:
+    """Our microphone in the window's title bar and on the taskbar, instead of Tk's feather (T1.48).
+
+    For each window by itself: Tk's "default for all windows" goes to the wrong window class on Windows when a Tk
+    window existed before. 16 and 32 pixels are the two sizes that Tk hands to Windows.
+    """
+    top.iconphoto(False, *(ImageTk.PhotoImage(make_icon(size), master=top) for size in (16, 32)))
 
 
 def free_pictures(root: tk.Misc) -> None:
@@ -467,6 +471,7 @@ class Scroller(tk.Frame):
 
 def open_on_screen(kit: Kit, top: tk.Toplevel, scroller: Scroller, footer: tk.Frame, width: int, light: bool) -> None:
     """Show a finished window in the middle of the screen. If it is too tall, the part above ``footer`` scrolls."""
+    set_window_icon(top)
     top.update_idletasks()
     area = winapi.work_area() or (0, 0, top.winfo_screenwidth(), top.winfo_screenheight())
     fixed = footer.winfo_reqheight() + kit.px(40)  # and the title bar
