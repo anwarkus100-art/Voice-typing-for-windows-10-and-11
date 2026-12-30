@@ -298,3 +298,9 @@ Owner decisions and the reasoning behind them. Changing one needs the owner's OK
 - **Date:** 2026-12-30 · **Decided by:** owner in general ("ডিজাইন যদি সংশোধন করা লাগে কোথাও সংশোধন করো"); the details below are Claude's, told to the owner afterwards.
 - **Decision:** the icon of the tray, the exe and the title bars has the orange of the app's microphone (ADR-013) instead of green; the first-launch window has the look of Settings (ADR-019).
 - **Way back:** the icon's colour is one word in `bangla_voice/icon.py`.
+
+## ADR-033 — Release 1.8.0
+- **Date:** 2026-12-30 · **Decided by:** owner, after running it on the laptop ("অ্যাপস ভালোভাবে কাজ করছে ল্যাপটপে আমি ল্যাপটপে টেস্ট করে দিয়েছি তাহলে ওয়েবসাইটে তুলে দাও")
+- **Decision:** the owner presses "Publish release" for `v1.8.0` (a cloud session cannot push tags); the tag's run builds and tests again and adds the exe and `update.json`;
+  the website gets the new version number and `update.json` last. The owner writes no release text: the workflow does.
+- **Known and accepted:** A105–A111 were not ticked one by one; two real monitors were not tried (A112); this is the first real self-update of 1.7.0 users (R40).
